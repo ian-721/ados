@@ -91,8 +91,9 @@ export function applyAndVerifyMigrations(
   maximumVersion?: number,
 ): readonly MigrationIdentity[] {
   const discovered = discoverMigrations(directory);
+  // Governance 0007 is opt-in. Historical intake callers omit the maximum and remain on 0001-0006.
   const expected = maximumVersion === undefined
-    ? discovered
+    ? discovered.filter((migration) => migration.version <= 6)
     : discovered.filter((migration) => migration.version <= maximumVersion);
   if (maximumVersion !== undefined && expected.length !== maximumVersion) {
     throw new Error(`MIGRATION_MAXIMUM_UNAVAILABLE:${maximumVersion}`);
@@ -152,6 +153,20 @@ export function applyAndVerifyMigrations(
     ) {
       throw new Error(`MIGRATION_VERIFICATION_FAILED:${actual.name}`);
     }
+  });
+  return expected;
+}
+
+/** Read-only verification: never creates or applies a migration. */
+export function verifyExistingMigrations(driver: StorageDriver, directory: string, maximumVersion: number): readonly MigrationIdentity[] {
+  const discovered = discoverMigrations(directory);
+  const expected = discovered.filter(m => m.version <= maximumVersion);
+  if (!hasMigrationTable(driver)) throw new Error('MIGRATION_SET_INCOMPLETE');
+  const applied = driver.all<MigrationRow>('SELECT version,name,checksum FROM schema_migrations ORDER BY version');
+  if (expected.length !== maximumVersion || applied.length < maximumVersion || applied.length > discovered.length) throw new Error('MIGRATION_SET_INCOMPLETE');
+  applied.forEach((actual,index) => {
+    const wanted=discovered[index];
+    if (wanted===undefined || actual.version!==wanted.version || actual.name!==wanted.name || !migrationChecksumMatches(actual.checksum,wanted)) throw new Error('MIGRATION_IDENTITY_MISMATCH');
   });
   return expected;
 }

@@ -185,6 +185,7 @@ test("forward-only migration upgrade, edit, missing source, and ordering drift a
   const intakeMigration = join(migrationCopy, "0004_delivery_intake.sql");
   const dispatchMigration = join(migrationCopy, "0005_activation_dispatch.sql");
   const slice4DispatchMigration = join(migrationCopy, "0006_slice4_dispatch_binding.sql");
+  const governanceMigration = join(migrationCopy, "0007_governance_v1.sql");
   const migrationSource = readFileSync(migration, "utf8");
   const upgradeSource = readFileSync(upgradeMigration, "utf8");
   const fulfillmentSource = readFileSync(fulfillmentMigration, "utf8");
@@ -193,6 +194,7 @@ test("forward-only migration upgrade, edit, missing source, and ordering drift a
   rmSync(intakeMigration);
   rmSync(dispatchMigration);
   rmSync(slice4DispatchMigration);
+  rmSync(governanceMigration);
   const initial = new BetterSqlite3Driver(db);
   assert.equal(
     applyAndVerifyMigrations(initial, migrationCopy, () => "2026-08-02T00:00:00.000Z").length,
@@ -266,6 +268,7 @@ test("migration identity is stable across LF and CRLF checkouts and rejects othe
       lfDriver,
       lfDirectory,
       () => "2026-08-04T00:00:00.000Z",
+        7,
     ).map((migration) => migration.checksum);
     assert.deepEqual(storedChecksums(lfDriver), canonicalChecksums);
     lfDriver.close();
@@ -277,6 +280,7 @@ test("migration identity is stable across LF and CRLF checkouts and rejects othe
         lfReopenedFromCrlf,
         lfDirectory,
         () => "2026-08-04T00:00:01.000Z",
+        7,
       ).map((migration) => migration.checksum),
       canonicalChecksums,
     );
@@ -291,6 +295,7 @@ test("migration identity is stable across LF and CRLF checkouts and rejects othe
         legacyDriver,
         crlfDirectory,
         () => "2026-08-04T00:00:02.000Z",
+        7,
       ).map((migration) => migration.checksum),
       canonicalChecksums,
     );
@@ -326,6 +331,7 @@ test("migration identity is stable across LF and CRLF checkouts and rejects othe
         legacyReopenedFromLf,
         crlfDirectory,
         () => "2026-08-04T00:00:03.000Z",
+        7,
       ).map((migration) => migration.checksum),
       canonicalChecksums,
     );
@@ -339,19 +345,19 @@ test("migration identity is stable across LF and CRLF checkouts and rejects othe
     const firstSource = canonicalSource(firstName);
     writeFileSync(join(crlfDirectory, firstName), `${firstSource}\n-- edited\n`, "utf8");
     assert.throws(
-      () => new EventStore(legacyDatabase, { migrationsDirectory: crlfDirectory }),
+      () => new EventStore(legacyDatabase, { migrationsDirectory: crlfDirectory, storeKind: "governance-v1" }),
       /MIGRATION_IDENTITY_MISMATCH/,
     );
 
     writeFileSync(join(crlfDirectory, firstName), firstSource.replace("\n", "\r"), "utf8");
     assert.throws(
-      () => new EventStore(legacyDatabase, { migrationsDirectory: crlfDirectory }),
+      () => new EventStore(legacyDatabase, { migrationsDirectory: crlfDirectory, storeKind: "governance-v1" }),
       /MIGRATION_LINE_ENDING_INVALID/,
     );
 
     writeFileSync(join(crlfDirectory, firstName), Buffer.from([0xff]));
     assert.throws(
-      () => new EventStore(legacyDatabase, { migrationsDirectory: crlfDirectory }),
+      () => new EventStore(legacyDatabase, { migrationsDirectory: crlfDirectory, storeKind: "governance-v1" }),
       /MIGRATION_UTF8_INVALID/,
     );
   } finally {

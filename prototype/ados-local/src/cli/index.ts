@@ -16,7 +16,10 @@ if (command === undefined) {
 }
 
 try {
-  if (command === "gate0a-card") {
+  if (command === "governance") {
+    const { governanceMain } = await import("../governance/console.js");
+    await governanceMain(process.argv.slice(3));
+  } else if (command === "gate0a-card") {
     process.stdout.write(`${await runGate0ACardDemo()}\n`);
     process.exitCode = 0;
   } else if (command === "slice2-fulfillment") {
@@ -59,7 +62,8 @@ try {
     process.stdout.write(`${renderOwnerSummary(result, evidencePath)}\n`);
   }
 } catch (error) {
-  const message = error instanceof Error ? error.message : "UNKNOWN_FAILURE";
+  const raw = error instanceof Error ? error.message : "UNKNOWN_FAILURE";
+  const message = command === "governance" ? (await import("../governance/view.js")).terminalSafeText(raw) : raw;
   process.stderr.write(`ADOS_LOCAL_COMMAND_FAILED:${message}\n`);
   process.exitCode = 1;
 }

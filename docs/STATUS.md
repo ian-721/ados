@@ -1,45 +1,84 @@
 # Status and evidence boundaries
 
-[Home](../README.md) · [Design](DESIGN.md) · [Reference kit](CONTRACT_KIT.md)
+[Home](../README.md) · [Design](DESIGN.md) · [Reference kit](CONTRACT_KIT.md) · [Governance implementation report](../prototype/ados-local/docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)
 
-Snapshot: **25 October 2026**. This page describes this public source release and the broader project's maturity. It is not a live task ledger.
+Snapshot: **30 November 2026 (Asia/Shanghai)**. This page distinguishes the current governance implementation, earlier public source and their evidence. It is not a live task ledger. Exact candidate identities, executed commands and platform-specific results belong in the linked reports.
 
-## Public and reproducible here
+## Current implementation: Governed Local Work v0.1
 
-The Objective & Evidence Kit contains two JSON schemas, their Python validators, a command-line interface, fictional example records and focused regression tests. The core validator and schema bytes were extracted unchanged from the existing implementation; the public CLI and examples need no private repository access.
+The [local governance route](../prototype/ados-local/README.md) connects authorization to actual execution. A trusted local Owner terminal approves a fixed task scope; a deterministic core checks each proposed effect; SQLite transactions bind current authority, quota reservation and an immutable effect intent; the Coordinator starts a fixed worker, records observations and independently checks artifacts. Pause, restriction, cancellation, recovery and acceptance use the same durable task state.
 
-Run `python tools/ados.py demo` and `python -m unittest discover -s tests -v` from the root. The publication verification used **Linux and Python 3.13.5**. The intended Python minimum is 3.10, but this release does not claim a completed multi-version or Windows test matrix.
+This is a local reference implementation with an inspectable candidate. **Product acceptance remains `OWNER_ACCEPTANCE_PENDING` until the Owner reviews the actual experience and result.** Source review, test success and permission to publish source are separate from that acceptance.
 
-The demo covers **14 expected outcomes**. The test suite covers valid and invalid records, transitions, binding, CLI behavior and three explicit trust limitations. See [the captured demonstration](DEMO.md).
+| Part | Implemented and inspectable | Evidence boundary |
+| --- | --- | --- |
+| Task-scope authority | Exact actor/delegation/action/resource/input/method/parameter bindings; expiry; logical-effect quota; current control state. | Finite profile templates on a trusted host. No arbitrary natural-language permission compiler, general IAM or multi-party delegation. |
+| Execution control | Transactional admission and deduplication, durable events/projections, leases and fencing, controlled dispatch and bounded reconciliation. | SQLite transactions do not make OS process creation atomic. Uncertain effects block new business; arbitrary orphan-process termination is not guaranteed. |
+| Owner controls | `approve`, `pause`, `resume`, `restrict B`, `restrict quota N`, `cancel`, `accept` and `reject`. | Real control requires the local TTY. Automated controls are labelled `SYNTHETIC_CONTROL` and do not represent a person. |
+| Signal analysis | Actual OLS on fixed synthetic A/B data, JSON/SVG/HTML and independent parameter/residual checks. | Computation and files are real; the scientific inputs are synthetic. No scientific discovery, external instrument or remote compute integration is claimed. |
+| Software repair | One fixed subtraction-to-addition change in a disposable Git repository, independent tests and a real diff. | No remote, arbitrary patch generation, model agent or production repository is involved. |
+| Result and acceptance | A shared console/read-only HTML view, current candidate binding and separate Owner acceptance. | A page is a timestamped snapshot; verifier PASS cannot accept work or renew authority. |
+| Formal evidence | Original mail authority model, new sequential governance model, Lean proofs and executable TypeScript/Lean comparisons. | Model properties and finite differential agreement do not prove SQLite, OS processes, all TypeScript or the full system correct. |
 
-## Published complete local prototype source
+The [implemented architecture](../prototype/ados-local/docs/GOVERNANCE_ARCHITECTURE_V0.1.md) gives the state transitions, transaction boundaries, trust assumptions and test mapping. The [implementation report](../prototype/ados-local/docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md) records the original Windows candidate and the subsequent independent Linux review separately. Historical Windows results are not Linux observations, and Linux skips are not passes.
 
-The [ADOS Local directory](../prototype/ados-local/README.md) contains the published complete implementation source in an independent sanitized distribution: coordinator, compiler, SQLite migrations, browser extension, Native Host, adapters and tests. Private Git history, real task/approval records, credentials, device identities and runtime data are excluded.
+## Reproduce the bounded checks
 
-The Owner reviewed and approved candidate `75f5c44a5aa2cd894bd6c62c2efab547255f136d` for public distribution on 25 October 2026. Publication changes only the four English/Chinese entry READMEs and this STATUS page; the verified implementation, permissions and `fast-uri@3.1.9` lockfile are unchanged.
+Use the pinned setup in the [prototype README](../prototype/ados-local/README.md#run-the-offline-prototype): **Node 22.23.1**, npm **10.9.x**, Git and the matching official `better-sqlite3` prebuilt binary. The integrated verification entry also needs **Lean 4.36.0**; ordinary governance execution does not run Lean.
 
-The offline synthetic checks are reproducible. The [pre-publication review report](../prototype/ados-local/review/OWNER_REVIEW.md), inventories and captured demo output remain unchanged historical records of the accepted candidate, including their earlier OWNER_REVIEW status. Their hashes identify that candidate; the five publication-status document edits are recorded in Git history. The recorded clean run passed type checking and build, 86 main tests with 8 Windows skips, 20 extension tests, safety negatives and an audit reporting zero known vulnerabilities at validation time. Earlier maintainer acceptance of a Windows synthetic path is historical context, not a new result for the public binding versions. The Windows/Chrome/Codex/Forge end-to-end path and real-product Dogfood remain unverified. Public source approval does not claim production readiness or completion of a real-product Dogfood.
+From `prototype/ados-local/`:
 
-## Designed or unproven—not shipped here
+```bash
+npm run verify:governance
+```
 
-General cross-device, cross-host and cross-model continuity; protected runtime-wide authority and revocation; broad real-product fulfillment; automatic cross-project experience transfer; multi-agent scheduling; cloud services; a marketplace; and reductions in actual human workload are not established capabilities of this release.
+This entry typechecks and builds TypeScript, runs the offline Node tests, executes the old and new Lean parity checks, checks the retained extension tests and nine frozen protocol snapshots, and generates bounded synthetic-control artifacts. Its process tests exercise actual workers, actual SQLite contention and fault injection. Test checkpoints are explicitly injected; they are not measurements of natural computation duration or human attention.
 
-Descriptions of those responsibilities are architecture or research directions. They are not a delivery schedule, benchmark claim or service-level commitment.
+For an Owner experience, run `npm run governance` in an interactive local terminal and create a new task. Test-generated records remain synthetic inspection evidence. They cannot be reopened as a real Owner approval or inherited as acceptance.
 
-## What the current tests do not prove
+Current command outcomes, counts, toolchain provenance, candidate identity and exclusions are recorded in the implementation report rather than duplicated here. The original Windows report and the earlier publication review retain their historical evidence; neither is silently relabelled as a fresh run of the current revision.
 
-The validator accepts supplied records. It does not authenticate people, resolve Git pins against a repository, execute the listed tests, inspect artifacts, discover undeclared changes or observe an external effect. It uses a limited set of JSON Schema features and simple declared-path matching, not a general schema engine or a filesystem sandbox.
+## Retained source and its history
 
-Passing tests shows that selected record checks behaved as expected for the tested inputs. It does not establish adversarial security, production suitability or end-to-end user benefit. The explicit boundary tests document that a plausible approval string, a non-resolving pin and a declared failed check can still form structurally valid records.
+The [ADOS Local directory](../prototype/ados-local/README.md) also preserves the earlier coordinator, compiler, browser extension, Windows Native Host, execution/Forge adapters and tests. Historical migrations 0001–0006 and the nine vendored protocol snapshots remain distinct from the new opt-in governance migration 0007 and its fresh store. New terminal-governance tests do not establish live browser, Native Host, Codex or Forge integration.
 
-## What would strengthen the evidence
+The Owner approved the earlier public source candidate `75f5c44a5aa2cd894bd6c62c2efab547255f136d` on **25 October 2026**. Its [pre-publication review](../prototype/ados-local/review/OWNER_REVIEW.md), inventories and captured demo output remain historical records, including their earlier `OWNER_REVIEW` wording. That publication changed the entry documentation; the statement does not describe the later governance implementation.
 
-The nearest product question is a bounded real workflow: can the system preserve valid decisions and work across an interruption or approved change, deliver an inspectable artifact, and reduce total coordination and rework without exceeding permission?
+The historical review records a Linux clean build, **86 main tests passed with 8 Windows-only skips**, **20 extension tests passed**, safety negatives and a dependency audit with zero known vulnerabilities at that time. The audit is historical, not a current security certification. Exact Windows restrictions and unverified live integration remain documented in that report.
 
-That requires an authorized target, a comparable baseline, actual outcome and human-work measurements, and visible failure cases. It does not require building a universal orchestration platform first.
+The earlier **Formal Authority Core** was recovered from its 13-file source package before the governance extension. Its mail model and scenarios are retained; shared strict JSON parsing supports the new route. The **Owner-first Delegation Experience** contributes the saved HTML preview's presentation and visual semantics. The full earlier UI commit and its browser integration were not recovered from that preview.
+
+## Objective & Evidence Kit
+
+The root-level Python kit remains a separate, smaller component. It contains two JSON schemas, validators, a command-line interface, fictional example records and focused regressions. It checks supplied records; it does not authorize or control the new workers.
+
+From the repository root:
+
+```bash
+python tools/ados.py demo
+python -m unittest discover -s tests -v
+```
+
+The published demo has **14 expected outcomes**. Publication verification used **Linux / Python 3.13.5**; the intended language minimum is Python 3.10, without a completed multi-version or Windows matrix. See [the captured demonstration](DEMO.md) and [kit boundaries](CONTRACT_KIT.md).
+
+The validator does not authenticate people, resolve Git pins, execute declared tests, inspect artifacts, discover undeclared changes or observe external effects. A plausible approval string, a non-resolving pin and a declared failed check can still form structurally valid records. These limits apply to the Python record kit; they must not be used to erase the separate runtime controls now implemented in the governance route.
+
+## What is still unproven or absent
+
+General cross-device or cross-host continuity, an open-ended model agent in the new route, multi-user identity and role policies, distributed scheduling, general adapter composition, remote Slurm or instrument control, protected external credentials, arbitrary orphan-process management and automatic cross-project experience transfer are not established capabilities.
+
+The local trust boundary assumes a trusted OS user and host. A fixed worker receives a restricted request and no Owner terminal/database handle, but same-user malicious code is not isolated by an OS sandbox. A complete verified receipt can recover a logical result; it does not establish that an old process on another host has exited.
+
+A fresh governance store interrupted after an earlier migration but before its kind marker is committed fails closed on reopen with `STORE_KIND_MISMATCH`; it does not transparently complete that initialization. The last committed clock floor persists, while an in-process clock observation that was never committed cannot survive a crash. These are explicit limits, not generic crash-recovery guarantees.
+
+**Authorization is now a mechanism in the actual execution chain. A reduction in total human work is still unmeasured.** A bounded run with one approval and subsequent scope-contained steps demonstrates the interaction path, not the product benefit across real work.
+
+The next evidence that would answer the product question is an authorized real workflow with a comparable baseline: can it preserve valid decisions through an interruption or approved change, deliver an inspectable artifact, and reduce coordination and rework without exceeding permission? That calls for outcome, control-failure, resource and human-work measurements. It does not require a universal orchestration platform first.
 
 ## Versioning
 
-`VERSION` identifies the public reference-kit package. `objective-record/v0.2` and `evidence-manifest/v0.1` identify its schemas; they are not the whole ADOS product version. An Objective's `contract_version` is yet another identity: the rules bound to that specific task. These versions must not be conflated.
+`VERSION` identifies the public reference-kit package. `objective-record/v0.2` and `evidence-manifest/v0.1` identify its record schemas. `governance-delegation/v0.1` and the related governance versions identify the new runtime records. Lean's `4.36.0` identifies its toolchain, not an ADOS release.
 
-Cite the exact public commit used for any reproduction. The first public history starts with selected files, not an import of the private development history.
+An Objective's `contract_version` identifies the rules bound to that task. A running delegation also binds its profile, input and implementation identities. Later source changes do not silently migrate already approved work. These identities must not be conflated.
+
+Cite the exact public commit used for reproduction. The first public history began with selected files, not an import of the private development history.

@@ -270,6 +270,7 @@ test("migration 0006 preserves legacy rows and admits only complete frozen dispa
     const source0006 = join(process.cwd(), "migrations", "0006_slice4_dispatch_binding.sql");
     const copied0006 = join(migrationCopy, "0006_slice4_dispatch_binding.sql");
     rmSync(copied0006);
+    rmSync(join(migrationCopy, "0007_governance_v1.sql"));
     const intake = await approvedIntake(
       legacyPaths.database,
       legacyPaths.identity,

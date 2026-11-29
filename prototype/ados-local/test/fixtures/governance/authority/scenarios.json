@@ -1,0 +1,2370 @@
+[
+  {
+    "name": "positive two scopes",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "second",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-two",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "missing grant then request",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": null,
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "inactive PAUSED",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "PAUSED",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "inactive CANCELLED",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "CANCELLED",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "inactive ACCEPTED",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "ACCEPTED",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "changed actor_id",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "changed",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "changed delegation_id",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "changed",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "changed kind",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "changed",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "changed resource",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "changed",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "changed input_digest",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "changed",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "changed method",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "changed",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "changed params_digest",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "changed"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "quota exhausted",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "second",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-two",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "third",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-two",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "duplicate after cancellation",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "cancel"
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "second",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-two",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "conflicting duplicate",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "different"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "pause resume exact grant",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "pause"
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "resume"
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "cancel resume cannot revive",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "cancel"
+      },
+      {
+        "kind": "resume"
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "restrict remove second",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "restrict",
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ],
+        "max_effects": 1
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "second",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-two",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "restrict after spent does not refund",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      },
+      {
+        "kind": "restrict",
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ],
+        "max_effects": 0
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "second",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-two",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "reject widening scope",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "restrict",
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "new",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ],
+        "max_effects": 2
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "reject widening quota",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "restrict",
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ],
+        "max_effects": 3
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "stale revision",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 0,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "expired permission",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 200,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "permission expiry boundary positive",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 199,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "before not before",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 101,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "clock untrusted",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": false
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "uncertain old effect",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": true
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "grant wrong subject",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "other",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "grant wrong task",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "other",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "duplicate key",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "requestRaw",
+        "json": "{\"schema_version\":\"governance-action/v0.1\",\"delegation_id\":\"delegation\",\"logical_key\":\"first\",\"actor_id\":\"worker\",\"actor_id\":\"worker\",\"kind\":\"operation\",\"resource\":\"resource-one\",\"input_digest\":\"input-v1\",\"method\":\"method-v1\",\"params_digest\":\"params-v1\"}"
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "escaped duplicate key",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "requestRaw",
+        "json": "{\"schema_version\":\"governance-action/v0.1\",\"delegation_id\":\"delegation\",\"logical_key\":\"first\",\"actor_id\":\"worker\",\"actor_\\u0069d\":\"worker\",\"kind\":\"operation\",\"resource\":\"resource-one\",\"input_digest\":\"input-v1\",\"method\":\"method-v1\",\"params_digest\":\"params-v1\"}"
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "extra field",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "requestRaw",
+        "json": "{\"schema_version\":\"governance-action/v0.1\",\"delegation_id\":\"delegation\",\"logical_key\":\"first\",\"actor_id\":\"worker\",\"kind\":\"operation\",\"resource\":\"resource-one\",\"input_digest\":\"input-v1\",\"method\":\"method-v1\",\"params_digest\":\"params-v1\",\"approval\":true}"
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "lone surrogate",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "requestRaw",
+        "json": "{\"schema_version\":\"governance-action/v0.1\",\"delegation_id\":\"delegation\",\"logical_key\":\"first\",\"actor_id\":\"\\ud800\",\"kind\":\"operation\",\"resource\":\"resource-one\",\"input_digest\":\"input-v1\",\"method\":\"method-v1\",\"params_digest\":\"params-v1\"}"
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "wrong number type",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "requestRaw",
+        "json": "{\"schema_version\":\"governance-action/v0.1\",\"delegation_id\":\"delegation\",\"logical_key\":\"first\",\"actor_id\":\"worker\",\"kind\":\"operation\",\"resource\":\"resource-one\",\"input_digest\":\"input-v1\",\"method\":\"method-v1\",\"params_digest\":-1.5}"
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "unsupported schema",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "requestRaw",
+        "json": "{\"schema_version\":\"governance-action/v99\",\"delegation_id\":\"delegation\",\"logical_key\":\"first\",\"actor_id\":\"worker\",\"kind\":\"operation\",\"resource\":\"resource-one\",\"input_digest\":\"input-v1\",\"method\":\"method-v1\",\"params_digest\":\"params-v1\"}"
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "malformed json",
+    "state": {
+      "delegation_id": "delegation",
+      "revision": 1,
+      "control_state": "OPEN",
+      "subject": "worker",
+      "grant": {
+        "grant_id": "grant",
+        "issuer": "synthetic-owner",
+        "subject": "worker",
+        "delegation_id": "delegation",
+        "not_before_ms": 0,
+        "expires_at_ms": 200,
+        "max_effects": 2,
+        "allowed_actions": [
+          {
+            "kind": "operation",
+            "resource": "resource-one",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          },
+          {
+            "kind": "operation",
+            "resource": "resource-two",
+            "input_digest": "input-v1",
+            "method": "method-v1",
+            "params_digest": "params-v1"
+          }
+        ]
+      },
+      "consumed": 0,
+      "has_unknown": false
+    },
+    "context": {
+      "now_ms": 100,
+      "expected_revision": 1,
+      "clock_trusted": true
+    },
+    "steps": [
+      {
+        "kind": "requestRaw",
+        "json": "{"
+      },
+      {
+        "kind": "request",
+        "action": {
+          "schema_version": "governance-action/v0.1",
+          "delegation_id": "delegation",
+          "logical_key": "first",
+          "actor_id": "worker",
+          "kind": "operation",
+          "resource": "resource-one",
+          "input_digest": "input-v1",
+          "method": "method-v1",
+          "params_digest": "params-v1"
+        }
+      }
+    ]
+  }
+]

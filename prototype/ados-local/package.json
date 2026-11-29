@@ -11,6 +11,8 @@
   "scripts": {
     "clean": "node --eval \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "typecheck": "tsc --noEmit",
+    "verify:authority": "npm run typecheck && npm run build && node --test dist/test/authority.test.js dist/test/authority-parity.js dist/test/contracts.test.js dist/test/slice2.test.js dist/test/lifecycle.test.js dist/test/slice3b.test.js && node dist/src/authority/demo.js",
+    "demo:authority": "npm run build --silent && node dist/src/authority/demo.js",
     "build": "npm run clean --silent && tsc",
     "test": "npm run build --silent && node --test \"dist/test/*.test.js\"",
     "check": "npm run build --silent && node dist/src/cli/index.js check",
@@ -44,7 +46,9 @@
     "demo:slice3b-dispatch": "npm run build --silent && node dist/src/cli/index.js slice3b-dispatch",
     "demo:slice3b-resume": "npm run build --silent && node dist/src/cli/index.js slice3b-resume",
     "verify:slice4": "npm run build --silent && node --test dist/test/slice4.test.js",
-    "demo:slice4-safety-card": "npm run build --silent && node dist/src/cli/index.js slice4-safety-card"
+    "demo:slice4-safety-card": "npm run build --silent && node dist/src/cli/index.js slice4-safety-card",
+    "governance": "npm run build --silent && node dist/src/cli/index.js governance",
+    "verify:governance": "npm run typecheck && npm run build && node --test \"dist/test/*.test.js\" && node dist/test/authority-parity.js && node dist/test/governance-parity.js && node --test \"browser-extension/*.test.js\" && node dist/src/cli/index.js verify-contracts && node dist/test/governance-scenarios.js"
   },
   "dependencies": {
     "ajv": "8.20.0",
