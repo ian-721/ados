@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, cpSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, cpSync, readdirSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { GovernanceCoordinator, readGovernanceStatus, terminalSafe, safeGovernanceName } from '../src/coordinator/governance.js';
-import { SIGNAL_PROFILE, SOFTWARE_PROFILE } from '../src/profiles/governance-profiles.js';
+import { SIGNAL_PROFILE, SOFTWARE_PROFILE, SOFTWARE_BEFORE } from '../src/profiles/governance-profiles.js';
+import { EventStore } from '../src/storage/event-store.js';
+import { governanceCardDigest } from '../src/governance/storage-types.js';
 import { syntheticReceipt, syntheticControl, testRuntime, testCoordinator } from './governance-support.js';
 
 const started = (c: GovernanceCoordinator): number => new Set(c.current().effects.flatMap(e => e.observations).filter(o => o.evidence.worker_started === true).map(o => o.backend_identity)).size;
@@ -20,6 +22,24 @@ test('G01 no approval creates neither worker nor business directory or software 
   }
 });
 
+test('G03 existing output ancestor symlink is rejected before creating any business directory', async () => {
+  const root = testRuntime('output-symlink');
+  const outside = join(root, 'outside-runtime');
+  mkdirSync(outside);
+  const c = testCoordinator('output-symlink', {}, join(root, 'state'));
+  try {
+    c.create(SIGNAL_PROFILE, 'G03-output-ancestor-symlink');
+    symlinkSync(outside, join(c.runtimeRoot, 'runs'), process.platform === 'win32' ? 'junction' : 'dir');
+    await syntheticControl(c, 'APPROVE'); await c.start();
+    assert.deepEqual(readdirSync(outside), []);
+    assert.equal(started(c), 0);
+    assert.equal(c.current().effects.length, 1);
+    assert.equal(c.current().effects[0]?.status, 'FAILED');
+    assert.match(c.current().effects[0]?.reason ?? '', /SCOPE_MISMATCH:symlink path/);
+    assert.equal(c.current().candidate, null);
+  } finally { await c.close(); }
+});
+
 test('G02 real two-profile completion uses one approval and keeps Owner acceptance pending', async () => {
   for (const profile of [SIGNAL_PROFILE, SOFTWARE_PROFILE]) {
     const c = testCoordinator('normal');
@@ -33,6 +53,63 @@ test('G02 real two-profile completion uses one approval and keeps Owner acceptan
       await c.start(); assert.equal(started(c), profile === SIGNAL_PROFILE ? 2 : 1);
     } finally { await c.close(); }
   }
+});
+
+test('writer replacement and cancellation during setup prevent the old host from launching a worker', async () => {
+  let now=Date.now(), output='';
+  const c=testCoordinator('setup-takeover',{now:()=>new Date(now).toISOString(),afterSetup:(request,host)=>{
+    output=request.output_dir; now+=31000;
+    const other=new EventStore(join(host.runtimeRoot,'state.sqlite'),{storeKind:'governance-v1',now:()=>new Date(now).toISOString()});
+    try {
+      const id=host.current().delegation_id; const lease=other.acquireGovernanceLease(id,'synthetic-replacement');
+      const record=other.getGovernance(id);
+      other.controlGovernance(id,lease,{receipt_id:'synthetic-setup-cancel',delegation_id:id,action:'CANCEL',actor_id:record.seed.owner_actor_id,
+        controller_id:'synthetic-test-controller/v0.1',authn_method:'synthetic',candidate_digest:governanceCardDigest(record),expected_revision:record.revision,
+        issued_at:new Date(now).toISOString(),reason:'SYNTHETIC_CONTROL replacement during setup'});
+    } finally {other.close();}
+  }});
+  try {
+    c.create(SOFTWARE_PROFILE,'setup-takeover');await syntheticControl(c,'APPROVE',undefined,new Date(now).toISOString());
+    await assert.rejects(c.start(),/LEASE_FENCED/);
+    assert.equal(started(c),0);assert.equal(existsSync(join(output,'receipt.json')),false);
+    assert.equal(readFileSync(join(output,'fixture/src/add.mjs'),'utf8'),SOFTWARE_BEFORE);
+    assert.equal(c.current().control_state,'CANCELLED');assert.equal(c.current().candidate,null);
+    const lease=c.current().lease;await c.close();
+    const record=readGovernanceStatus(c.packageRoot,lease.delegation_id,c.runtimeRoot);
+    assert.deepEqual(record.lease,lease); // old host may close its DB, never release the replacement lease
+  } finally {await c.close();}
+});
+
+test('a failed RUNNING observation closes the owned child and does not strand an unhandled completion', async t => {
+  const observe=EventStore.prototype.observeGovernance;let injected=false;
+  t.mock.method(EventStore.prototype,'observeGovernance',function(this:EventStore,...args:Parameters<EventStore['observeGovernance']>){
+    if(!injected&&args[3].status==='RUNNING'){injected=true;throw new Error('INJECTED_RUNNING_OBSERVATION_FAILURE');}
+    return observe.apply(this,args);
+  });
+  const c=testCoordinator('running-observation',{checkpoint:()=>true});
+  try {
+    c.create(SIGNAL_PROFILE,'running-observation');await syntheticControl(c,'APPROVE');
+    await assert.rejects(c.start(),/INJECTED_RUNNING_OBSERVATION_FAILURE/);
+    assert.equal(injected,true);assert.equal(c.current().effects[0]?.evidence.close_confirmed,true);
+    assert.equal(c.current().candidate,null);assert.equal(c.current().effects.length,1);
+  } finally {await c.close();}
+});
+
+test('lease expiry during setup records known zero spawn and leaves the store usable for another delegation', async () => {
+  let now=Date.now();const runtime=testRuntime('setup-expiry');
+  const c=testCoordinator('setup-expiry',{now:()=>new Date(now).toISOString(),afterSetup:()=>{now+=31000;}},runtime);
+  try {
+    c.create(SOFTWARE_PROFILE,'setup-expiry');await syntheticControl(c,'APPROVE',undefined,new Date(now).toISOString());
+    await assert.rejects(c.start(),/LEASE_FENCED/);
+    const effect=c.current().effects[0]!;
+    assert.equal(effect.status,'FAILED');assert.equal(effect.evidence.worker_not_started,true);
+    assert.equal(effect.backend_identity,null);assert.equal(started(c),0);assert.equal(c.current().consumed,1);
+  } finally {await c.close();}
+  const next=testCoordinator('after-setup-expiry',{now:()=>new Date(now).toISOString()},runtime);
+  try {
+    next.create(SIGNAL_PROFILE,'after-setup-expiry');await syntheticControl(next,'APPROVE',undefined,new Date(now).toISOString());await next.start();
+    assert.equal(started(next),2);assert.ok(next.current().candidate);
+  } finally {await next.close();}
 });
 
 test('G06 restrict before admission and after A preserves A without starting removed B', async () => {

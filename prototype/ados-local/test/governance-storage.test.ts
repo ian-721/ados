@@ -237,3 +237,67 @@ test('one active dispatch across independent delegation leases; a second session
     f.store.verifyEventChain();f.store.verifyProjectionConsistency();
   }finally{f.store.close();}
 });
+
+test('projection rebuild holds one writer snapshot and cannot erase a concurrent admission',()=>{
+  const f=fixture('rebuild-snapshot',1); const other=new EventStore(f.db,{storeKind:'governance-v1'});
+  const verify=f.store.verifyEventChain.bind(f.store); let attempted=false;
+  try {
+    f.approve();
+    f.store.verifyEventChain=()=>{
+      if(!attempted){attempted=true;assert.throws(()=>other.admitGovernance(f.seed.delegation_id,f.lease,action(f.seed.delegation_id),current(f).revision),/locked|busy/i);}
+      return verify();
+    };
+    f.store.rebuildProjections(); assert.equal(attempted,true);
+    assert.equal(admit(f).status,'ADMITTED');
+    assert.equal(admit(f,action(f.seed.delegation_id,'resource-2')).status,'REJECTED');
+    assert.equal(current(f).consumed,1); assert.equal(current(f).effects.length,1);
+    f.store.verifyProjectionConsistency();
+  } finally {other.close();f.store.close();}
+});
+
+test('failed final rebuild validation rolls back all projection writes',()=>{
+  const f=fixture('rebuild-rollback'); const reader=new BetterSqlite3Driver(f.db,{readonly:true});
+  const verify=f.store.verifyProjectionConsistency.bind(f.store);
+  try {
+    f.approve(); assert.equal(admit(f).status,'ADMITTED');
+    const before=reader.get('SELECT * FROM projection_meta'); const record=current(f);
+    f.advance(1000);
+    f.store.verifyProjectionConsistency=()=>{throw new Error('INJECTED_FINAL_REPLAY_CHECK');};
+    assert.throws(()=>f.store.rebuildProjections(),/INJECTED_FINAL_REPLAY_CHECK/);
+    assert.deepEqual(reader.get('SELECT * FROM projection_meta'),before); assert.deepEqual(current(f),record);
+    f.store.verifyProjectionConsistency=verify; verify();
+  } finally {reader.close();f.store.close();}
+});
+
+test('readonly projection verification observes one snapshot during a legitimate heartbeat',()=>{
+  const f=fixture('read-snapshot'); const ro=new EventStore(f.db,{storeKind:'governance-v1',readonly:true});
+  const list=ro.listGovernance.bind(ro); let interleaved=false;
+  try {
+    f.approve();
+    ro.listGovernance=()=>{
+      if(!interleaved){interleaved=true;f.store.heartbeatGovernanceLease(f.seed.delegation_id,f.lease);}
+      return list();
+    };
+    ro.verifyProjectionConsistency(); assert.equal(interleaved,true); ro.verifyProjectionConsistency();
+  } finally {ro.close();f.store.close();}
+});
+
+test('worker launch rechecks current authority after preparation without another event or quota charge',()=>{
+  for(const change of ['none','pause','cancel','restrict','quota','lease-expiry','grant-expiry','takeover'] as const){
+    const f=fixture('launch-'+change);
+    try {
+      f.approve(); const admitted=admit(f); assert.equal(admitted.status,'ADMITTED'); const id=admitted.effect.effect_id;
+      assert.throws(()=>f.store.assertGovernanceWorkerLaunch(f.seed.delegation_id,f.lease,id),/EFFECT_NOT_DISPATCHABLE/);
+      f.store.dispatchGovernance(f.seed.delegation_id,f.lease,id);
+      if(change==='pause'||change==='cancel') f.store.controlGovernance(f.seed.delegation_id,f.lease,f.receipt(change==='pause'?'PAUSE':'CANCEL'));
+      if(change==='restrict'||change==='quota') f.store.controlGovernance(f.seed.delegation_id,f.lease,f.receipt('RESTRICT'),{allowed_actions:change==='restrict'?[scope('resource-2')]:current(f).current_scope,max_effects:change==='quota'?0:2});
+      if(change==='grant-expiry'){f.store.heartbeatGovernanceLease(f.seed.delegation_id,f.lease,7200);f.advance(3600000);}
+      if(change==='lease-expiry'||change==='takeover')f.advance(31000);
+      if(change==='takeover')f.store.acquireGovernanceLease(f.seed.delegation_id,'replacement-holder');
+      const events=f.store.verifyEventChain().events, consumed=current(f).consumed;
+      if(change==='none') f.store.assertGovernanceWorkerLaunch(f.seed.delegation_id,f.lease,id);
+      else assert.throws(()=>f.store.assertGovernanceWorkerLaunch(f.seed.delegation_id,f.lease,id),/LEASE_FENCED|AUTHORITY_CLOSED|EFFECT_NOT_DISPATCHABLE|BUDGET_EXCEEDED/);
+      assert.equal(f.store.verifyEventChain().events,events);assert.equal(current(f).consumed,consumed);f.store.verifyProjectionConsistency();
+    } finally {f.store.close();}
+  }
+});

@@ -363,6 +363,7 @@ export class EventStore {
   readonly #readonly: boolean;
   readonly #injectedGovernanceClock: boolean;
   #governanceTimeHighWater = 0;
+  #transactionMode: 'read' | 'write' | undefined;
   readonly #now: () => string;
   readonly #idFactory: (prefix: string) => string;
   public readonly migrations: readonly MigrationIdentity[];
@@ -497,9 +498,16 @@ export class EventStore {
     }
   }
 
-  #transaction<T>(operation: () => T): T {
-    if (this.#readonly) throw new Error('READ_ONLY_STORE');
-    this.#driver.exec("BEGIN IMMEDIATE");
+  #transaction<T>(operation: () => T, mode: 'read' | 'write' = 'write'): T {
+    if (mode === 'write' && this.#readonly) throw new Error('READ_ONLY_STORE');
+    // Verification inside a write transaction must inspect that same snapshot.
+    // A read snapshot never permits a nested write or silently upgrades its lock.
+    if (this.#transactionMode !== undefined) {
+      if (mode === 'read') return operation();
+      throw new Error('NESTED_WRITE_TRANSACTION');
+    }
+    this.#driver.exec(mode === 'write' ? 'BEGIN IMMEDIATE' : 'BEGIN');
+    this.#transactionMode = mode;
     try {
       const result = operation();
       this.#driver.exec("COMMIT");
@@ -507,6 +515,8 @@ export class EventStore {
     } catch (error) {
       this.#driver.exec("ROLLBACK");
       throw error;
+    } finally {
+      this.#transactionMode = undefined;
     }
   }
 
@@ -2103,6 +2113,10 @@ export class EventStore {
   }
 
   public verifyProjectionConsistency(): void {
+    return this.#transaction(() => this.#verifyProjectionConsistency(), 'read');
+  }
+
+  #verifyProjectionConsistency(): void {
     if (this.#governance) this.#verifyGovernanceProjectionConsistency();
     for (const run of this.#driver.all<RunRow>("SELECT * FROM runs ORDER BY run_id")) {
       const events = this.#driver.all<EventRow>(
@@ -2213,9 +2227,9 @@ export class EventStore {
   }
 
   public rebuildProjections(): void {
-    const events = this.#driver.all<EventRow>("SELECT * FROM events ORDER BY seq");
-    this.verifyEventChain();
     this.#transaction(() => {
+      const events = this.#driver.all<EventRow>("SELECT * FROM events ORDER BY seq");
+      this.verifyEventChain();
       if (this.#governance) {
         this.#driver.exec('DELETE FROM governance_effects');
         this.#driver.exec('DELETE FROM governance_leases');
@@ -2244,9 +2258,10 @@ export class EventStore {
       for (const event of events) {
         this.#replayProjection(event);
       }
+      // A failed replay or comparison rolls back; no stale projection is committed.
+      this.verifyEventChain();
+      this.verifyProjectionConsistency();
     });
-    this.verifyEventChain();
-    this.verifyProjectionConsistency();
   }
 
   #replayProjection(event: EventRow): void {
@@ -2770,6 +2785,21 @@ export class EventStore {
       validateInputs?.(effect.action);
       const updated=this.#governanceEvent(id,'governance.v1.dispatching',{effect_id:effectId},record.revision,lease.fencing_token,at);
       return updated.effects.find(e=>e.effect_id===effectId)!;
+    });
+  }
+
+  /** Recheck after synchronous preparation, immediately before the controlled spawn.
+   * This is not a reusable permit and does not make SQLite and OS spawn atomic. */
+  public assertGovernanceWorkerLaunch(id: string, lease: GovernanceLease, effectId: string): void {
+    this.#transaction(() => {
+      const record = this.#governanceWriter(id, lease);
+      const effect = record.effects.find(item => item.effect_id === effectId);
+      if (effect === undefined || effect.status !== 'DISPATCHING' || effect.cancel_status !== 'NONE') throw new Error('EFFECT_NOT_DISPATCHABLE');
+      const now = Date.parse(this.#governanceNow());
+      const decision = evaluateAdmission({ ...record, consumed: Math.max(0, record.consumed - 1) }, effect.action, {
+        now_ms: now, expected_revision: record.revision, clock_trusted: now >= Math.max(record.last_seen_ms, this.#governanceTimeHighWater),
+      });
+      if (decision.decision !== 'ALLOW') throw new Error(decision.reason);
     });
   }
 

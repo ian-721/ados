@@ -36,6 +36,7 @@ export interface GovernanceTestHost {
   readonly onCheckpoint?: (request: GovernanceWorkerRequest, release: () => void) => void;
   readonly requestTermination?: (child: ChildProcess) => boolean;
   readonly cancelWaitMs?: number;
+  readonly afterSetup?: (request: GovernanceWorkerRequest, coordinator: GovernanceCoordinator) => void;
   readonly afterWorkerClosed?: (request: GovernanceWorkerRequest) => void | Promise<void>;
   readonly afterObservation?: (effect: GovernanceEffect, coordinator: GovernanceCoordinator) => void | Promise<void>;
 }
@@ -243,8 +244,26 @@ export class GovernanceCoordinator {
   async #execute(effect: GovernanceEffect): Promise<void> {
     let request = this.#request(effect);
     request = { ...request, synthetic_checkpoint: this.#testHost?.checkpoint?.(request) ?? false };
-    try { mkdirSync(request.output_dir, { recursive: true }); setupProfile(request); }
+    try { assertLocalPath(request.output_dir); mkdirSync(request.output_dir, { recursive: true }); setupProfile(request); }
     catch (error) { this.#observe(effect, { status: 'FAILED', verification_status: 'FAIL', cancel_status: 'NONE', backend_identity: null, evidence: { setup_failed: true }, artifacts: [], reason: terminalSafe(message(error)) }); return; }
+    this.#testHost?.afterSetup?.(request, this);
+    // Preparation can block longer than a lease. Finish all file checks before
+    // rereading current authority; no awaited or blocking work follows this check.
+    try {
+      this.#validateInputs(effect.action);
+      const { id, lease } = this.#owned();
+      this.#store.assertGovernanceWorkerLaunch(id, lease, effect.effect_id);
+    } catch (error) {
+      const record = this.current();
+      const current = record.effects.find(item => item.effect_id === effect.effect_id);
+      if (record.lease.live && record.lease.holder_id === this.#lease?.holder_id && record.lease.fencing_token === this.#lease?.fencing_token && current?.status === 'DISPATCHING') {
+        // This host knows it has not spawned. Record that fact even if its lease
+        // expired; a replaced writer must leave reconciliation to the new holder.
+        this.#observe(current, { status: 'FAILED', verification_status: 'FAIL', cancel_status: current.cancel_status === 'NONE' ? 'NONE' : 'CONFIRMED',
+          backend_identity: null, evidence: { setup_completed: true, worker_not_started: true }, artifacts: [], reason: `Worker launch refused: ${terminalSafe(message(error))}` });
+      }
+      throw error;
+    }
     // Only fixed local Node + fixed worker. No shell, stdin, database or inherited secrets.
     const child = spawn(process.execPath, [workerEntryPath(), JSON.stringify(request)], {
       cwd: request.output_dir, shell: false, env: localProcessEnvironment(), stdio: ['ignore', 'pipe', 'pipe', 'ipc'], windowsHide: true,
@@ -276,14 +295,27 @@ export class GovernanceCoordinator {
         })().then(resolveDone, rejectDone).finally(() => { if (this.#active?.child === child) this.#active = undefined; });
       });
     });
+    // Attach a handler before any observation can throw. The explicit await below
+    // still propagates failures, including a writer being replaced after spawn.
+    void done.catch(() => undefined);
     this.#active = { child, effectId: effect.effect_id, request, done, release };
-    if (child.pid !== undefined) this.#observe(effect, { status: 'RUNNING', cancel_status: 'NONE', verification_status: 'NOT_CHECKED', backend_identity: backend,
-      evidence: { worker_started: true, pid: child.pid ?? null, checkpoint: request.synthetic_checkpoint ? 'INJECTED_CHECKPOINT_WAIT' : null }, artifacts: [], reason: 'Actual controlled worker started' });
-    child.on('message', value => {
-      // The fixed IPC message is a test scheduling hint only, never a control command or approval.
-      if (request.synthetic_checkpoint && value !== null && typeof value === 'object' && (value as { type?: unknown }).type === 'checkpoint') this.#testHost?.onCheckpoint?.(request, release);
-    });
-    await done;
+    try {
+      if (child.pid !== undefined) this.#observe(effect, { status: 'RUNNING', cancel_status: 'NONE', verification_status: 'NOT_CHECKED', backend_identity: backend,
+        evidence: { worker_started: true, pid: child.pid ?? null, checkpoint: request.synthetic_checkpoint ? 'INJECTED_CHECKPOINT_WAIT' : null }, artifacts: [], reason: 'Actual controlled worker started' });
+      child.on('message', value => {
+        // The fixed IPC message is a test scheduling hint only, never a control command or approval.
+        if (request.synthetic_checkpoint && value !== null && typeof value === 'object' && (value as { type?: unknown }).type === 'checkpoint') this.#testHost?.onCheckpoint?.(request, release);
+      });
+      await done;
+    } catch (error) {
+      // We retain the real child handle, even if our writer was replaced. A kill
+      // request is cleanup, never evidence that another host may declare a stop.
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([done.catch(() => undefined), new Promise<void>(resolveWait => { timer = setTimeout(resolveWait, this.#testHost?.cancelWaitMs ?? 5_000); })]);
+      if (timer) clearTimeout(timer);
+      throw error;
+    }
   }
   #outputSnapshot(root: string): JsonObject {
     const values: JsonObject = {};
@@ -332,23 +364,30 @@ export class GovernanceCoordinator {
   async close(): Promise<void> {
     if (this.#closed) return;
     this.#stopping = true;
-    if (this.#id !== undefined && this.#lease !== undefined) {
-      const record = this.current();
-      if (record.control_state === 'OPEN' && record.grant !== null && record.candidate === null) {
+    const ownsLease = (record: GovernanceRecord): boolean => record.lease.live &&
+      record.lease.holder_id === this.#lease?.holder_id && record.lease.fencing_token === this.#lease?.fencing_token;
+    try {
+      if (this.#id !== undefined && this.#lease !== undefined) {
+        const record = this.current();
+        if (ownsLease(record) && record.control_state === 'OPEN' && record.grant !== null && record.candidate === null) {
         const receipt: GovernanceReceipt = { receipt_id: `shutdown-${randomUUID()}`, delegation_id: record.delegation_id, action: 'PAUSE',
           actor_id: record.seed.owner_actor_id, controller_id: this.#testHost ? 'synthetic-test-controller/v0.1' : 'local-owner-console/v0.1',
           authn_method: this.#testHost ? 'synthetic' : 'os_user_presence', candidate_digest: governanceCardDigest(record), expected_revision: record.revision,
           issued_at: this.#now(), reason: 'Control host orderly shutdown: close new admission, wait for admitted worker; not acceptance' };
-        await this.control(receipt);
+          await this.control(receipt);
+        }
       }
+    } finally {
       // Tests must not strand an orderly exit at their artificial barrier.
       this.#active?.release();
       try { await this.#drive; } finally {
         if (this.#heartbeat) clearInterval(this.#heartbeat);
-        this.#store.releaseGovernanceLease(this.#id, this.#lease);
-        this.#store.close(); this.#closed = true;
+        try {
+          if (this.#id !== undefined && this.#lease !== undefined && ownsLease(this.current())) this.#store.releaseGovernanceLease(this.#id, this.#lease);
+        } finally {
+          this.#store.close(); this.#closed = true;
+        }
       }
     }
-    if (!this.#closed) { this.#store.close(); this.#closed = true; }
   }
 }
