@@ -1,3 +1,4 @@
+import { parseStrictJson } from "./wire.js";
 import { canonicalJson } from "../canonical/index.js";
 import type { JsonValue } from "../types.js";
 
@@ -125,49 +126,11 @@ function request(value: unknown): value is ActionRequest {
     nonempty(value.actor) && mail(value.mail);
 }
 
-/** Syntax is already validated. Keep original string tokens so duplicate keys
- * survive JSON.parse's last-value-wins behavior; each object has its own scope. */
-function hasDuplicateObjectKeys(text: string): boolean {
-  const objects: Set<string>[] = [];
-  for (const token of text.matchAll(/"(?:[^"\\]|\\.)*"|[{}]/g)) {
-    if (token[0] === "{") {
-      objects.push(new Set());
-    } else if (token[0] === "}") {
-      objects.pop();
-    } else {
-      let next = token.index + token[0].length;
-      while (/\s/.test(text[next] ?? "")) next += 1;
-      if (text[next] !== ":") continue; // A string value is never an object key.
-      const key = JSON.parse(token[0]) as string;
-      const keys = objects.at(-1);
-      if (keys === undefined || keys.has(key)) return true;
-      keys.add(key);
-    }
-  }
-  return false;
-}
-
-/** Only JSON text crosses the Agent boundary: no accessors, proxies or callbacks. */
+/** Preserve the legacy mail wire policy and failure shape. */
 function parseJson(text: unknown): unknown {
-  if (typeof text !== "string") return undefined;
-  try {
-    const value: unknown = JSON.parse(text);
-    if (hasDuplicateObjectKeys(text)) return undefined;
-    // A shared wire profile avoids JS rounding a fractional JSON token into an
-    // apparently valid integer while Lean preserves its exact decimal value.
-    // Structural parsing above has already checked escapes and JSON syntax.
-    const outsideStrings = text.replace(/"(?:[^"\\]|\\.)*"/g, "\"\"");
-    for (const token of outsideStrings.match(/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g) ?? []) {
-      if (!/^(?:0|[1-9]\d*)$/.test(token) || !Number.isSafeInteger(Number(token))) return undefined;
-    }
-    // Existing pure helper rejects non-finite numbers and unpaired Unicode surrogates.
-    canonicalJson(value as JsonValue);
-    return value;
-  } catch {
-    return undefined;
-  }
+  try { return parseStrictJson(text, { integerOnly: true }); }
+  catch { return undefined; }
 }
-
 function scalarIdentity(value: unknown): value is string {
   if (!nonempty(value)) return false;
   try {

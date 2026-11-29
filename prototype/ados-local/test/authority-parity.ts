@@ -23,6 +23,11 @@ test("real Lean kernel checks and executable decisions match TypeScript shared t
   lean(["build"]);
   const axioms = lean(["env", "lean", "Authority.lean"]);
   assert.doesNotMatch(axioms, /sorryAx/);
+  for (const match of axioms.matchAll(/depends on axioms:\s*\[([^\]]*)\]/g)) {
+    const dependencies = match[1]!.split(",").map((name) => name.trim()).filter(Boolean);
+    assert.ok(dependencies.every((name) => ["propext", "Classical.choice", "Quot.sound"].includes(name)),
+      `Unexpected transitive axiom: ${match[0]}`);
+  }
   console.log(axioms.trim());
 
   const fixture = resolve("test/fixtures/authority/scenarios.json");

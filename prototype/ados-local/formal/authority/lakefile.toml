@@ -1,6 +1,6 @@
 name = "ados_authority"
 version = "0.1.0"
-defaultTargets = ["Authority", "authority"]
+defaultTargets = ["Authority", "authority", "Governance", "governance"]
 
 [[lean_lib]]
 name = "Authority"
@@ -8,3 +8,10 @@ name = "Authority"
 [[lean_exe]]
 name = "authority"
 root = "Main"
+
+[[lean_lib]]
+name = "Governance"
+
+[[lean_exe]]
+name = "governance"
+root = "GovernanceMain"

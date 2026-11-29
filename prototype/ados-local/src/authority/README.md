@@ -129,3 +129,25 @@ prototype tampering, resource exhaustion, process crashes, persistence, real
 authentication and OS isolation are outside this candidate. There is no real
 email service, durable delivery, real-provider exactly-once claim, or proof of
 the whole ADOS system or general AI safety.
+
+## Governed Local Work extension
+
+The original mail model, simulator, 54 shared scenarios and 90 decisions remain a
+compatibility example. `governance.ts` is the separate, domain-neutral pure policy
+used by the Governed Local Work coordinator and its SQLite admission transaction.
+It binds a delegation, execution subject, current revision, exact profile scope,
+host time, logical effect quota and uncertainty. `EXISTING` only recognizes a
+stored logical effect; it is never permission to dispatch the worker again.
+
+`wire.ts` shares only JSON syntax, decoded duplicate-key and Unicode validation.
+The mail core explicitly keeps `integerOnly: true`; scientific profile schemas
+may accept finite negative and fractional numbers. An extra field is still
+rejected by the schema of each boundary.
+
+`Governance.lean` models finite sequential control/admission semantics, and
+`GovernanceMain.lean` independently executes the shared governance traces. Run
+`npm run verify:governance` for the integrated checks. The actual implementation,
+theorem-to-runtime correspondence, trust assumptions and limits are recorded in
+[the governance architecture](../../docs/GOVERNANCE_ARCHITECTURE_V0.1.md).
+Neither the finite comparison nor these theorems proves all TypeScript code,
+SQLite, process containment or the entire ADOS system correct.

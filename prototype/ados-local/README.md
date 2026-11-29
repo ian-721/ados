@@ -87,3 +87,13 @@ Git/GitHub execution paths or connect to an email provider.
 ## License
 
 Included project code and documentation are covered by the repository's [Apache-2.0 license](../../LICENSE). Dependencies retain their own licenses and are not bundled in the source distribution. Private history, excluded records and external publications are not included in this grant. `private: true` remains in `package.json` to prevent accidental npm publication.
+
+## Governed Local Work v0.1 — local candidate
+
+The `governance` command connects a trusted local Owner terminal, the existing SQLite event ledger, two real fixed local workers and independent artifact checks. It stops at a candidate for Owner acceptance. Automated scenarios are labelled `SYNTHETIC_CONTROL`; they do not accept work on the Owner's behalf.
+
+After the pinned offline setup above, run `npm.cmd run governance` in PowerShell (`npm run governance` on Linux). Choose the frozen synthetic-signal analysis or disposable Git repair, read the actual card and enter `approve` to begin real work. `pause`, `resume`, `restrict B`, `restrict quota 1`, `cancel`, `inspect`, `accept` and `reject <reason>` are explicit controls. `quit` pauses orderly. Scope-contained steps do not ask again. The console prints the actual static result-page path; no web server is installed or started.
+
+`npm.cmd run governance -- open <delegation-id>` recovers and displays without running. Use `continue` for a still-OPEN approved task or `resume` for a paused one. `npm.cmd run governance -- status <delegation-id> --json` is a read-only view. Approval/acceptance requires both stdin and stdout TTY; there is no `--yes` or environment-variable approval.
+
+`npm.cmd run verify:governance` is the authoritative offline check, including both real Lean executables (the exact 4.36.0 toolchain is required). It also emits bounded synthetic task artifacts. [Architecture and formal mapping](docs/GOVERNANCE_ARCHITECTURE_V0.1.md) · [Implementation, actual verification and Owner instructions](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md).

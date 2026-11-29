@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { canonicalJson, hashCanonical } from "../canonical/index.js";
@@ -14,7 +14,14 @@ import {
 } from "../types.js";
 import { BetterSqlite3Driver } from "./better-sqlite3-driver.js";
 import type { SqlRow, StorageDriver } from "./driver.js";
-import { applyAndVerifyMigrations, type MigrationIdentity } from "./migrations.js";
+import { evaluateAdmission, evaluateLogicalAdmission, parseGovernanceAction, type GovernanceAction, type GovernanceGrant } from '../authority/governance.js';
+import {
+  governanceActionDigest, governanceCardDigest, governanceEffectTerminal, governanceScopeMatches,
+  type GovernanceAdmission, type GovernanceCandidate, type GovernanceEffect, type GovernanceLease,
+  type GovernanceObservation, type GovernanceReceipt, type GovernanceRecord, type GovernanceRestriction, type GovernanceSeed,
+} from '../governance/storage-types.js';
+import { GOVERNANCE_EVENT_TYPES, reduceGovernanceEvent, assertGovernanceCandidate, validateGovernanceObservation } from '../governance/storage-reducer.js';
+import { applyAndVerifyMigrations, verifyExistingMigrations, type MigrationIdentity } from "./migrations.js";
 
 interface EventRow extends SqlRow {
   readonly seq: number;
@@ -51,6 +58,8 @@ interface AppendedEvent {
 }
 
 export interface StoreOptions {
+  readonly storeKind?: 'governance-v1';
+  readonly readonly?: boolean;
   readonly migrationsDirectory?: string;
   readonly now?: () => string;
   readonly idFactory?: (prefix: string) => string;
@@ -350,22 +359,47 @@ function numberValue(value: number | bigint): number {
 
 export class EventStore {
   readonly #driver: StorageDriver;
+  readonly #governance: boolean;
+  readonly #readonly: boolean;
+  readonly #injectedGovernanceClock: boolean;
+  #governanceTimeHighWater = 0;
   readonly #now: () => string;
   readonly #idFactory: (prefix: string) => string;
   public readonly migrations: readonly MigrationIdentity[];
 
   public constructor(databasePath: string, options: StoreOptions = {}) {
-    mkdirSync(dirname(databasePath), { recursive: true });
+    this.#governance = options.storeKind === 'governance-v1';
+    this.#injectedGovernanceClock = options.now !== undefined;
+    this.#readonly = options.readonly ?? false;
+    if (this.#readonly && !existsSync(databasePath)) throw new Error('STORE_KIND_MISMATCH');
+    if (!this.#readonly) mkdirSync(dirname(databasePath), { recursive: true });
     this.#now = options.now ?? (() => new Date().toISOString());
     this.#idFactory = options.idFactory ?? ((prefix) => `${prefix}-${randomUUID()}`);
-    this.#driver = new BetterSqlite3Driver(databasePath);
+    this.#driver = new BetterSqlite3Driver(databasePath, { readonly: this.#readonly, fileMustExist: this.#readonly });
     try {
+      const tables = this.#driver.all<{ readonly name: string }>("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+      const marked = tables.some(t => t.name === 'governance_store');
+      if (this.#governance) {
+        if ((tables.length > 0 && !marked) || (this.#readonly && !marked)) throw new Error('STORE_KIND_MISMATCH');
+        if (marked) {
+          const marker = this.#driver.get<{ readonly store_kind: string; readonly schema_version: string }>('SELECT store_kind,schema_version FROM governance_store WHERE singleton=1');
+          if (marker?.store_kind !== 'governance-v1' || marker.schema_version !== 'governance-store/v0.1') throw new Error('STORE_KIND_MISMATCH');
+        }
+      } else if (marked) throw new Error('STORE_KIND_MISMATCH');
+      if (this.#readonly) {
+        this.#driver.pragma('foreign_keys = ON');
+        this.#driver.pragma('busy_timeout = 5000');
+        this.#driver.pragma('trusted_schema = OFF');
+        this.migrations = verifyExistingMigrations(this.#driver, options.migrationsDirectory ?? join(process.cwd(), 'migrations'), this.#governance ? 7 : 3);
+        this.verifySchema();
+        return;
+      }
       this.#establishPragmas();
       this.migrations = applyAndVerifyMigrations(
         this.#driver,
         options.migrationsDirectory ?? join(process.cwd(), "migrations"),
         this.#now,
-        3,
+        this.#governance ? 7 : 3,
       );
       this.verifyPragmas();
       this.verifySchema();
@@ -425,6 +459,7 @@ export class EventStore {
       "projection_meta",
     ]);
     if (dispatchMigrationApplied) requiredTables.add("activation_dispatch_bindings");
+    if (this.#governance) for (const table of ['governance_store','governance_delegations','governance_effects','governance_leases']) requiredTables.add(table);
     const tables = this.#driver.all<{ readonly name: string; readonly sql: string }>(
       "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
     );
@@ -454,6 +489,7 @@ export class EventStore {
         "activation_dispatch_bindings_no_delete",
       );
     }
+    if (this.#governance) requiredTriggers.push('governance_store_no_update','governance_store_no_delete');
     for (const trigger of requiredTriggers) {
       if (!triggers.has(trigger)) {
         throw new Error(`SCHEMA_TRIGGER_MISSING:${trigger}`);
@@ -462,6 +498,7 @@ export class EventStore {
   }
 
   #transaction<T>(operation: () => T): T {
+    if (this.#readonly) throw new Error('READ_ONLY_STORE');
     this.#driver.exec("BEGIN IMMEDIATE");
     try {
       const result = operation();
@@ -492,6 +529,16 @@ export class EventStore {
       "SELECT event_hash FROM events WHERE run_id = ? ORDER BY seq DESC LIMIT 1",
       [runId],
     );
+    let boundPayload: JsonObject;
+    if (runId.startsWith('gov:') || eventType.startsWith('governance.v1.')) {
+      if (!this.#governance || !runId.startsWith('gov:') || !GOVERNANCE_EVENT_TYPES.has(eventType)) throw new Error('EVENT_BINDING_INVALID');
+      const binding = payload.event_binding as JsonObject | undefined;
+      if (payload.schema_version !== 'governance-event/v0.1' || binding?.binding_version !== 'governance-binding/v0.1' ||
+          binding.subject_kind !== 'governance-delegation' || binding.delegation_id !== runId ||
+          !/^sha256:[0-9a-f]{64}$/.test(String(binding.pinned_digest)) || !Number.isSafeInteger(binding.revision)) throw new Error('EVENT_BINDING_INVALID');
+      boundPayload = payload;
+    } else {
+    if (this.#governance) throw new Error('STORE_KIND_MISMATCH');
     const existingRun = this.#driver.get<{
       readonly objective_ref: string;
       readonly objective_digest: string;
@@ -516,10 +563,11 @@ export class EventStore {
     ) {
       throw new Error(`EVENT_BINDING_INVALID:${runId}`);
     }
-    const boundPayload: JsonObject = {
+    boundPayload = {
       ...payload,
       event_binding: binding,
     };
+    }
     const eventId = this.#idFactory("evt");
     const prevHash = previous?.event_hash ?? null;
     const eventBody: JsonObject = {
@@ -2010,6 +2058,7 @@ export class EventStore {
   public verifyEventChain(): { readonly events: number; readonly head: string | null } {
     const rows = this.#driver.all<EventRow>("SELECT * FROM events ORDER BY seq");
     const heads = new Map<string, string | null>();
+    const governance = new Map<string, GovernanceRecord>();
     let globalHead: string | null = null;
     for (const row of rows) {
       const expectedPrevious = heads.get(row.run_id) ?? null;
@@ -2030,6 +2079,10 @@ export class EventStore {
       if (expectedHash !== row.event_hash) {
         throw new Error(`EVENT_CHAIN_HASH_MISMATCH:${row.seq}`);
       }
+      if (row.run_id.startsWith('gov:') || row.event_type.startsWith('governance.v1.')) {
+        if (!this.#governance) throw new Error('STORE_KIND_MISMATCH');
+        governance.set(row.run_id, reduceGovernanceEvent(governance.get(row.run_id),row));
+      } else {
       const run = this.#getRunRow(row.run_id);
       const binding = (payload as Record<string, unknown>).event_binding as
         | Record<string, unknown>
@@ -2042,6 +2095,7 @@ export class EventStore {
       ) {
         throw new Error(`EVENT_BINDING_MISMATCH:${row.seq}`);
       }
+      }
       heads.set(row.run_id, row.event_hash);
       globalHead = row.event_hash;
     }
@@ -2049,6 +2103,7 @@ export class EventStore {
   }
 
   public verifyProjectionConsistency(): void {
+    if (this.#governance) this.#verifyGovernanceProjectionConsistency();
     for (const run of this.#driver.all<RunRow>("SELECT * FROM runs ORDER BY run_id")) {
       const events = this.#driver.all<EventRow>(
         "SELECT * FROM events WHERE run_id = ? ORDER BY seq",
@@ -2159,7 +2214,13 @@ export class EventStore {
 
   public rebuildProjections(): void {
     const events = this.#driver.all<EventRow>("SELECT * FROM events ORDER BY seq");
+    this.verifyEventChain();
     this.#transaction(() => {
+      if (this.#governance) {
+        this.#driver.exec('DELETE FROM governance_effects');
+        this.#driver.exec('DELETE FROM governance_leases');
+        this.#driver.exec('DELETE FROM governance_delegations');
+      }
       for (const table of [
         "publications",
         "workspaces",
@@ -2189,6 +2250,13 @@ export class EventStore {
   }
 
   #replayProjection(event: EventRow): void {
+    if (event.run_id.startsWith('gov:') || event.event_type.startsWith('governance.v1.')) {
+      if (!this.#governance) throw new Error('STORE_KIND_MISMATCH');
+      const previous = this.#readGovernance(event.run_id);
+      this.#writeGovernanceProjection(reduceGovernanceEvent(previous,event));
+      this.#driver.run('UPDATE projection_meta SET last_event_seq=?,last_event_hash=? WHERE singleton=1',[event.seq,event.event_hash]);
+      return;
+    }
     const payload = JSON.parse(event.payload_jcs) as Record<string, unknown>;
     if (event.event_type === "RUN_PREPARED") {
       this.#driver.run(
@@ -2490,6 +2558,250 @@ export class EventStore {
       "UPDATE projection_meta SET last_event_seq = ?, last_event_hash = ? WHERE singleton = 1",
       [event.seq, event.event_hash],
     );
+  }
+
+
+  #governanceNow(): string {
+    const at = this.#now(); const ms = Date.parse(at);
+    if (!Number.isSafeInteger(ms)) throw new Error('CLOCK_UNTRUSTED');
+    this.#governanceTimeHighWater = Math.max(this.#governanceTimeHighWater,ms);
+    return at;
+  }
+
+  #requireGovernance(): void {
+    if (!this.#governance) throw new Error('STORE_KIND_MISMATCH');
+  }
+
+  #readGovernance(id: string): GovernanceRecord | undefined {
+    this.#requireGovernance();
+    const row = this.#driver.get<{ readonly state_json: string }>('SELECT state_json FROM governance_delegations WHERE delegation_id=?',[id]);
+    return row === undefined ? undefined : JSON.parse(row.state_json) as GovernanceRecord;
+  }
+
+  public getGovernance(id: string): GovernanceRecord {
+    const record = this.#readGovernance(id);
+    if (record === undefined) throw new Error('DELEGATION_NOT_FOUND');
+    return record;
+  }
+
+  public listGovernance(): readonly GovernanceRecord[] {
+    this.#requireGovernance();
+    return this.#driver.all<{ readonly state_json: string }>('SELECT state_json FROM governance_delegations ORDER BY delegation_id').map(row => JSON.parse(row.state_json) as GovernanceRecord);
+  }
+
+  #writeGovernanceProjection(record: GovernanceRecord): void {
+    this.#driver.run(
+      'INSERT INTO governance_delegations(delegation_id,pinned_digest,revision,state_json,last_event_seq,last_event_hash) VALUES (?,?,?,?,?,?) ON CONFLICT(delegation_id) DO UPDATE SET revision=excluded.revision,state_json=excluded.state_json,last_event_seq=excluded.last_event_seq,last_event_hash=excluded.last_event_hash',
+      [record.delegation_id,record.seed.pinned_digest,record.revision,canonicalJson(asJson(record)),record.last_event_seq,record.last_event_hash]);
+    for (const effect of record.effects) {
+      this.#driver.run('INSERT INTO governance_effects(delegation_id,effect_id,logical_key,action_digest,admission_revision,status,effect_json,last_event_seq) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(delegation_id,logical_key) DO UPDATE SET status=excluded.status,effect_json=excluded.effect_json,last_event_seq=excluded.last_event_seq',
+        [record.delegation_id,effect.effect_id,effect.logical_key,effect.action_digest,effect.admission_revision,effect.status,canonicalJson(asJson(effect)),record.last_event_seq]);
+    }
+    this.#driver.run('INSERT INTO governance_leases(delegation_id,holder_id,fencing_token,expires_at,live,last_event_seq) VALUES (?,?,?,?,?,?) ON CONFLICT(delegation_id) DO UPDATE SET holder_id=excluded.holder_id,fencing_token=excluded.fencing_token,expires_at=excluded.expires_at,live=excluded.live,last_event_seq=excluded.last_event_seq',
+      [record.delegation_id,record.lease.holder_id,record.lease.fencing_token,record.lease.expires_at,record.lease.live?1:0,record.last_event_seq]);
+  }
+
+  #governanceEvent(id: string, type: string, data: JsonObject, revision: number, fence: number, at: string, pinned?: string): GovernanceRecord {
+    const previous = this.#readGovernance(id);
+    if (this.#injectedGovernanceClock && previous !== undefined && !previous.seed.synthetic) throw new Error('CLOCK_UNTRUSTED');
+    const payload: JsonObject = {
+      schema_version: 'governance-event/v0.1',
+      observed_time_floor_ms: Math.max(this.#governanceTimeHighWater, previous?.last_seen_ms ?? 0, Date.parse(at)),
+      event_binding: { binding_version: 'governance-binding/v0.1', subject_kind: 'governance-delegation',
+        delegation_id: id, pinned_digest: previous?.seed.pinned_digest ?? pinned ?? '', revision },
+      data,
+    };
+    const appended = this.#appendEvent(id,type,payload,this.#idFactory('gov-event'),fence,at);
+    const row = this.#driver.get<EventRow>('SELECT * FROM events WHERE seq=?',[appended.seq]);
+    if (row === undefined) throw new Error('EVENT_NOT_FOUND');
+    const next = reduceGovernanceEvent(previous,row);
+    this.#writeGovernanceProjection(next);
+    return next;
+  }
+
+  #verifyGovernanceProjectionConsistency(): void {
+    const expected = new Map<string,GovernanceRecord>();
+    for (const event of this.#driver.all<EventRow>("SELECT * FROM events WHERE run_id LIKE 'gov:%' ORDER BY seq")) {
+      expected.set(event.run_id,reduceGovernanceEvent(expected.get(event.run_id),event));
+    }
+    const actual = this.listGovernance();
+    if (actual.length !== expected.size) throw new Error('GOVERNANCE_PROJECTION_DRIFT');
+    for (const record of actual) {
+      const identity = this.#driver.get<{ readonly pinned_digest: string; readonly revision: number; readonly last_event_seq: number; readonly last_event_hash: string }>('SELECT pinned_digest,revision,last_event_seq,last_event_hash FROM governance_delegations WHERE delegation_id=?',[record.delegation_id]);
+      if (identity?.pinned_digest !== record.seed.pinned_digest || identity.revision !== record.revision || identity.last_event_seq !== record.last_event_seq || identity.last_event_hash !== record.last_event_hash) throw new Error('GOVERNANCE_PROJECTION_DRIFT');
+      if (canonicalJson(asJson(record)) !== canonicalJson(asJson(expected.get(record.delegation_id)))) throw new Error('GOVERNANCE_PROJECTION_DRIFT');
+      const index = this.#driver.all<{ readonly effect_json: string; readonly action_digest: string; readonly effect_id: string; readonly admission_revision: number; readonly status: string; readonly last_event_seq: number }>('SELECT * FROM governance_effects WHERE delegation_id=? ORDER BY effect_id',[record.delegation_id]);
+      if (index.length !== record.effects.length) throw new Error('GOVERNANCE_EFFECT_PROJECTION_DRIFT');
+      for (const row of index) {
+        const effect = record.effects.find(e => e.effect_id === row.effect_id);
+        if (effect === undefined || row.effect_json !== canonicalJson(asJson(effect)) || row.action_digest !== effect.action_digest || row.admission_revision !== effect.admission_revision || row.status !== effect.status || row.last_event_seq !== record.last_event_seq) throw new Error('GOVERNANCE_EFFECT_PROJECTION_DRIFT');
+      }
+      const lease = this.#driver.get<{ readonly holder_id: string; readonly fencing_token: number; readonly expires_at: string; readonly live: number; readonly last_event_seq: number }>('SELECT * FROM governance_leases WHERE delegation_id=?',[record.delegation_id]);
+      if (lease?.holder_id !== record.lease.holder_id || lease.fencing_token !== record.lease.fencing_token || lease.expires_at !== record.lease.expires_at || lease.live !== (record.lease.live?1:0) || lease.last_event_seq !== record.last_event_seq) throw new Error('GOVERNANCE_LEASE_PROJECTION_DRIFT');
+    }
+  }
+
+  #governanceWriter(id: string, lease: GovernanceLease, observation = false): GovernanceRecord {
+    const record = this.getGovernance(id);
+    if (this.#injectedGovernanceClock && !record.seed.synthetic) throw new Error('CLOCK_UNTRUSTED');
+    const now = Date.parse(this.#governanceNow());
+    if (!record.lease.live || record.lease.holder_id !== lease.holder_id || record.lease.fencing_token !== lease.fencing_token || lease.delegation_id !== id ||
+      (!observation && now >= Date.parse(record.lease.expires_at))) throw new Error('LEASE_FENCED');
+    return record;
+  }
+
+  #validateGovernanceReceipt(record: GovernanceRecord, receipt: GovernanceReceipt, candidate = false): boolean {
+    const duplicate = record.receipts.find(r => r.receipt_id === receipt.receipt_id);
+    if (duplicate !== undefined) {
+      if (canonicalJson(asJson(duplicate)) !== canonicalJson(asJson(receipt))) throw new Error('STALE_DECISION');
+      return false;
+    }
+    if (receipt.delegation_id !== record.delegation_id || receipt.expected_revision !== record.revision ||
+      receipt.candidate_digest !== (candidate ? record.candidate?.digest : governanceCardDigest(record))) throw new Error('STALE_DECISION');
+    const synthetic = receipt.controller_id === 'synthetic-test-controller/v0.1' && receipt.authn_method === 'synthetic';
+    const real = receipt.controller_id === 'local-owner-console/v0.1' && receipt.authn_method === 'os_user_presence';
+    if (receipt.actor_id !== record.seed.owner_actor_id || (record.seed.synthetic ? !synthetic : !real)) throw new Error('OWNER_CHANNEL_REQUIRED');
+    const now = Date.parse(this.#governanceNow()); const issued = Date.parse(receipt.issued_at);
+    if (!Number.isSafeInteger(issued) || issued > now || issued < now - 5 * 60 * 1000 || receipt.actor_id.length === 0 || receipt.receipt_id.length === 0) throw new Error('STALE_DECISION');
+    return true;
+  }
+
+  public createGovernance(seed: GovernanceSeed, holderId: string, ttlSeconds = 30): GovernanceRecord {
+    this.#requireGovernance();
+    if (this.#injectedGovernanceClock && !seed.synthetic) throw new Error('CLOCK_UNTRUSTED');
+    return this.#transaction(() => {
+      if (this.#readGovernance(seed.delegation_id) !== undefined) throw new Error('DELEGATION_ALREADY_EXISTS');
+      const at = this.#governanceNow();
+      const lease: GovernanceLease = { delegation_id: seed.delegation_id,holder_id:holderId,fencing_token:1,
+        expires_at:new Date(Date.parse(at)+ttlSeconds*1000).toISOString(),live:true };
+      return this.#governanceEvent(seed.delegation_id,'governance.v1.created',{seed:asJson(seed),lease:asJson(lease)},1,1,at,seed.pinned_digest);
+    });
+  }
+
+  public acquireGovernanceLease(id: string, holderId: string, ttlSeconds = 30): GovernanceLease {
+    return this.#transaction(() => {
+      const record = this.getGovernance(id); const at = this.#governanceNow();
+      if (record.lease.live && Date.parse(record.lease.expires_at) > Date.parse(at)) throw new Error('LEASE_HELD');
+      const lease: GovernanceLease = { delegation_id:id,holder_id:holderId,fencing_token:record.lease.fencing_token+1,
+        expires_at:new Date(Date.parse(at)+ttlSeconds*1000).toISOString(),live:true };
+      return this.#governanceEvent(id,'governance.v1.lease',{lease:asJson(lease)},record.revision,lease.fencing_token,at).lease;
+    });
+  }
+
+  public heartbeatGovernanceLease(id: string, lease: GovernanceLease, ttlSeconds = 30): GovernanceLease {
+    return this.#transaction(() => {
+      const record = this.#governanceWriter(id,lease); const at = this.#governanceNow();
+      if (Date.parse(at) < Math.max(record.last_seen_ms,this.#governanceTimeHighWater)) throw new Error('CLOCK_UNTRUSTED');
+      const next = { ...record.lease, expires_at:new Date(Date.parse(at)+ttlSeconds*1000).toISOString() };
+      return this.#governanceEvent(id,'governance.v1.lease',{lease:asJson(next)},record.revision,next.fencing_token,at).lease;
+    });
+  }
+
+  public releaseGovernanceLease(id: string, lease: GovernanceLease): void {
+    this.#transaction(() => {
+      const record = this.#governanceWriter(id,lease,true);
+      this.#governanceEvent(id,'governance.v1.lease',{lease:asJson({...record.lease,live:false})},record.revision,lease.fencing_token,this.#governanceNow());
+    });
+  }
+
+  public approveGovernance(id: string, lease: GovernanceLease, receipt: GovernanceReceipt): GovernanceRecord {
+    return this.#transaction(() => {
+      const record = this.#governanceWriter(id,lease);
+      if (!this.#validateGovernanceReceipt(record,receipt)) return record;
+      if (receipt.action !== 'APPROVE' || record.grant !== null || record.control_state !== 'OPEN') throw new Error('AUTHORITY_CLOSED');
+      const at = this.#governanceNow(); const now = Date.parse(at);
+      if (now < Math.max(record.last_seen_ms,this.#governanceTimeHighWater)) throw new Error('CLOCK_UNTRUSTED');
+      const grant: GovernanceGrant = { grant_id:id+':grant:'+receipt.receipt_id,issuer:receipt.actor_id,subject:record.subject,
+        delegation_id:id,not_before_ms:now,expires_at_ms:now+60*60*1000,max_effects:record.current_max_effects,allowed_actions:record.current_scope };
+      return this.#governanceEvent(id,'governance.v1.approved',{receipt:asJson(receipt),grant:asJson(grant)},record.revision+1,lease.fencing_token,at);
+    });
+  }
+
+  public controlGovernance(id: string, lease: GovernanceLease, receipt: GovernanceReceipt, restriction?: GovernanceRestriction): GovernanceRecord {
+    return this.#transaction(() => {
+      const record = this.#governanceWriter(id,lease,receipt.action === 'CANCEL' || receipt.action === 'PAUSE');
+      if (!this.#validateGovernanceReceipt(record,receipt)) return record;
+      if (record.control_state === 'CANCELLED' || record.control_state === 'ACCEPTED') throw new Error('AUTHORITY_CLOSED');
+      const at = this.#governanceNow(); const now = Date.parse(at);
+      if (receipt.action === 'RESUME') {
+        if (record.control_state !== 'PAUSED') throw new Error('STALE_DECISION');
+        if (now < Math.max(record.last_seen_ms,this.#governanceTimeHighWater)) throw new Error('CLOCK_UNTRUSTED');
+        if (record.has_unknown || record.effects.some(e => ['DISPATCHING','RUNNING','UNKNOWN'].includes(e.status))) throw new Error('EFFECT_UNKNOWN');
+        if (record.grant === null || now >= record.grant.expires_at_ms) throw new Error('AUTHORITY_CLOSED');
+      } else if (receipt.action === 'RESTRICT') {
+        if (restriction === undefined || !Number.isSafeInteger(restriction.max_effects) || restriction.max_effects < 0 || restriction.max_effects > record.current_max_effects ||
+            !restriction.allowed_actions.every(scope => record.current_scope.some(old => canonicalJson(asJson(scope)) === canonicalJson(asJson(old))))) throw new Error('SCOPE_MISMATCH');
+      } else if (receipt.action !== 'PAUSE' && receipt.action !== 'CANCEL') throw new Error('INVALID_INPUT');
+      return this.#governanceEvent(id,'governance.v1.control',{receipt:asJson(receipt),...(restriction===undefined?{}:{restriction:asJson(restriction)})},record.revision+1,lease.fencing_token,at);
+    });
+  }
+
+  public admitGovernance(id: string, lease: GovernanceLease, proposal: GovernanceAction | string, expectedRevision: number, validateInputs?: (action: GovernanceAction) => void): GovernanceAdmission {
+    // Parse before opening the transaction: malformed input cannot change quota or events.
+    const action = parseGovernanceAction(typeof proposal === 'string' ? proposal : JSON.stringify(proposal));
+    return this.#transaction(() => {
+      const record = this.#governanceWriter(id,lease); const at = this.#governanceNow(); const now = Date.parse(at);
+      const existing = record.effects.find(e => e.logical_key === action.logical_key);
+      const decision = evaluateLogicalAdmission(record,action,{now_ms:now,expected_revision:expectedRevision,clock_trusted:now>=Math.max(record.last_seen_ms,this.#governanceTimeHighWater)},existing);
+      if (decision.status === 'EXISTING' && existing !== undefined) return {status:'EXISTING',effect:existing};
+      if (decision.status === 'REJECTED') return {status:'REJECTED',decision:decision.decision,reason:decision.reason,revision:record.revision};
+      validateInputs?.(action);
+      const effect: GovernanceEffect = {
+        effect_id:this.#idFactory('effect'),logical_key:action.logical_key,action,action_digest:governanceActionDigest(action),
+        admission_revision:record.revision,attempt:1,reservation:'RESERVED',status:'INTENT_RECORDED',cancel_status:'NONE',
+        verification_status:'NOT_CHECKED',backend_identity:null,evidence:{},artifacts:[],reason:'ADMITTED',
+        admitted_at:at,observed_at:at,observations:[],
+      };
+      this.#governanceEvent(id,'governance.v1.admitted',{effect:asJson(effect)},record.revision,lease.fencing_token,at);
+      return {status:'ADMITTED',effect};
+    });
+  }
+
+  public dispatchGovernance(id: string, lease: GovernanceLease, effectId: string, validateInputs?: (action: GovernanceAction) => void): GovernanceEffect {
+    return this.#transaction(() => {
+      const record = this.#governanceWriter(id,lease); const effect = record.effects.find(e=>e.effect_id===effectId);
+      if (effect === undefined || effect.status !== 'INTENT_RECORDED') throw new Error('EFFECT_NOT_DISPATCHABLE');
+      const at=this.#governanceNow(); const now=Date.parse(at);
+      // This effect already reserved a slot. Revalidate scope/revision/time without charging again.
+      const decision=evaluateAdmission({...record,consumed:Math.max(0,record.consumed-1)},effect.action,{now_ms:now,expected_revision:record.revision,clock_trusted:now>=Math.max(record.last_seen_ms,this.#governanceTimeHighWater)});
+      if (decision.decision !== 'ALLOW') throw new Error(decision.reason);
+      const active=this.#driver.get<{readonly count:number}>("SELECT count(*) AS count FROM governance_effects WHERE status IN ('DISPATCHING','RUNNING','UNKNOWN') OR json_extract(effect_json,'$.cancel_status') IN ('REQUESTED','FAILED','UNKNOWN')");
+      if ((active?.count??0)>0) throw new Error('EFFECT_UNKNOWN');
+      validateInputs?.(effect.action);
+      const updated=this.#governanceEvent(id,'governance.v1.dispatching',{effect_id:effectId},record.revision,lease.fencing_token,at);
+      return updated.effects.find(e=>e.effect_id===effectId)!;
+    });
+  }
+
+  public observeGovernance(id: string, lease: GovernanceLease, effectId: string, observation: GovernanceObservation): GovernanceEffect {
+    return this.#transaction(() => {
+      // Observation is deliberately separate from business authority: closed delegations retain late facts.
+      const record=this.#governanceWriter(id,lease,true); const effect=record.effects.find(e=>e.effect_id===effectId);
+      if (effect===undefined) throw new Error('EFFECT_NOT_FOUND');
+      validateGovernanceObservation(effect,observation);
+      const updated=this.#governanceEvent(id,'governance.v1.observed',{effect_id:effectId,observation:asJson(observation)},record.revision,lease.fencing_token,this.#governanceNow());
+      return updated.effects.find(e=>e.effect_id===effectId)!;
+    });
+  }
+
+  public setGovernanceCandidate(id: string, lease: GovernanceLease, candidate: GovernanceCandidate): GovernanceRecord {
+    return this.#transaction(() => {
+      const record=this.#governanceWriter(id,lease);
+      assertGovernanceCandidate(record,candidate);
+      if (record.candidate?.digest===candidate.digest) return record;
+      return this.#governanceEvent(id,'governance.v1.candidate',{candidate:asJson(candidate)},record.revision,lease.fencing_token,this.#governanceNow());
+    });
+  }
+
+  public decideGovernanceCandidate(id: string, lease: GovernanceLease, receipt: GovernanceReceipt): GovernanceRecord {
+    return this.#transaction(() => {
+      const record=this.#governanceWriter(id,lease);
+      if (!this.#validateGovernanceReceipt(record,receipt,true)) return record;
+      if (receipt.action!=='ACCEPT' && receipt.action!=='REJECT') throw new Error('INVALID_INPUT');
+      if (record.candidate===null) throw new Error('VERIFICATION_FAILED');
+      assertGovernanceCandidate(record,record.candidate);
+      return this.#governanceEvent(id,'governance.v1.decision',{receipt:asJson(receipt)},record.revision+1,lease.fencing_token,this.#governanceNow());
+    });
   }
 
   public testOnlyExec(sql: string): void {

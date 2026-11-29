@@ -46,7 +46,9 @@
     "demo:slice3b-dispatch": "npm run build --silent && node dist/src/cli/index.js slice3b-dispatch",
     "demo:slice3b-resume": "npm run build --silent && node dist/src/cli/index.js slice3b-resume",
     "verify:slice4": "npm run build --silent && node --test dist/test/slice4.test.js",
-    "demo:slice4-safety-card": "npm run build --silent && node dist/src/cli/index.js slice4-safety-card"
+    "demo:slice4-safety-card": "npm run build --silent && node dist/src/cli/index.js slice4-safety-card",
+    "governance": "npm run build --silent && node dist/src/cli/index.js governance",
+    "verify:governance": "npm run typecheck && npm run build && node --test \"dist/test/*.test.js\" && node dist/test/authority-parity.js && node dist/test/governance-parity.js && node --test \"browser-extension/*.test.js\" && node dist/src/cli/index.js verify-contracts && node dist/test/governance-scenarios.js"
   },
   "dependencies": {
     "ajv": "8.20.0",
