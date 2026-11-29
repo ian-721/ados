@@ -1,14 +1,30 @@
 # Governed Local Work v0.1 — implemented architecture
 
-This document describes the bounded local governance implementation, not the full
-ADOS architecture or a production service. The implementation report is the sole
-record of the candidate identity, executed checks, known gaps and Owner handoff.
+This document describes the bounded local governance implementation and its
+failure boundaries. The [implementation report](GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)
+records exact candidate identities, executed checks and Owner handoff; the
+[system design](../../../docs/DESIGN.md) explains the broader responsibilities.
 No synthetic control or passing verifier constitutes real Owner acceptance.
 
 The implemented path is one existing CLI command, one governance Coordinator,
 one append-only event ledger, two fixed local profiles and one shared read model.
 Automatic scenarios use synthetic controls. Real Owner interaction and acceptance
 remain separate from implementation and test completion.
+
+## Scope of the authority claim
+
+The new route implements finite **task-scope grants**. One local Owner decision
+can permit several exactly bound actions; every effect still passes current-state
+checks. The retained mail example separately models **exact-action approval** of
+complete content and a simulated send. It does not send real mail. Neither route
+implements an arbitrary natural-language permission compiler, general IAM,
+multi-party delegation or authority over credentials outside its controlled path.
+
+The two fixed workers make authorization part of a real execution mechanism.
+There is no open-ended LLM Agent, remote Slurm submission, instrument integration
+or general execution-adapter framework in this route. A successful bounded
+interaction demonstrates how repeated checks can move into the system; it does
+not measure a reduction in total human attention or coordination.
 
 ## Modules and responsibility
 
@@ -117,6 +133,13 @@ their previous 1–6 range. Governance explicitly requests 7. A read-only constr
 checks existing migration identities and schema; it does not apply migrations,
 create a missing store or establish new business permission.
 
+First initialization is not an all-migrations-or-nothing operation. If a new
+database is interrupted after an earlier migration but before migration 0007
+commits its kind marker, a later governance open rejects the unmarked database
+with `STORE_KIND_MISMATCH`. No delegation has been created at that point. This
+version does not automatically adopt, repair or delete that partial store. This
+availability boundary must not be described as recovery of an existing task.
+
 Governance uses the existing append-only `events` ledger and hash chain. Events
 use `governance.v1.*`, `gov:` subjects and a `governance-binding/v0.1` envelope with
 subject kind, delegation, immutable pinned digest and event revision. Controlled
@@ -127,9 +150,19 @@ A namespace string alone is insufficient to select a binding.
 `governance_delegations`, `governance_effects` and `governance_leases` are
 materialized projections; `governance_store` is the kind marker. They are not a
 second event authority. Effects have a unique `(delegation_id, logical_key)` and
-globally unique effect ID. Rebuild deletes only these new projections and replays
-the same ledger. Consistency checks compare the projection JSON, indexed effect
-identity/status and lease columns with independently replayed events.
+globally unique effect ID. Rebuild clears the reconstructible projection tables
+used by the existing EventStore, including the three governance projections,
+then replays the same ledger. It preserves events and the store-kind marker.
+Consistency checks compare projection JSON, indexed effect identity/status and
+lease columns with independently replayed events.
+
+Rebuild reads and validates the event stream, clears/replays projections and
+checks the resulting consistency inside the same `BEGIN IMMEDIATE` transaction.
+A failed replay/check rolls back the projection changes. Projection consistency
+checking uses one database snapshot, including on a read-only store, so a
+concurrent writer cannot make that comparison mix rows from different commits.
+These are database consistency properties; they do not authenticate the host or
+attest external processes.
 
 ## Transaction and writer semantics
 
@@ -140,23 +173,43 @@ The Coordinator supplies the fixed-profile input check inside both admission and
 dispatch. No subprocess is launched inside the database transaction.
 
 Dispatch rereads the stored immutable action and current authority. Its already
-reserved slot is not charged twice. A global active-effect check permits at most
-one business worker in this task store. `DISPATCHING` is durably recorded before
-launch; an interrupted launch is reconciled, never guessed to be harmless.
+reserved slot is not charged twice. The store-wide active-effect check blocks
+new dispatch while a recorded effect is DISPATCHING, RUNNING or UNKNOWN, or has
+an unresolved cancellation. It constrains the recorded execution path; it does
+not prove physical exclusion of every unobserved process on every host.
+
+`DISPATCHING` is durably recorded before launch. Trusted software-fixture setup
+may perform synchronous local Git operations. After setup, immediately before
+`spawn`, the Coordinator rechecks the current lease/fence, authority, clock and
+bound action/input/implementation. A stale or expired holder must not start a new
+worker merely because an earlier dispatch admission passed. The final guard is
+still separate from OS process creation: **SQLite commit and OS spawn are not
+atomic together.** Interruption between those operations is reconciled rather
+than assumed to be harmless or safe to retry.
+
+The final guard does not charge quota again or append a reusable dispatch permit.
+If setup has occurred but launch is refused, the same still-current holder can
+record FAILED with `worker_not_started`. Already performed setup retains the
+CONSUMED reservation; it is not presented as untouched or refunded work. A holder
+replaced by takeover cannot write that observation or release the new lease.
+If the actual child was started but recording RUNNING fails, cleanup uses that
+owned child handle and a bounded wait; a cleanup request is not a confirmed stop.
 
 A lease has holder ID, expiry and increasing fencing token. An old holder cannot
-write after takeover. Observation is a restricted path that can record exits,
-artifacts and late facts after authority closes; it still checks the current
-writer/fence and cannot reopen the grant or dispatch business work.
+write after takeover. Loss of ownership stops further dispatch; cleanup cannot
+turn a stale local handle into permission to append under the old fence.
+Observation is a restricted path that can record exits, artifacts and late facts
+after authority closes; it still checks the current writer/fence and cannot
+reopen the grant or dispatch business work.
 
 Host time, not request payload time, supplies admission time. A private in-process
 high-water mark includes governance clock reads during rejected requests and
 writer checks. Rollback below that mark or durable `last_seen_ms` blocks new
 admission. Subsequent committed events include `observed_time_floor_ms`; replay
 preserves that durable lower bound. A never-committed observation cannot survive
-a host crash. Expired grants are not extended. Synthetic scenarios use an
-explicitly labeled manual clock; malformed raw actions are rejected before any
-clock read or database mutation.
+a host crash; only the floor carried by committed events is durable. Expired
+grants are not extended. Synthetic scenarios use an explicitly labeled manual
+clock; malformed raw actions are rejected before any clock read or database mutation.
 
 ## Effects, cancellation and recovery
 
@@ -190,6 +243,14 @@ Lease takeover marks unobserved dispatched/running effects UNKNOWN before any
 new attempt. A new holder rechecks artifacts; it never kills a PID merely because
 that PID appeared in a historical event.
 
+A complete receipt plus successful independent verification can recover the
+logical result of an existing effect. It is not an independent cross-host
+process-exit observation. Recovery may resolve the completed effect's logical
+disposition from those artifacts; its cancellation fields must be read together
+with the evidence, not interpreted as proof of remote process termination.
+The current implementation has no general orphan-process census or termination
+guarantee. The trusted fixed worker's behavior remains part of this boundary.
+
 The real fault-injection host exits after the owned worker closes with complete
 atomic artifacts but before committing the terminal observation. A fresh process
 recovers the same effect/attempt after independent verification without another
@@ -202,9 +263,9 @@ stop. The fixed worker does not spawn descendants. Actual close records the exit
 verification and output snapshot; a request or sent signal alone is not
 confirmation. The synthetic checkpoint label remains in the observation.
 
-Normal console exit/Ctrl-C commits PAUSE before waiting for admitted work and
-never launches the next effect. Test-only checkpoint waits are released on orderly
-close so they cannot strand shutdown. Forceful host termination takes the recovery
+Normal console exit/Ctrl-C stops further launches and commits PAUSE for
+unfinished approved OPEN work before waiting for admitted work. Test-only
+checkpoint waits are released on orderly close so they cannot strand shutdown. Forceful host termination takes the recovery
 path instead of fabricating a graceful observation.
 
 Candidate effect IDs are exactly the successful, independently checked effects
@@ -236,8 +297,12 @@ Node subprocess runs positive, negative and zero tests; the verifier checks the
 unchanged test bytes, exact file set, baseline and actual Git diff. This is a fixed
 repair example, not a claim that a model independently diagnosed or wrote code.
 
-Profile requests have exact keys and local absolute paths. Symlinks and path
-escapes are rejected. Worker subprocesses use the pinned Node executable, a fixed
+Profile requests have exact keys and local absolute paths. Existing symlink
+components and path escapes are checked before creating an effect output
+directory, and profile/verifier paths are checked again at their own boundaries.
+This ordering prevents directory creation through an already-linked output path;
+it is not protection against an arbitrary same-user process racing filesystem
+changes. Worker subprocesses use the pinned Node executable, a fixed
 worker module, `shell:false`, no Owner stdin and a small environment allowlist.
 No profile invokes a network, model or paid service. These checks constrain the
 trusted fixed worker; they are not a system sandbox against arbitrary code
@@ -269,8 +334,10 @@ The menu creates one of the fixed profiles or opens an existing delegation.
 `accept` and `reject <reason>` retain their separate meanings.
 
 `governance status <id> --json` reads and verifies the existing ledger/projections
-through a read-only store, even without a TTY. `governance open <id>` acquires the
-writer lease and reconciles but never automatically starts or resumes a worker.
+through a read-only store, even without a TTY. Its projection consistency check
+compares replay with the stored projections in one read snapshot; the command's
+separate chain check and final record read are not one shared command-wide
+snapshot. `governance open <id>` acquires the writer lease and reconciles but never automatically starts or resumes a worker.
 The Owner explicitly continues or resumes eligible work. Ending the console does
 not accept the candidate.
 
@@ -316,10 +383,13 @@ also assert that denial/recognition does not mutate state. Finite parity is not 
 complete TS-to-Lean refinement proof. Kernel checks inspect transitive axiom
 requirements and allow only standard `propext`, `Classical.choice` and `Quot.sound`.
 
-The restored original mail model/executable, complete mail binding, Owner/Agent
-separation, grant-ID nonreuse, terminal grant properties and all original scenarios
-remain. Shared `wire.ts` rejects duplicate decoded keys and invalid Unicode before
-state change. The old mail wrapper explicitly retains its unsigned canonical
+The original 13-file mail authority package was restored before the governance
+extension. Its model/executable, complete mail binding, Owner/Agent separation,
+grant-ID nonreuse, terminal grant properties and all original scenarios remain;
+the integrated source then extracts the shared strict wire parser. This describes
+source recovery and retained semantics, not unchanged bytes for every file after
+the extension. Shared `wire.ts` rejects duplicate decoded keys and invalid
+Unicode before state change. The old mail wrapper explicitly retains its unsigned canonical
 safe-integer token policy; scientific output schemas independently allow valid
 finite negative/fractional values. Lean remains pinned to 4.36.0 with no third-party
 Lean libraries and no global default changes.
@@ -364,5 +434,8 @@ This candidate does not install a daemon/server, change browser/native-host
 registration, create remote Git effects or upgrade dependencies. No full-system
 formal correctness, production authentication, hostile same-UID isolation,
 arbitrary orphan-process recovery or human-effort improvement is established.
-Until actual Owner review and acceptance, the result remains
-`OWNER_ACCEPTANCE_PENDING`.
+The current authority mechanism governs actual fixed local execution; the
+attention-cost benefit remains unmeasured. Initial migration interruption,
+uncommitted clock observations and cross-host process-exit knowledge retain the
+specific limits described above. Until actual Owner review and acceptance, the
+result remains `OWNER_ACCEPTANCE_PENDING`.
