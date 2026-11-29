@@ -76,6 +76,14 @@ See [OWNER_REVIEW.md](review/OWNER_REVIEW.md) for the exact environment, command
 
 The first real-product Dogfood, live browser capture against the current ChatGPT UI, Windows process-tree cancellation, end-to-end Codex execution/Forge publication, general portability and reduced human workload remain unverified. The [threat model](docs/THREAT_MODEL.md) describes implemented control intentions, not an independent security certification.
 
+## Offline formal authority candidate
+
+The isolated [formal authority core v0.1](src/authority/README.md) adds a TypeScript
+draft/send simulator, a Lean 4 model and proofs, and shared executable cases.
+Run `npm run verify:authority` with the pinned Lean toolchain installed. This is
+a local candidate awaiting Owner acceptance; it does not alter the existing
+Git/GitHub execution paths or connect to an email provider.
+
 ## License
 
 Included project code and documentation are covered by the repository's [Apache-2.0 license](../../LICENSE). Dependencies retain their own licenses and are not bundled in the source distribution. Private history, excluded records and external publications are not included in this grant. `private: true` remains in `package.json` to prevent accidental npm publication.

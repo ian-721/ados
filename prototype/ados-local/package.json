@@ -11,6 +11,8 @@
   "scripts": {
     "clean": "node --eval \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "typecheck": "tsc --noEmit",
+    "verify:authority": "npm run typecheck && npm run build && node --test dist/test/authority.test.js dist/test/authority-parity.js dist/test/contracts.test.js dist/test/slice2.test.js dist/test/lifecycle.test.js dist/test/slice3b.test.js && node dist/src/authority/demo.js",
+    "demo:authority": "npm run build --silent && node dist/src/authority/demo.js",
     "build": "npm run clean --silent && tsc",
     "test": "npm run build --silent && node --test \"dist/test/*.test.js\"",
     "check": "npm run build --silent && node dist/src/cli/index.js check",

@@ -1,0 +1,10 @@
+name = "ados_authority"
+version = "0.1.0"
+defaultTargets = ["Authority", "authority"]
+
+[[lean_lib]]
+name = "Authority"
+
+[[lean_exe]]
+name = "authority"
+root = "Main"
