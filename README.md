@@ -1,5 +1,7 @@
 # Agentic Delivery OS (ADOS)
 
+*A general-purpose foundation for governed AI orchestration and reliable task delegation.*
+
 [中文](README.zh-CN.md) · [Architecture (Chinese)](docs/ARCHITECTURE.md) · [Run the prototype](#try-governed-local-work) · [Implementation status](docs/STATUS.md)
 
 ADOS is building a general foundation for governing authority and execution in continuing AI tasks. A person defines the goal, permitted operations and expected result. The system preserves those decisions, checks actions as work proceeds, and connects the actual output to the same delegation. The aim is to reduce repeated approvals, status tracking and recovery work, leaving people more time for decisions that need their judgment.

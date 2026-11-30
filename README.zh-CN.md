@@ -1,5 +1,7 @@
 # Agentic Delivery OS（ADOS）
 
+*面向 AI 编排、执行治理与可靠任务委托的通用基座。*
+
 [English](README.md) · [整体架构](docs/ARCHITECTURE.md) · [运行原型](#运行-governed-local-work) · [实现与验证](docs/STATUS.md)
 
 ADOS 在建设一个通用的授权与执行治理基座，用于管理交给 AI 的持续任务。人确定目标、允许的操作和交付要求；系统保存这些决定，在执行过程中检查每次行动，并将实际结果关联到同一项委托。项目希望减少重复确认、状态追踪和失败后的重新组织，让人把精力留给需要判断的选择。
