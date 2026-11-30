@@ -4,6 +4,8 @@
 
 Snapshot: **30 November 2026 (Asia/Shanghai)**. This page distinguishes the current governance implementation, earlier public source and their evidence. It is not a live task ledger. Exact candidate identities, executed commands and platform-specific results belong in the linked reports.
 
+The [overall architecture](ARCHITECTURE.md) targets delegated work across domains. The current executable reference remains limited to the two local profiles described below; broader interfaces and deployment settings are design work.
+
 ## Current implementation: Governed Local Work v0.1
 
 The [local governance route](../prototype/ados-local/README.md) connects authorization to actual execution. A trusted local Owner terminal approves a fixed task scope; a deterministic core checks each proposed effect; SQLite transactions bind current authority, quota reservation and an immutable effect intent; the Coordinator starts a fixed worker, records observations and independently checks artifacts. Pause, restriction, cancellation, recovery and acceptance use the same durable task state.

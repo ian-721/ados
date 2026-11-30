@@ -2,13 +2,13 @@
 
 [Home](../README.md) · [中文](../README.zh-CN.md) · [Architecture report](ARCHITECTURE.md) · [Implementation status](STATUS.md)
 
-The overall design is now maintained in the [architecture report](ARCHITECTURE.md), written in Chinese for research and engineering collaborators. The [English README](../README.md) gives a shorter introduction. This page retains the existing design link and directs readers to the appropriate level of detail.
+The overall design is now maintained in the [architecture report](ARCHITECTURE.md), written in Chinese for product, engineering and research collaborators. The [English README](../README.md) gives a shorter introduction. This page retains the existing design link and directs readers to the appropriate level of detail.
 
-The report follows a delegated task from its initial request through approval, execution, change, recovery and acceptance. It explains the shared governance core, domain interfaces, user interaction and the proposed adaptive-delegation design. Predictive assistance prepares suggestions and helps time optional interactions; current authority still determines which actions may execute.
+The report follows a delegated task from its initial request through approval, execution, change, recovery and acceptance. It explains a shared governance core for software, data, business and scientific work, together with domain interfaces, deployment conditions, user interaction and the proposed adaptive-delegation design. Chapter 11 discusses workflows associated with the Institute of Physics, Chinese Academy of Sciences, as a prospective collaboration example. Predictive assistance prepares suggestions and helps time optional interactions; current authority still determines which actions may execute.
 
 ## Reading the design and the implementation
 
-- [Overall architecture](ARCHITECTURE.md): responsibilities, information relationships, scientific integration, adaptive delegation and the development sequence. It distinguishes the implemented local path from future interfaces.
+- [Overall architecture](ARCHITECTURE.md): responsibilities, information relationships, domain integration, deployment contexts, adaptive delegation and the development sequence. It distinguishes the implemented local path from future interfaces.
 - [Governed Local Work v0.1 architecture](../prototype/ados-local/docs/GOVERNANCE_ARCHITECTURE_V0.1.md): the current transaction, control, execution, recovery and formal-model semantics.
 - [Implementation and independent review](../prototype/ados-local/docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md): the exact reviewed code, tests and remaining runtime limitations.
 - [Prototype README](../prototype/ados-local/README.md): installation and execution instructions.

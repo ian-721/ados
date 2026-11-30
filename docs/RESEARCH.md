@@ -30,7 +30,7 @@ A supplied recommendation can influence an agent. An authorization mechanism det
 
 A useful control evaluation separates an unauthorized request from an executed violation, and also asks whether the agent can complete legitimate work after a denial. Simply counting refusals would miss both unauthorized effects and unnecessary obstruction.
 
-The public ADOS kit checks declared authorization and consistency fields. It does **not** implement independently protected authorization records, authenticate approvals or intercept tools. Those controls require a separately evaluated execution environment.
+The root-level Objective & Evidence Kit checks declared authorization and consistency fields. It does **not** implement independently protected authorization records, authenticate approvals or intercept tools. Those controls require a separately evaluated execution environment.
 
 ### 4. Does the system reduce human work?
 
