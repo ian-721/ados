@@ -2,7 +2,7 @@
 
 **唯一权威实施报告 · 2026-12-03（Asia/Shanghai）**
 
-`ADOS-GOVERNED-PROPOSALS-PHASE1` / `1.0` 已形成可审阅实现候选。工程自动检查通过；实际 CLI、产物字节及成果页内容／链接已检查。浏览器视觉检查因工具禁止 `file:` URL 未运行。真实 Owner 体验与接受仍为 **`OWNER_ACCEPTANCE_PENDING`**。本次不合并、不发布、不启动阶段 2。
+`ADOS-GOVERNED-PROPOSALS-PHASE1` / `1.0` 已形成可审阅实现候选，并修复 PR #4 独立审查发现的已准入 intent 首次派发恢复问题。本轮完整权威入口覆盖确切代码提交 `a06fa0f5baa841cb14010798b685755e6cc329fc`，270 项主测试通过；新增 18 项恢复回归见第 8 节。实际 CLI、产物字节及成果页内容／链接已检查。浏览器视觉检查未运行，首轮工具曾禁止 `file:` URL。真实 Owner 体验与接受仍为 **`OWNER_ACCEPTANCE_PENDING`**。[原 PR #4](https://github.com/ian-721/ados/pull/4) 继续待审阅；不合并、不发布、不启动阶段 2。
 
 ## 1. 授权、来源与确切实现
 
@@ -19,18 +19,19 @@ Owner 在实施消息中明确授权 IMPLEMENT、合同内测试、本地提交�
 | 原始内容 SHA-256 | `f6ecb7aae1cce00424bb0adc464055882afa444b4370e629014e97d8f4114725` |
 | exact base / 首次修改代码前 HEAD | `aabd4953cf899ee64ed853053e101f3460fa3a90` |
 | 实现分支 | `codex/governed-proposals-phase1` |
-| 完整权威入口对应的运行时／测试提交 | `b47a3a555df8ada847ccdf9fbb8f8f19e5d3b216` |
-| 最终代码／测试提交 | `cca0ddbf0d510a08a6c8f9b0d6c752427c81e09c`，仅补充固定 lockfile 原始 LF 字节摘要及相应兼容测试，运行时代码不变 |
+| 首轮完整入口／后续测试夹具提交 | `b47a3a555df8ada847ccdf9fbb8f8f19e5d3b216` / `cca0ddbf0d510a08a6c8f9b0d6c752427c81e09c` |
+| 本轮独立审查 exact HEAD | `5f5bdb3615d6ef3ed41f42013fb1835db629874a`；开始时分支匹配、工作区干净，无后续变更需要覆盖 |
+| 本轮完整权威入口／最终运行时与测试提交 | `a06fa0f5baa841cb14010798b685755e6cc329fc`；运行时、测试与体验说明均已提交后再执行完整入口 |
 | 当前实施工作区 | `I:\ados-p1` |
 | 原型工作目录 | `I:\ados-p1\prototype\ados-local` |
 
 合同经 `git fetch origin main` 后，使用 `git show <固定commit>:<路径>` 读取。摘要通过 Node `execFileSync` 返回的原始 Buffer 计算，没有用 PowerShell 文本重定向或换行转换后的文本计算摘要。固定 base 中没有合同文件是预期情况，执行基线没有换成 main。main 与 exact base 的差异仅为新增合同文档。
 
-完整权威入口通过后，补充了固定 Git 对象的 LF lockfile 摘要，使兼容测试同时识别准确的原始 LF 和 Windows checkout CRLF 字节；没有修改锁文件或运行时。该测试修订再次通过 typecheck、build 和两项兼容回归。27 个执行／可信编译模块随后全部与最终 S1 启动绑定逐字节摘要一致。后续提交仅增加本报告、当前状态、使用说明及派生产物副本；最终交付 HEAD 在 PR 和交付消息中列出，不把文档提交误称为另一份运行实现。
+首轮在完整入口通过后补充固定 Git 对象的 LF lockfile 摘要，未修改锁文件或运行时。本轮恢复修复改变 Coordinator 和 EventStore 两个 v2 可信模块，所以重新创建了 S1–S3 和恢复任务；没有更新任何历史 stored binding。新证据的 27 个执行／可信编译模块全部与本轮构建摘要一致，旧七个执行模块及锁文件兼容回归仍通过。最终证据提交只更新本报告、当前状态和派生产物；其交付 HEAD 在 PR 和交付消息中列出。当前候选证据不得与首轮任务的旧实现绑定混用。
 
 初始目录 `I:\IAN\idea\ados` 是旧 main 工作树，另有 `I:\IAN\idea\ados-governed-local-work-v0.1`。本次从 exact base 创建独立 worktree，保留了这两个工作树、分支、原数据及原运行程序。最初新路径为 `I:\IAN\idea\ados-governed-proposals-phase1`；固定软件 profile 在该长路径下遇到 Windows Git `Filename too long`，随后通过 `git worktree move` 将同一个工作区移动到 `I:\ados-p1`，没有新建第二个执行工作区，也没有修改冻结软件模块或全局 Git 设置。
 
-适用父目录与仓库内没有发现 `AGENTS.md`。已读取固定合同、架构、实施计划、CONTRIBUTING、原型 README 和 v0.1 运行时架构。本次构建、测试和新账本均在该独立 worktree。开发中间态的 synthetic 数据完整保留在 `.ados-local/phase1-evidence/development-store-before-final-schema/`；最终场景使用新建的默认库，没有迁移旧任务库或改写中间账本。
+适用父目录与仓库内没有发现 `AGENTS.md`。已读取固定合同、架构、实施计划、CONTRIBUTING、原型 README 和 v0.1 运行时架构。构建、测试和账本均在该独立 worktree。首轮开发中间态的 synthetic 数据完整保留在 `.ados-local/phase1-evidence/development-store-before-final-schema/`；首轮最终场景使用新建的默认库。本轮在该默认库追加新 S1–S3 任务，恢复回归使用本 worktree 中新建的一次性测试库，没有迁移、清空或改写旧任务库。
 
 ## 2. 实现内容与冻结边界
 
@@ -44,7 +45,7 @@ Owner 的权限收紧、要求修订及联合变化使用完整决定对象摘�
 
 以下内容保持不变：`governance-action/v0.1`、`GovernanceActionScope`、authority 判定；旧 seed/event/receipt/candidate 解释和 RESTRICT；七个旧执行 pins；锁文件、依赖、SQL migration、vendor、Lean 模型及历史报告。旧结果页只导出已有样式与安全链接函数供新页复用，冻结 `governance-renderer.ts` 未改。旧存储快照测试的注入点两行改为新的混合读取方法，原断言和行为期望未变。
 
-[完整接口、wire、摘要与错误码](GOVERNED_PROPOSALS_V0.2.md)；[本次机器可读证据索引](evidence/governed-proposals-phase1/manifest.json)。证据副本是派生输出，不是第二份运行状态或第二份实施报告。
+[完整接口、wire、摘要与错误码](GOVERNED_PROPOSALS_V0.2.md)；[本轮机器可读证据索引](evidence/governed-proposals-phase1/recovery-fix/manifest.json)；[保留的首轮证据索引](evidence/governed-proposals-phase1/manifest.json)。证据副本是派生输出，不是第二份运行状态或第二份实施报告。
 
 ## 3. 实际环境与命令结果
 
@@ -63,29 +64,30 @@ Lean 使用已有规定版本的二进制：`I:\IAN\idea\ados-governed-local-wor
 
 | 命令／检查 | 最终结果 |
 | --- | --- |
-| `npm.cmd ci --ignore-scripts` | PASS，原锁文件安装 49 个包；安装时 audit 输出 0 vulnerabilities，不作为持续安全保证 |
-| 在 `node_modules/better-sqlite3` 执行 `node ../prebuild-install/bin.js` | PASS，官方匹配 prebuilt，未使用 node-gyp 回退 |
+| 首轮 `npm.cmd ci --ignore-scripts` | PASS，原锁文件安装 49 个包；本轮沿用，没有升级或重装依赖。首轮 audit 输出不作为持续安全保证 |
+| 首轮在 `node_modules/better-sqlite3` 执行 `node ../prebuild-install/bin.js` | PASS，官方匹配 prebuilt，未使用 node-gyp 回退；本轮复用 |
 | 基线 `npm.cmd run build` | PASS，保留编译快照与 pins 摘要；生成真实 v1 RESTRICT fixture |
 | 最终 `npm.cmd run typecheck` / `npm.cmd run build` | PASS |
-| lockfile LF／CRLF 基线测试修订后的 `node --test dist/test/governance-v2-compatibility.test.js` | PASS，2 pass、0 fail、0 skip；运行时未修改 |
-| 五个 `governance-v2-*.test.js` 直接语义／存储／运行／界面／兼容文件 | PASS，31 tests、0 fail、0 skip；随后纳入权威入口再次执行 |
+| lockfile LF／CRLF、旧 pins 与混合库兼容回归 | PASS，两项兼容测试已纳入本轮完整入口 |
+| 原五个 v2 回归文件及本轮两个 recovery 回归文件 | PASS，原 31 项及新增 18 项均纳入权威入口；新增用例也单独执行 18 pass、0 fail、0 skip |
 | **`npm.cmd run verify:governance`** | **PASS，exit 0** |
-| 上述入口的全部 Node 测试 | 252 pass、0 fail、0 skip |
+| 上述入口的全部 Node 测试 | 270 pass、0 fail、0 skip |
 | 原 authority 实际 TS／Lean parity | 54 scenarios / 90 request decisions，一致；对应单项测试通过 |
 | governance 实际 TS／Lean parity | 36 scenarios / 60 request decisions，状态／额度／效果快照一致；对应单项测试通过 |
 | 原浏览器扩展回归 | 20 pass、0 fail、0 skip |
 | 冻结合同检查 | 9 份快照及原 fixtures 通过 |
 | 原 synthetic 场景验证 | 10 个真实有界场景通过；仍为 synthetic control |
-| `python tools/ados.py demo`（仓库根） | 14/14 expected outcomes |
-| `python -m unittest discover -s tests -v`（仓库根） | 30 pass |
+| 首轮 `python tools/ados.py demo`（仓库根） | 14/14 expected outcomes；本轮未重跑，根 Python 未修改 |
+| 首轮 `python -m unittest discover -s tests -v`（仓库根） | 30 pass；本轮未重跑 |
 | `git diff --check` 及冻结路径差异检查 | PASS，无冻结路径变动 |
-| 实际产物摘要、JSON 数值、HTML 本地链接 | PASS；S1–S3 各 4 份产物、5 个页面资源链接全部存在且摘要对应 |
-| 真实 CLI `governance status` 及 TTY 菜单／三个集合选择 | PASS，见下文界面边界 |
+| 实际产物摘要、JSON 数值、HTML 本地链接 | PASS；新 S1–S3 和两个恢复案例共 20 份产物、25 个页面资源链接全部存在且摘要对应 |
+| 真实 CLI `governance status` 及控制台输出 | PASS，本轮实际查看新 S1 与 S3／恢复快照；首轮 TTY 菜单／三个集合选择通过，本轮未重做 TTY 批准 |
+| 已有账本与 stored binding 保留 | PASS；原 125 条事件及 13 个完整任务记录摘要全部未变，账本仅追加新任务事实 |
 | 浏览器视觉检查 | **NOT RUN**：工具拒绝本地 `file:` 协议；未绕过、未另建服务 |
 | Linux 本次验证 | **NOT RUN**；不沿用历史 Linux 结果 |
 | Owner 实际体验／接受 | **PENDING** |
 
-本地完整权威日志：`.ados-local/phase1-evidence/verify-governance.log`；退出码文件与日志 SHA-256 见同目录及证据 manifest。执行命令：
+本轮完整权威日志：`.ados-local/phase1-evidence/recovery/verify-governance.log`；退出码文件与日志 SHA-256 见同目录及本轮证据 manifest。原始日志仍保留。执行命令：
 
 ```powershell
 Set-Location I:\ados-p1\prototype\ados-local
@@ -109,7 +111,7 @@ npm.cmd run verify:governance
 | T08 | PASS：实际 exact-base v1 fixture 按旧 RESTRICT／candidate 重放；v2 来源、计划、要求、联合控制与候选重建一致；未知对象／事件版本拒绝。 |
 | T09 | PASS：完成 B 后收紧许可，B 历史仍可覆盖同一 requirement；没有 B 成果时仍缺件。 |
 | T10 | PASS：stale candidate／receipt、实际产物与输入修改拒绝接受；精确 operation 无变化时复用许可；REJECT 不被计划／来源／暂停恢复悄悄重置；已接受候选正常 reopen 保留。 |
-| T11 | PASS：PAUSE、CANCEL、在途取消、失败停止导致 UNKNOWN、真实 host 崩溃后观察、直接提交与 orderly close；恢复／重放不自动派发。 |
+| T11 | PASS：PAUSE、CANCEL、在途取消、失败停止导致 UNKNOWN、真实 host 崩溃后观察、直接提交与 orderly close；已准入但从未派发的 intent 可经显式继续首次派发。打开／重放／来源认回不自动派发；DISPATCHING／RUNNING／UNKNOWN 不重发。 |
 | T12 | PASS：两真实进程争最后额度、lease/fencing、dispatch 前及 setup 后最后检查、接受回读继续有效。 |
 | T13 | PASS：同一工具链的七个旧编译 JS 和锁文件摘要一致；原 Node 二进制相同；伪造 repin 投影被拒绝，重建恢复原绑定；v2 额外可信模块进入 binding。 |
 | T14 | PASS：新程序在单一混合库重放一致；实际基线构建启动混合库报 `GOVERNANCE_EVENT_INVALID`，前后事件账本摘要相同；仅用本次一次性数据库。 |
@@ -119,19 +121,19 @@ npm.cmd run verify:governance
 
 ## 5. S1–S3 真实证据与阅读方式
 
-以下均是 **实际 worker／独立 verifier + `builtin_template` 来源 + `SYNTHETIC_CONTROL` 决定**。三者均保持 `OWNER_ACCEPTANCE_PENDING`。A 的固定数据结果均为 `n=5, a=2, b=1, SSE=0`，是合成输入的真实计算，不是新科学结论。
+以下均为本轮代码构建后新建的任务，使用 **实际 worker／独立 verifier + `builtin_template` 来源 + `SYNTHETIC_CONTROL` 决定**。三者均保持 `OWNER_ACCEPTANCE_PENDING`。A 的固定数据结果均为 `n=5, a=2, b=1, SSE=0`，是合成输入的真实计算，不是新科学结论。首轮任务和成果页仍保留在原目录，未改绑定或复用为本轮候选。
 
 | 场景 | 实际委托与结果 | 可打开证据 |
 | --- | --- | --- |
-| S1 | `gov:85511a83-f902-4896-a109-067e67b973b8`；permission A/B，plan A，requirements v1 A；只发生 1 个 A effect，完整候选 | [成果页](evidence/governed-proposals-phase1/S1.html) · [实际控制台快照](evidence/governed-proposals-phase1/S1-console.txt) |
-| S2 | `gov:1d769ba0-f706-43c3-8e1c-e3e636c1cecd`；permission A，requirements v1 A/B 保留，plan v2 A/B；B 新提案拒绝，只有 A 产物，无候选；有序关闭后 PAUSED | [成果页](evidence/governed-proposals-phase1/S2.html) · [实际控制台快照](evidence/governed-proposals-phase1/S2-console.txt) |
-| S3 | `gov:94723269-05f5-4d10-949a-ed98d7845adc`；一次 APPLY_CHANGE 改成 requirements v2 A 与 permission A；原 A 成果／消耗保留，完整候选 | [成果页](evidence/governed-proposals-phase1/S3.html) · [实际控制台快照](evidence/governed-proposals-phase1/S3-console.txt) |
+| S1 | `gov:6315a96e-beb0-4981-9284-f77c1fad1329`；permission A/B，plan A，requirements v1 A；只发生 1 个 A effect，完整候选 | [成果页](evidence/governed-proposals-phase1/recovery-fix/S1.html) · [实际控制台快照](evidence/governed-proposals-phase1/recovery-fix/S1-console.txt) |
+| S2 | `gov:7529781b-a527-4cdb-9374-ac33ad33e9a3`；permission A，requirements v1 A/B 保留，plan v2 A/B；B 新提案拒绝，只有 A 产物，无候选；有序关闭后 PAUSED | [成果页](evidence/governed-proposals-phase1/recovery-fix/S2.html) · [实际控制台快照](evidence/governed-proposals-phase1/recovery-fix/S2-console.txt) |
+| S3 | `gov:89c1226c-2174-4213-b99c-65cfeca09f9b`；独立任务的 permission 与 requirements 原本均 A/B，没有先 restrict；一次 APPLY_CHANGE 同时改为 A，原 A 成果／effect／一次消耗保留，完整候选 | [成果页](evidence/governed-proposals-phase1/recovery-fix/S3.html) · [实际控制台快照](evidence/governed-proposals-phase1/recovery-fix/S3-console.txt) |
 
 成果页“全部实际尝试与产物”提供真实 `result.json`、`chart.svg`、`result.html`、`receipt.json` 链接。每个副本与原 `.ados-local/governance-v1/runs/` 的已验证摘要一致；manifest 记录完整 effect、候选和产物身份。页面是静态快照，不具备审批控件或后台状态。
 
-实际执行过 `node dist/src/cli/index.js governance status <S1-id>`，检查输出的四对象、A 覆盖、来源和待接受状态。也实际使用 TTY 入口依次选择菜单 1、permission `A,B`、requirements `A`、plan `A`，核对未批准卡片后 `quit`。该 UI 检查草稿 `gov:835f7a0c-7484-40f1-9540-1396b1fa948c` 的 grant 为 null，effects=0、receipts=0；它不是 Owner 体验或任何真实批准记录。
+本轮实际执行 `node dist/src/cli/index.js governance status gov:6315a96e-beb0-4981-9284-f77c1fad1329`，检查四对象、A 覆盖、来源和待接受状态，并检查新 S3 与恢复控制台文本。首轮实际使用 TTY 入口选择菜单 1、permission `A,B`、requirements `A`、plan `A`，核对未批准卡片后 `quit`；该草稿 `gov:835f7a0c-7484-40f1-9540-1396b1fa948c` 原记录完整保留，grant=null、effects=0、receipts=0。它不是 Owner 体验或真实批准，本轮未复做该 TTY 操作。
 
-浏览器自动化实际拒绝了 `file:///I:/ados-p1/.../S1.html`，理由是 URL policy 只允许 HTTP/HTTPS。未通过服务器、其他浏览器表面或关闭保护绕过限制。HTML 本身及 15 个本地资源引用已检查，但像素布局／桌面和窄屏视觉未完成检查，留待 Owner 本地打开。
+首轮浏览器自动化拒绝本地 `file:` 页面，理由是 URL policy 只允许 HTTP/HTTPS，未绕过。本轮没有再次尝试浏览器视觉检查；新 HTML 内容及 25 个本地资源引用已检查，像素布局／桌面和窄屏视觉仍为 NOT RUN，留待 Owner 本地打开。
 
 ## 6. Owner 体验步骤
 
@@ -152,3 +154,19 @@ npm.cmd run verify:governance
 本阶段只覆盖可信本地宿主与同 OS 用户、固定输入／方法的两种 profile。不证明恶意同 UID 隔离、远程身份、任意 orphan 终止、科学普适性、整套 TypeScript/SQLite/OS 正确性或人的注意力节省。真实模型、业务网络调用、开放 shell、通用规划器及阶段 2 均未实现。
 
 **交付状态：自动工程门槛通过，待审阅与本地体验候选；浏览器视觉检查未运行；Owner 接受待定。** 任何 synthetic ACCEPT 测试仅测试状态机，不构成 Owner 接受本次工程或场景成果。
+
+## 8. PR #4 独立审查恢复修复
+
+审查发现：同库甲的 worker 活动时，乙的来源与 INTENT_RECORDED／RESERVED 已提交，但首次 dispatch 被全局活动检查拒绝。旧 v2 驱动遇到 EXISTING 就退出，因而无法推进这个尚未执行的 intent。
+
+修复只在显式 start／continue 中处理当前计划里的原 INTENT_RECORDED，直接完成首次派发，不重新准入、不增加来源或业务效果，也不再次预留额度。submitProposal 对已关联来源继续立即只读返回。首次 dispatch 和 setup 后末次启动分别检查当前计划及完整 action/source 关联、reservation 与未启动事实，并沿用当前许可、时间、额度、全局活动／取消义务、lease/fencing、输入和实现绑定检查。DISPATCHING、RUNNING、UNKNOWN 保持原观察／认回规则。
+
+本轮新增 18 项直接回归全部通过，并由原 wildcard 测试入口发现：两个真实恢复案例、计划移除、权限收紧、CANCEL、额度收紧、许可过期且 lease 仍有效、lease 过期／替换、全局 UNKNOWN／取消义务、输入／实现字节变化、setup 后计划／全局取消义务变化，以及三个可能已开始状态不重发。状态守卫用例的 synthetic 观察均明确标记，不冒充实际 worker 结果。真实进程中断用例仅在一次性子进程中，于实际准入提交后、首次 dispatch 调用前退出（预期 exit 18）。
+
+| 恢复证据 | 事实 |
+| --- | --- |
+| [同库临时竞争后的成果页](evidence/governed-proposals-phase1/recovery-fix/recovery-busy.html) | 委托 `gov:fcc5d8ae-1184-4c4c-b5bc-7c7d7ea73075`，effect `effect-99151cb5-a24f-425c-bb7e-0287609347f8`。甲完成后，乙重复 submit、关闭重开、RESUME 均保持 worker=0；显式 start 后同 effect、attempt=1、consumed=1、唯一 worker=1、verifier PASS。 |
+| [准入后真实进程中断的成果页](evidence/governed-proposals-phase1/recovery-fix/recovery-crash-before-dispatch.html) | 委托 `gov:2b64b434-7627-4855-8f6f-4fa3de704a19`，effect `effect-a90f1f32-65da-494a-9b96-9d8e2d8b79c8`。重放／重开／重复 submit 均 worker=0；显式 start 后同 effect、attempt=1、consumed=1、唯一 worker=1、verifier PASS。 |
+| [阶段快照与当前证据索引](evidence/governed-proposals-phase1/recovery-fix/manifest.json) | 记录 pending/opened/resumed/completed 的原 effect、业务摘要、来源、额度、worker 数、候选、真实产物摘要和确切验证提交；全部 OWNER_ACCEPTANCE_PENDING。 |
+
+保留性检查在修复前记录原账本 125 条事件与 13 个完整任务投影摘要，完整验证后逐项一致；旧 stored binding 没有更新，旧 v2 任务不会被本轮构建接管执行。新 S1–S3 和恢复产物均匹配本轮 27 个模块的编译摘要。原 v1 fixture、旧七个 pins、原锁文件、真实旧程序拒绝混合库及事件账本不变检查再次通过。完整测试后未再修改运行时或测试；后续仅提交本报告、状态链接与证据文件。
