@@ -1,0 +1,33 @@
+
+ADOS · 独立交付要求与统一行动提案 v0.2
+委托 gov:cea05be5-5bc7-4a93-8d7d-9bb17b6695ec · SYNTHETIC_CONTROL
+控制：已批准；新增动作仍须逐次准入 | 执行：1 项历史效果，当前无运行中 worker
+结果：CANDIDATE_READY_FOR_OWNER_REVIEW | 接受：OWNER_ACCEPTANCE_PENDING
+目标：在一次性本地 Git fixture 中修正加法函数并独立测试
+能力：
+  - src/add.mjs · software.apply_fixed_patch · fixed-addition-patch/v1
+记录中的许可范围 · 不代表当前可执行：src/add.mjs
+计划 v1：src/add.mjs（builtin_template:fixed-profile/v0.2）
+必交要求 v1：
+  - src/add.mjs：已覆盖 · software-candidate、software-diff、software-test-record · 合法执行产物已通过独立 verifier
+提案来源：
+  - builtin_template · proposal:33e675a1-424d-4342-a19c-3e0f37220c66 · plan v1 → effect-6283183c-f9dd-4830-89ac-8104e026af6b
+限制：
+  - 最多 1 次逻辑效果；已消耗或预留 1 次，不表示金钱或 CPU 上限。
+  - 能力固定；计划不增加许可，收紧许可不免除交付要求，修改要求也不增发许可。
+  - 权限收紧只禁止新增相应动作；合法历史成果能否覆盖要求由固定输入、方法和独立验证决定。
+  - 在受管目录创建无 remote 的一次性 Git fixture；仅固定修改 src/add.mjs，独立测试不可改写。这是固定补丁，不是模型生成代码。
+  - 只有 builtin_template；synthetic_test 仅限测试宿主。未集成真实模型，不进行业务网络调用。
+  - 本地 OS 用户与受信宿主边界；不防同 UID 恶意代码。
+许可到期：2026-12-03T10:07:13.570Z
+待决与缺件：
+  - 候选已齐备；Owner 查看真实产物后决定 accept 或 reject。
+  - SYNTHETIC_CONTROL：测试控制不是 Owner 体验或验收。
+全部实际尝试与产物：
+  src/add.mjs：SUCCEEDED / 验证 PASS / 取消 NONE · 覆盖当前候选 · {"independent_tests":3,"model_generated":false,"patch":"a - b → a + b","repaired_file":"src/add.mjs","test_status":"PASS"}
+变更先显示完整差异，confirm 才生效；许可、要求、计划各自独立。
+版本：控制 2 / 要求 1 / 计划 1
+卡片 digest sha256:c468df36902fd7f66717173f083a990ae88fdb1e11b6989e04bd01ca7d7a754f
+候选 digest sha256:690584e48dbb9ad50c052cdde45f2675e7562e53d16276920dd1648816332ba1
+观察 2026-12-03T09:07:23.067Z；快照 2026-12-03T09:14:16.076Z
+可用命令：inspect | quit | cancel | restrict quota <次数> | require <资源列表> | change <资源列表> | plan <资源列表> | pause | continue | accept | reject <原因>

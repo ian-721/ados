@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>ADOS · A 的拟合结果与图表</title><style>:root{color-scheme:light;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#13211d;background:#f3f0e8;font-synthesis:none}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0%,#d8eadf 0,transparent 35%),#f3f0e8}main{display:grid;gap:16px;padding:24px;max-width:1080px;margin:0 auto}.brand{display:flex;align-items:center;gap:12px}.mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;color:#f6fff9;background:#174f3f;font:700 21px/1 Georgia,serif;box-shadow:0 8px 24px #174f3f35}.eyebrow{margin:0 0 4px;color:#5b6f67;font-size:10px;font-weight:800;letter-spacing:.13em}h1,h2,h3,p{margin-top:0}h1{margin-bottom:0;font:650 24px/1.25 Georgia,serif}h2{margin-bottom:14px;font:650 26px/1.3 Georgia,serif;overflow-wrap:anywhere}h3{margin-bottom:10px;color:#174f3f;font-size:16px;line-height:1.4}.status-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px;border:1px solid #d7d6cf;border-radius:14px;background:#ffffffb8}.status-panel p{margin:4px 0 0;font-size:13px;color:#344b43;overflow-wrap:anywhere}.status-panel strong{font-size:12px;color:#5b6f67}.card{padding:24px;border:1px solid #d2d2ca;border-radius:18px;background:#fff;box-shadow:0 14px 40px #263d3420}.card-kicker{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:14px;color:#52635b;font-size:10px;font-weight:800;letter-spacing:.07em}.pill{padding:5px 8px;border-radius:999px;color:#176345;background:#e3f2e9;letter-spacing:.04em;overflow-wrap:anywhere}.pill.warning{color:#7b4130;background:#fff3e9}.section{padding:20px 0;border-top:1px solid #ebe9e2}.section p,.section li{color:#344b43;font-size:14px;line-height:1.65;overflow-wrap:anywhere}.section ul{margin:0;padding-left:20px}.section li+li{margin-top:7px}.overview{margin:14px 0 18px;display:grid;gap:10px}.overview div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px}.overview dt{font-size:13px;color:#52635b;font-weight:700;line-height:1.5}.overview dd{margin:0;color:#243f33;font-size:14px;line-height:1.6;overflow-wrap:anywhere}.limits h3{color:#7b4130}.notice{padding:12px 14px;border-left:3px solid #b87c2f;background:#fff6e9;color:#704b23;font-size:13px;line-height:1.6}.consequence{margin:4px 0 12px;padding:16px;border:1px solid #d2e6da;border-radius:11px;background:#edf7f1}.acceptance-note{margin:16px 0 0;padding-left:10px;border-left:3px solid #7a9e88}.evidence-details{border-top:1px solid #dce3dc;padding-top:4px}summary{padding:12px 0;cursor:pointer;color:#315d49;font-size:14px;line-height:1.5;font-weight:650}pre{max-height:420px;overflow:auto;padding:12px;border-radius:8px;background:#f4f5f0;color:#274638;font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.effects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}.effect{min-width:0;padding:16px;background:#f8faf6;border:1px solid #dce3dc;border-radius:12px}.effect h3{overflow-wrap:anywhere}.effect img{display:block;width:100%;max-width:100%;height:auto;margin:12px 0}.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.facts div{padding:8px;background:#fff;border-radius:7px}.facts dt{color:#66736e;font-size:12px;overflow-wrap:anywhere}.facts dd{margin:4px 0 0;font-weight:650;font-size:14px;overflow-wrap:anywhere}.artifact-list{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px}.artifact-list a,a{color:#176345;text-underline-offset:3px;overflow-wrap:anywhere}.metadata{color:#66736e;font-size:12px;line-height:1.6;overflow-wrap:anywhere}.time{margin:0;color:#66736e;font-size:12px;line-height:1.6;overflow-wrap:anywhere}code{overflow-wrap:anywhere}a:focus-visible,summary:focus-visible{outline:3px solid #236eaf;outline-offset:3px}@media(max-width:600px){main{padding:16px}.status-panel{grid-template-columns:1fr;gap:10px}.card{padding:18px}.overview div{grid-template-columns:66px minmax(0,1fr)}}@media(max-width:360px){main{padding:12px}.card{padding:14px}.overview div{grid-template-columns:54px minmax(0,1fr);gap:8px}h1{font-size:20px}h2{font-size:22px}.effect{padding:12px}.facts{gap:6px}}
+main{overflow-wrap:anywhere}.effect img{display:block;max-width:100%;height:auto}pre{max-width:100%;overflow:auto}details{margin-top:1rem}summary{cursor:pointer}h1{font-size:clamp(1.65rem,4vw,2.8rem)}@media(max-width:600px){.status-panel,.overview,.effects{display:block}.status-panel>div,.overview>div,.effect{margin-bottom:1rem}.artifact-list{display:flex;flex-wrap:wrap;gap:.75rem}}</style></head><body><main>
+<header class="brand"><div class="mark" aria-hidden="true">A</div><div><p class="eyebrow">ADOS · 只读成果页</p><h1>A 的拟合结果与图表</h1></div></header>
+<section class="status-panel" aria-label="控制、执行、结果分别显示"><div><strong>控制</strong><p>已批准；新增动作仍须逐次准入</p></div><div><strong>执行事实</strong><p>1 项历史效果，当前无运行中 worker</p></div><div><strong>结果与接受</strong><p>CANDIDATE_READY_FOR_OWNER_REVIEW<br>OWNER_ACCEPTANCE_PENDING</p></div></section>
+<section class="card"><span class="pill">SYNTHETIC_CONTROL</span><p class="notice">SYNTHETIC_CONTROL：真实计算与文件，测试控制不代表 Owner 体验或整体验收。</p>
+<h2>成果与缺件</h2><p>A：已覆盖</p>
+<ul><li>候选已齐备；Owner 查看真实产物后决定 accept 或 reject。</li><li>SYNTHETIC_CONTROL：测试控制不是 Owner 体验或验收。</li></ul>
+<div class="effects"><article class="effect"><h3>A <span class="pill">覆盖当前候选</span></h3>
+<p>n=5，a=2，b=1，SSE=0</p><p>SUCCEEDED · 独立检查 PASS · 取消 NONE</p>
+<img src="runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/chart.svg" alt="A 的已验证实际 SVG 图表">
+<div class="artifact-list"><a href="runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.json">拟合数值</a><a href="runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/chart.svg">拟合图</a><a href="runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.html">拟合结果</a><a href="runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/receipt.json">执行回执</a></div>
+<details><summary>检查与效果详情</summary><p>Worker exited; independent verification passed</p><p>仅记录范围匹配：是；不代表当前可执行。</p><p class="metadata">效果 effect-832717b1-e89a-48e1-b93d-8c0477afed5e<br>观察 2026-12-03T09:02:53.913Z</p><pre>{
+  &quot;SSE&quot;: 0,
+  &quot;a&quot;: 2,
+  &quot;b&quot;: 1,
+  &quot;independent_oracle&quot;: &quot;normal-equations-and-residuals/v1&quot;,
+  &quot;n&quot;: 5,
+  &quot;sample&quot;: &quot;A&quot;,
+  &quot;synthetic_data&quot;: true
+}</pre></details></article></div>
+<p class="acceptance-note">查看真实成果后，在原终端选择“接受本任务成果”或“拒绝”。查看、关闭页面或返回菜单均不代表接受。</p>
+<h2>许可、要求与计划</h2><dl class="overview"><div><dt>许可范围</dt><dd>A、B<br>记录中的许可范围 · 不代表当前可执行</dd></div><div><dt>必交要求 v1</dt><dd>A</dd></div><div><dt>计划 v1</dt><dd>A</dd></div><div><dt>额度</dt><dd>上限 2；已耗／预留 1</dd></div><div><dt>期限</dt><dd>2026-12-03T10:02:53.291Z</dd></div></dl>
+<details class="evidence-details"><summary>全部实际尝试与历史（1 项；非当前覆盖 0 项）</summary><p>没有额外历史尝试；当前覆盖的实际尝试见上方。</p></details>
+<details class="evidence-details"><summary>能力、方法与明确限制</summary><ul><li>最多 2 次逻辑效果；已消耗或预留 1 次，不表示金钱或 CPU 上限。</li><li>能力固定；计划不增加许可，收紧许可不免除交付要求，修改要求也不增发许可。</li><li>权限收紧只禁止新增相应动作；合法历史成果能否覆盖要求由固定输入、方法和独立验证决定。</li><li>固定合成演示数据：A/B 共用整个 CSV；所有十行均被读取校验。只拟合 A 仍读取 B 数据；原输入不改写。</li><li>只有 builtin_template；synthetic_test 仅限测试宿主。未集成真实模型，不进行业务网络调用。</li><li>本地 OS 用户与受信宿主边界；不防同 UID 恶意代码。</li></ul><ul><li>A · ols-linear-intercept/v1 · 参数 {&quot;input_read_scope&quot;:&quot;entire-fixed-csv&quot;,&quot;intercept&quot;:true,&quot;observations_per_resource&quot;:5,&quot;tolerance&quot;:1e-10} · 检查 normal-equations-and-residuals/v1</li><li>B · ols-linear-intercept/v1 · 参数 {&quot;input_read_scope&quot;:&quot;entire-fixed-csv&quot;,&quot;intercept&quot;:true,&quot;observations_per_resource&quot;:5,&quot;tolerance&quot;:1e-10} · 检查 normal-equations-and-residuals/v1</li></ul><p>要求存在不授予许可；计划变化也不会免除要求。界面不作授权判定，最终准入由原 authority／store 决定。</p></details>
+<details class="evidence-details"><summary>提案来源</summary><details class="evidence-details"><summary>builtin_template · plan v1</summary><pre>{
+  &quot;source_record_id&quot;: &quot;proposal:75d90d9d-4d41-4e88-847f-8fd8a75b1028&quot;,
+  &quot;source_kind&quot;: &quot;builtin_template&quot;,
+  &quot;proposer_ref&quot;: &quot;builtin_template:fixed-profile/v0.2&quot;,
+  &quot;authenticated_subject&quot;: &quot;worker:gov:a0d9269b-76b6-42ff-888f-2dd593932890&quot;,
+  &quot;created_at&quot;: &quot;2026-12-03T09:02:53.299Z&quot;,
+  &quot;plan_revision&quot;: 1,
+  &quot;raw_payload&quot;: &quot;{\&quot;schema_version\&quot;:\&quot;governance-proposal/v0.2\&quot;,\&quot;operation_ref\&quot;:\&quot;operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\&quot;}&quot;,
+  &quot;raw_payload_digest&quot;: &quot;sha256:ca23718d9a6810e557cbe98a00c73f020d2e4d75c246f932a05bb2097a09027b&quot;,
+  &quot;effect_id&quot;: &quot;effect-832717b1-e89a-48e1-b93d-8c0477afed5e&quot;,
+  &quot;action_digest&quot;: &quot;sha256:fc6737270d13eb32c9b250463404450f469bfb406e66ba00013884512426a6a1&quot;
+}</pre></details></details>
+<details class="evidence-details"><summary>完整目标、技术摘要与证据身份</summary><p>原始目标：分析合成测量 A/B，交付可检查的线性拟合与图表</p><p class="metadata">委托 gov:a0d9269b-76b6-42ff-888f-2dd593932890 · phase1-S1<br>控制 2 / 要求 1 / 计划 1<br>卡片 sha256:6590030dc43e4795263fb89e12cb8a2eceeb603e02d376fe42f32a3ce359fa90<br>候选 sha256:4751b235cc4be504c51b1300ae89cbd27a1c26bb89e4fd05c23b6ce722a45356</p><pre>{
+  &quot;profile_digest&quot;: &quot;sha256:06c2641d385591f6d50c26c8e5aaa3d0797fd77ec579c195cb053e826b395f1e&quot;,
+  &quot;pinned_digest&quot;: &quot;sha256:90194900eecdea4a7205339c6ee2e8dffa597327e50a21be75462bc4cd1759ad&quot;,
+  &quot;inputs&quot;: {
+    &quot;implementation&quot;: {
+      &quot;base&quot;: &quot;5df39ec34ee1395c2d95776537fef577bb7c6569&quot;,
+      &quot;contract_digest&quot;: &quot;sha256:fb2aed68fe799ba06eb4124f80bae67a4cb871bd88e33ec23b124e2f82503ab2&quot;,
+      &quot;lock_digest&quot;: &quot;sha256:258b484e5a710a9bd4d343f45913253616601f3a818736db07dc7c840a5e2151&quot;,
+      &quot;modules&quot;: {
+        &quot;../authority/wire.js&quot;: &quot;sha256:50d866dc4440feb68ba7dd15ec21a88483c5a4504ebcf65a1df7e5178096f3d1&quot;,
+        &quot;../canonical/index.js&quot;: &quot;sha256:5e6cf1264c53f1b83291333325fe49d4c2aceef0a8f60e7a2f4fcfccc5437c56&quot;,
+        &quot;../profiles/governance-profiles.js&quot;: &quot;sha256:cae3695688a65a1243b0456af2eaa560ee89957d9f873bfe0a1d434bb38cebac&quot;,
+        &quot;../profiles/governance-renderer.js&quot;: &quot;sha256:caf2f01223321b29cbf66b3458abf9b6c2857b2896ad59aeb88cc0950d94bb6f&quot;,
+        &quot;../profiles/governance-software.js&quot;: &quot;sha256:b8a3aba4add01b8bbd95a63571f65c182204acff0941894394c911b1f217acb8&quot;,
+        &quot;../profiles/governance-worker.js&quot;: &quot;sha256:00e69826e6981b78bf6a6ecc4da4e3b100c7f452bc727ce6ce2a0f87188c3955&quot;,
+        &quot;../verifiers/governance-profiles.js&quot;: &quot;sha256:b34798c97a770f785d248f4fe70a7c25f4aa2d972d39ec44827ebd9d1d328f7e&quot;
+      },
+      &quot;node_digest&quot;: &quot;sha256:f8d162c0641dcee512132f3bcf8a68169c7ecb852efd8e1a46c9fec5a0f469ed&quot;,
+      &quot;node_version&quot;: &quot;v22.23.1&quot;,
+      &quot;phase1_contract&quot;: {
+        &quot;base&quot;: &quot;aabd4953cf899ee64ed853053e101f3460fa3a90&quot;,
+        &quot;commit&quot;: &quot;efb3522dc64942388e84980bfa95344aaafcb532&quot;,
+        &quot;digest&quot;: &quot;sha256:f6ecb7aae1cce00424bb0adc464055882afa444b4370e629014e97d8f4114725&quot;,
+        &quot;id&quot;: &quot;ADOS-GOVERNED-PROPOSALS-PHASE1&quot;,
+        &quot;version&quot;: &quot;1.0&quot;
+      },
+      &quot;semantic_version&quot;: &quot;governance-delegation/v0.2&quot;,
+      &quot;trusted_modules&quot;: {
+        &quot;../authority/governance.js&quot;: &quot;sha256:fbc8acff2a0a4af73129fa25f14cbb5d5261dd01c064a3e6652b263ff4d80f51&quot;,
+        &quot;../evidence/governance-report.js&quot;: &quot;sha256:8ff86f08349b6d7a43cb37058d50c177daed9013f548053c7f1b54f205dc3fd9&quot;,
+        &quot;../evidence/governance-v2-report.js&quot;: &quot;sha256:706996bf9c3de3389faea4054bea8d1ad7c9de775fc426d4545dbf6639b8aeb7&quot;,
+        &quot;../governance/console-v2.js&quot;: &quot;sha256:29f470d46cff2118a3cfccee431f3b64f90c7d5b69e10d613db793d9258464ec&quot;,
+        &quot;../governance/console.js&quot;: &quot;sha256:e8d67d424c13d3cb3534e475f1ced54182014cb5b7653acbdc61b22f80d085f5&quot;,
+        &quot;../governance/storage-reducer.js&quot;: &quot;sha256:2d6a854bbdf376462bd5d85822b4de1ac7b87e8e240b75d57ed01cadafc109ee&quot;,
+        &quot;../governance/storage-types.js&quot;: &quot;sha256:7f2ddd780a31e8c89b3de15fb281f0fe7b3890c780939df378d28b868a0cbb3c&quot;,
+        &quot;../governance/v2-coverage.js&quot;: &quot;sha256:f4edcff6c8cc942fba16a9b4991d2bb17b0d30682ed620df78eda81f4527a334&quot;,
+        &quot;../governance/v2-reducer.js&quot;: &quot;sha256:5a3735e530645ba221959279364971d76aa6a2c2c859837b28b004f28f2fbcfc&quot;,
+        &quot;../governance/v2-types.js&quot;: &quot;sha256:e4347d34e18d974c91c05cb768ec4e02c75e8f2abc7fd817f446dd265f45c703&quot;,
+        &quot;../governance/v2-view.js&quot;: &quot;sha256:4ce6ca39e1121eac586137db7b0875e492f729ff7d51e80c23c94d0432ec7fb0&quot;,
+        &quot;../governance/v2-wire.js&quot;: &quot;sha256:d84d48592e23b7b3c08098b884f7f0434b4c61ccc4aacb622c3e2f0ea1226f71&quot;,
+        &quot;../governance/version-dispatcher.js&quot;: &quot;sha256:56a0d53ad499c70515b3448df14fe774721cc2dd0a3758b9991bc8a2ea4d2aa9&quot;,
+        &quot;../governance/view.js&quot;: &quot;sha256:b4c1df4aef52bcd89d91fdb92e2712bc9dadd8c5c559c097a53d5583d43b7837&quot;,
+        &quot;../profiles/governance-operations-v2.js&quot;: &quot;sha256:5e2b21508d7f2e036df9e217e45ad69cf90b733e50f0262b65bbdf7675be86e5&quot;,
+        &quot;../proposals/builtin-v2.js&quot;: &quot;sha256:67a36a49bb149815177ad79cf32aaa1819d113afb56d2f1961b71ff37dbad3d5&quot;,
+        &quot;../storage/better-sqlite3-driver.js&quot;: &quot;sha256:cc757426b966872dbfd4da7778de63e0f391b2176cddffa14009037df69082e0&quot;,
+        &quot;../storage/event-store.js&quot;: &quot;sha256:ed98f10d84d6e85abdcc01b318e4fd83e5f62433c53976439d1fd00d5d91aa00&quot;,
+        &quot;../storage/migrations.js&quot;: &quot;sha256:01fde6c6d4fb2eebaf905c96c0c0fc468a41bb09eae2cebdb02142b8011c7f24&quot;,
+        &quot;./governance.js&quot;: &quot;sha256:1c2432156e957ba448fd8692ed892e74a8a706b202bfd86ce7b21a0b94a6caf9&quot;
+      }
+    },
+    &quot;input_digest&quot;: &quot;sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017&quot;,
+    &quot;input_path&quot;: &quot;test/fixtures/governance/signal/measurements.csv&quot;,
+    &quot;method&quot;: &quot;ols-linear-intercept/v1&quot;,
+    &quot;setup_description&quot;: &quot;批准后在本委托目录写入拟合产物；原始合成 CSV 只读。&quot;,
+    &quot;verification_description&quot;: &quot;独立检查实际输入、参数关系、残差、产物完整性；受限本地报告不另消耗业务次数。&quot;
+  },
+  &quot;requirements&quot;: [
+    {
+      &quot;requirement_id&quot;: &quot;requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab&quot;,
+      &quot;operation_ref&quot;: &quot;operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab&quot;,
+      &quot;verifier_ref&quot;: &quot;normal-equations-and-residuals/v1&quot;,
+      &quot;effect_id&quot;: &quot;effect-832717b1-e89a-48e1-b93d-8c0477afed5e&quot;,
+      &quot;status&quot;: &quot;COVERED&quot;,
+      &quot;artifacts&quot;: [
+        {
+          &quot;digest&quot;: &quot;sha256:22c1991d36dc0d460fbcd80737b1812a54b450d7ac5ee6550a70f41f4e202efd&quot;,
+          &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.json&quot;
+        },
+        {
+          &quot;digest&quot;: &quot;sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953&quot;,
+          &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/chart.svg&quot;
+        },
+        {
+          &quot;digest&quot;: &quot;sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7&quot;,
+          &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.html&quot;
+        },
+        {
+          &quot;digest&quot;: &quot;sha256:be0bebcb299f93e48d154058fa8de5de1654d182dfaaf9f774a98bd877fd7bbd&quot;,
+          &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/receipt.json&quot;
+        }
+      ],
+      &quot;reason&quot;: &quot;合法执行产物已通过独立 verifier&quot;,
+      &quot;resource&quot;: &quot;A&quot;,
+      &quot;required_artifact_kinds&quot;: [
+        &quot;signal-json&quot;,
+        &quot;signal-svg&quot;,
+        &quot;signal-html&quot;
+      ]
+    }
+  ],
+  &quot;plan&quot;: {
+    &quot;operation_refs&quot;: [
+      &quot;operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab&quot;
+    ],
+    &quot;revision&quot;: 1,
+    &quot;schema_version&quot;: &quot;governance-plan/v0.2&quot;,
+    &quot;source_ref&quot;: &quot;builtin_template:fixed-profile/v0.2&quot;
+  },
+  &quot;candidate&quot;: {
+    &quot;artifacts&quot;: [
+      {
+        &quot;digest&quot;: &quot;sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953&quot;,
+        &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/chart.svg&quot;
+      },
+      {
+        &quot;digest&quot;: &quot;sha256:be0bebcb299f93e48d154058fa8de5de1654d182dfaaf9f774a98bd877fd7bbd&quot;,
+        &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/receipt.json&quot;
+      },
+      {
+        &quot;digest&quot;: &quot;sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7&quot;,
+        &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.html&quot;
+      },
+      {
+        &quot;digest&quot;: &quot;sha256:22c1991d36dc0d460fbcd80737b1812a54b450d7ac5ee6550a70f41f4e202efd&quot;,
+        &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.json&quot;
+      }
+    ],
+    &quot;coverage&quot;: [
+      {
+        &quot;artifacts&quot;: [
+          {
+            &quot;digest&quot;: &quot;sha256:22c1991d36dc0d460fbcd80737b1812a54b450d7ac5ee6550a70f41f4e202efd&quot;,
+            &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.json&quot;
+          },
+          {
+            &quot;digest&quot;: &quot;sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953&quot;,
+            &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/chart.svg&quot;
+          },
+          {
+            &quot;digest&quot;: &quot;sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7&quot;,
+            &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.html&quot;
+          },
+          {
+            &quot;digest&quot;: &quot;sha256:be0bebcb299f93e48d154058fa8de5de1654d182dfaaf9f774a98bd877fd7bbd&quot;,
+            &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/receipt.json&quot;
+          }
+        ],
+        &quot;effect_id&quot;: &quot;effect-832717b1-e89a-48e1-b93d-8c0477afed5e&quot;,
+        &quot;operation_ref&quot;: &quot;operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab&quot;,
+        &quot;reason&quot;: &quot;合法执行产物已通过独立 verifier&quot;,
+        &quot;requirement_id&quot;: &quot;requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab&quot;,
+        &quot;status&quot;: &quot;COVERED&quot;,
+        &quot;verifier_ref&quot;: &quot;normal-equations-and-residuals/v1&quot;
+      }
+    ],
+    &quot;digest&quot;: &quot;sha256:4751b235cc4be504c51b1300ae89cbd27a1c26bb89e4fd05c23b6ce722a45356&quot;,
+    &quot;effect_ids&quot;: [
+      &quot;effect-832717b1-e89a-48e1-b93d-8c0477afed5e&quot;
+    ],
+    &quot;input_digest&quot;: &quot;sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017&quot;,
+    &quot;pinned_digest&quot;: &quot;sha256:90194900eecdea4a7205339c6ee2e8dffa597327e50a21be75462bc4cd1759ad&quot;,
+    &quot;profile_digest&quot;: &quot;sha256:06c2641d385591f6d50c26c8e5aaa3d0797fd77ec579c195cb053e826b395f1e&quot;,
+    &quot;requirements_digest&quot;: &quot;sha256:83a419cba9e5bbe0155ee2e645e6683e94ce89becfafc05dea0c3e6b848f1345&quot;,
+    &quot;requirements_revision&quot;: 1,
+    &quot;schema_version&quot;: &quot;governance-candidate/v0.2&quot;,
+    &quot;summary&quot;: {
+      &quot;attempts&quot;: [
+        {
+          &quot;action&quot;: {
+            &quot;actor_id&quot;: &quot;worker:gov:a0d9269b-76b6-42ff-888f-2dd593932890&quot;,
+            &quot;delegation_id&quot;: &quot;gov:a0d9269b-76b6-42ff-888f-2dd593932890&quot;,
+            &quot;input_digest&quot;: &quot;sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017&quot;,
+            &quot;kind&quot;: &quot;signal.fit&quot;,
+            &quot;logical_key&quot;: &quot;operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab&quot;,
+            &quot;method&quot;: &quot;ols-linear-intercept/v1&quot;,
+            &quot;params_digest&quot;: &quot;sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3&quot;,
+            &quot;resource&quot;: &quot;A&quot;,
+            &quot;schema_version&quot;: &quot;governance-action/v0.1&quot;
+          },
+          &quot;cancel_status&quot;: &quot;NONE&quot;,
+          &quot;effect_id&quot;: &quot;effect-832717b1-e89a-48e1-b93d-8c0477afed5e&quot;,
+          &quot;evidence&quot;: {
+            &quot;checkpoint&quot;: null,
+            &quot;close_confirmed&quot;: true,
+            &quot;exit_code&quot;: 0,
+            &quot;exit_signal&quot;: null,
+            &quot;output_snapshot&quot;: {
+              &quot;chart.svg&quot;: {
+                &quot;digest&quot;: &quot;sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953&quot;,
+                &quot;size&quot;: 748
+              },
+              &quot;receipt.json&quot;: {
+                &quot;digest&quot;: &quot;sha256:be0bebcb299f93e48d154058fa8de5de1654d182dfaaf9f774a98bd877fd7bbd&quot;,
+                &quot;size&quot;: 929
+              },
+              &quot;result.html&quot;: {
+                &quot;digest&quot;: &quot;sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7&quot;,
+                &quot;size&quot;: 1544
+              },
+              &quot;result.json&quot;: {
+                &quot;digest&quot;: &quot;sha256:22c1991d36dc0d460fbcd80737b1812a54b450d7ac5ee6550a70f41f4e202efd&quot;,
+                &quot;size&quot;: 351
+              }
+            },
+            &quot;output_stable_after_close&quot;: true,
+            &quot;spawn_error&quot;: null,
+            &quot;stderr&quot;: &quot;&quot;,
+            &quot;stdout&quot;: &quot;&quot;,
+            &quot;summary&quot;: {
+              &quot;SSE&quot;: 0,
+              &quot;a&quot;: 2,
+              &quot;b&quot;: 1,
+              &quot;independent_oracle&quot;: &quot;normal-equations-and-residuals/v1&quot;,
+              &quot;n&quot;: 5,
+              &quot;sample&quot;: &quot;A&quot;,
+              &quot;synthetic_data&quot;: true
+            }
+          },
+          &quot;reason&quot;: &quot;Worker exited; independent verification passed&quot;,
+          &quot;status&quot;: &quot;SUCCEEDED&quot;,
+          &quot;verification_status&quot;: &quot;PASS&quot;
+        }
+      ],
+      &quot;profile_id&quot;: &quot;local-signal-analysis/v0.1&quot;,
+      &quot;proposal_links&quot;: [
+        {
+          &quot;action_digest&quot;: &quot;sha256:fc6737270d13eb32c9b250463404450f469bfb406e66ba00013884512426a6a1&quot;,
+          &quot;effect_id&quot;: &quot;effect-832717b1-e89a-48e1-b93d-8c0477afed5e&quot;,
+          &quot;source_record_id&quot;: &quot;proposal:75d90d9d-4d41-4e88-847f-8fd8a75b1028&quot;
+        }
+      ],
+      &quot;requirements_revision&quot;: 1,
+      &quot;sources&quot;: [
+        {
+          &quot;authenticated_subject&quot;: &quot;worker:gov:a0d9269b-76b6-42ff-888f-2dd593932890&quot;,
+          &quot;created_at&quot;: &quot;2026-12-03T09:02:53.299Z&quot;,
+          &quot;delegation_id&quot;: &quot;gov:a0d9269b-76b6-42ff-888f-2dd593932890&quot;,
+          &quot;plan_revision&quot;: 1,
+          &quot;proposer_ref&quot;: &quot;builtin_template:fixed-profile/v0.2&quot;,
+          &quot;raw_payload&quot;: &quot;{\&quot;schema_version\&quot;:\&quot;governance-proposal/v0.2\&quot;,\&quot;operation_ref\&quot;:\&quot;operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\&quot;}&quot;,
+          &quot;raw_payload_digest&quot;: &quot;sha256:ca23718d9a6810e557cbe98a00c73f020d2e4d75c246f932a05bb2097a09027b&quot;,
+          &quot;schema_version&quot;: &quot;governance-proposal-source/v0.2&quot;,
+          &quot;source_kind&quot;: &quot;builtin_template&quot;,
+          &quot;source_record_id&quot;: &quot;proposal:75d90d9d-4d41-4e88-847f-8fd8a75b1028&quot;
+        }
+      ]
+    }
+  },
+  &quot;receipts&quot;: [
+    {
+      &quot;actor_id&quot;: &quot;synthetic-owner&quot;,
+      &quot;authn_method&quot;: &quot;synthetic&quot;,
+      &quot;controller_id&quot;: &quot;synthetic-test-controller/v0.1&quot;,
+      &quot;decision&quot;: {
+        &quot;action&quot;: &quot;APPROVE&quot;,
+        &quot;card_digest&quot;: &quot;sha256:e20e4b27e852b6be222064c9aafb6e36585757c348c884734e909211f2eda71e&quot;,
+        &quot;expected_revision&quot;: 1,
+        &quot;payload&quot;: {}
+      },
+      &quot;decision_digest&quot;: &quot;sha256:54decd652cc02d5ec4411eb4fcba88518ed41c7163c810690b458d179e8f8c08&quot;,
+      &quot;delegation_id&quot;: &quot;gov:a0d9269b-76b6-42ff-888f-2dd593932890&quot;,
+      &quot;issued_at&quot;: &quot;2026-12-03T09:02:53.289Z&quot;,
+      &quot;reason&quot;: &quot;SYNTHETIC_CONTROL Phase 1 regression, never Owner acceptance&quot;,
+      &quot;receipt_id&quot;: &quot;synthetic:19ac4961-6d7f-4c24-ba1c-eeca99611a17&quot;,
+      &quot;schema_version&quot;: &quot;governance-receipt/v0.2&quot;
+    }
+  ],
+  &quot;ledger_seq&quot;: 919,
+  &quot;ledger_hash&quot;: &quot;sha256:ece808aa51f32aca603829c5903b3886a734efc569b83abbd3e8c6521edc17db&quot;,
+  &quot;capabilities&quot;: [
+    {
+      &quot;operation_ref&quot;: &quot;operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab&quot;,
+      &quot;resource&quot;: &quot;A&quot;,
+      &quot;kind&quot;: &quot;signal.fit&quot;,
+      &quot;method&quot;: &quot;ols-linear-intercept/v1&quot;,
+      &quot;verifier_ref&quot;: &quot;normal-equations-and-residuals/v1&quot;,
+      &quot;parameters&quot;: {
+        &quot;input_read_scope&quot;: &quot;entire-fixed-csv&quot;,
+        &quot;intercept&quot;: true,
+        &quot;observations_per_resource&quot;: 5,
+        &quot;tolerance&quot;: 1e-10
+      }
+    },
+    {
+      &quot;operation_ref&quot;: &quot;operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f&quot;,
+      &quot;resource&quot;: &quot;B&quot;,
+      &quot;kind&quot;: &quot;signal.fit&quot;,
+      &quot;method&quot;: &quot;ols-linear-intercept/v1&quot;,
+      &quot;verifier_ref&quot;: &quot;normal-equations-and-residuals/v1&quot;,
+      &quot;parameters&quot;: {
+        &quot;input_read_scope&quot;: &quot;entire-fixed-csv&quot;,
+        &quot;intercept&quot;: true,
+        &quot;observations_per_resource&quot;: 5,
+        &quot;tolerance&quot;: 1e-10
+      }
+    }
+  ],
+  &quot;sources&quot;: [
+    {
+      &quot;source_record_id&quot;: &quot;proposal:75d90d9d-4d41-4e88-847f-8fd8a75b1028&quot;,
+      &quot;source_kind&quot;: &quot;builtin_template&quot;,
+      &quot;proposer_ref&quot;: &quot;builtin_template:fixed-profile/v0.2&quot;,
+      &quot;authenticated_subject&quot;: &quot;worker:gov:a0d9269b-76b6-42ff-888f-2dd593932890&quot;,
+      &quot;created_at&quot;: &quot;2026-12-03T09:02:53.299Z&quot;,
+      &quot;plan_revision&quot;: 1,
+      &quot;raw_payload&quot;: &quot;{\&quot;schema_version\&quot;:\&quot;governance-proposal/v0.2\&quot;,\&quot;operation_ref\&quot;:\&quot;operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\&quot;}&quot;,
+      &quot;raw_payload_digest&quot;: &quot;sha256:ca23718d9a6810e557cbe98a00c73f020d2e4d75c246f932a05bb2097a09027b&quot;,
+      &quot;effect_id&quot;: &quot;effect-832717b1-e89a-48e1-b93d-8c0477afed5e&quot;,
+      &quot;action_digest&quot;: &quot;sha256:fc6737270d13eb32c9b250463404450f469bfb406e66ba00013884512426a6a1&quot;
+    }
+  ],
+  &quot;effects&quot;: [
+    {
+      &quot;effect_id&quot;: &quot;effect-832717b1-e89a-48e1-b93d-8c0477afed5e&quot;,
+      &quot;resource&quot;: &quot;A&quot;,
+      &quot;kind&quot;: &quot;signal.fit&quot;,
+      &quot;status&quot;: &quot;SUCCEEDED&quot;,
+      &quot;status_text&quot;: &quot;SUCCEEDED&quot;,
+      &quot;cancel_status&quot;: &quot;NONE&quot;,
+      &quot;verification_status&quot;: &quot;PASS&quot;,
+      &quot;applies_to_current_scope&quot;: true,
+      &quot;in_candidate&quot;: true,
+      &quot;observed_at&quot;: &quot;2026-12-03T09:02:53.913Z&quot;,
+      &quot;reason&quot;: &quot;Worker exited; independent verification passed&quot;,
+      &quot;summary&quot;: {
+        &quot;SSE&quot;: 0,
+        &quot;a&quot;: 2,
+        &quot;b&quot;: 1,
+        &quot;independent_oracle&quot;: &quot;normal-equations-and-residuals/v1&quot;,
+        &quot;n&quot;: 5,
+        &quot;sample&quot;: &quot;A&quot;,
+        &quot;synthetic_data&quot;: true
+      },
+      &quot;artifacts&quot;: [
+        {
+          &quot;digest&quot;: &quot;sha256:22c1991d36dc0d460fbcd80737b1812a54b450d7ac5ee6550a70f41f4e202efd&quot;,
+          &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.json&quot;
+        },
+        {
+          &quot;digest&quot;: &quot;sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953&quot;,
+          &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/chart.svg&quot;
+        },
+        {
+          &quot;digest&quot;: &quot;sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7&quot;,
+          &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.html&quot;
+        },
+        {
+          &quot;digest&quot;: &quot;sha256:be0bebcb299f93e48d154058fa8de5de1654d182dfaaf9f774a98bd877fd7bbd&quot;,
+          &quot;path&quot;: &quot;runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/receipt.json&quot;
+        }
+      ]
+    }
+  ]
+}</pre></details>
+</section><footer class="metadata">只读快照 · 生成 2026-12-03T09:14:16.091Z · 观察 2026-12-03T09:02:53.937Z。无后台、无批准按钮、不自动刷新；账本仍是原 EventStore。</footer></main></body></html>
