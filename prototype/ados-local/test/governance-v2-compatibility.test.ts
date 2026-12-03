@@ -11,9 +11,15 @@ import { testRuntime } from './governance-support.js';
 import { controlV2 } from './governance-v2-support.js';
 
 test('T13 exact-base compiled pins and lock bytes remain unchanged',()=>{
-  const manifest=JSON.parse(readFileSync('test/fixtures/governance-v2/baseline-pins.json','utf8')) as {base:string;node:string;pins:Record<string,string>};
+  const manifest=JSON.parse(readFileSync('test/fixtures/governance-v2/baseline-pins.json','utf8')) as {base:string;node:string;lock_lf_sha256:string;pins:Record<string,string>};
   assert.equal(manifest.base,'aabd4953cf899ee64ed853053e101f3460fa3a90');assert.equal(process.version,manifest.node);
-  for(const [file,expected]of Object.entries(manifest.pins))assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'),expected,file);
+  for(const [file,expected]of Object.entries(manifest.pins)) {
+    const bytes=readFileSync(file);
+    // Both are measured exact-base bytes: the Git object's LF and the Windows
+    // checkout's CRLF. This does not repin running tasks or normalize their data.
+    const baseline=file==='package-lock.json'&&!bytes.includes(13)?manifest.lock_lf_sha256:expected;
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),baseline,file);
+  }
 });
 
 test('T08/T13/T14 actual baseline v1 RESTRICT fixture and v2 share one ledger without repin',async()=>{

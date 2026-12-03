@@ -1,6 +1,7 @@
 {
   "base": "aabd4953cf899ee64ed853053e101f3460fa3a90",
   "node": "v22.23.1",
+  "lock_lf_sha256": "da834ec7a6e04a57984ad9270dc53e2ceb50d801d68df0b276c598b3654001c0",
   "pins": {
     "dist/src/profiles/governance-worker.js": "00e69826e6981b78bf6a6ecc4da4e3b100c7f452bc727ce6ce2a0f87188c3955",
     "dist/src/profiles/governance-profiles.js": "cae3695688a65a1243b0456af2eaa560ee89957d9f873bfe0a1d434bb38cebac",
