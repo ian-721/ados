@@ -6,6 +6,21 @@ Snapshot: **30 November 2026 (Asia/Shanghai)**. This page distinguishes the curr
 
 The [overall architecture](ARCHITECTURE.md) targets delegated work across domains. The current executable reference remains limited to the two local profiles described below; broader interfaces and deployment settings are design work.
 
+## Design adoption: 3 December 2026
+
+The Owner approved **architecture design v0.3**: continuing delegation across intent, permission, execution, evidence and acceptance, with adaptive collaboration and governed adoption of validated lessons. The [architecture](ARCHITECTURE.md) is the target design; its version is not a runtime or schema release.
+
+| Design responsibility | Current position and planned work |
+| --- | --- |
+| Capabilities, plans, permission and delivery requirements | Explicitly separated in the target design. Current fixed profiles still couple permission scope and required effects; Phase 1 introduces versioned semantics without reinterpreting old records. |
+| Proposal sources and deterministic admission | The existing coordinator uses fixed templates. Phase 1 defines a common proposal boundary; a real model and real local data follow in a bounded integration. |
+| Integration composition | Minimal loop, existing-harness integration and complete-backend delegation are design options. Actual control may be action-level, job-level or observation-only; no general adapters are claimed. |
+| Relevant change, adaptive collaboration and experience | Responsibilities are specified. General dependency-based reuse, prediction and cross-project learning remain unimplemented or unproven. |
+
+The [implementation plan](IMPLEMENTATION_PLAN.md) maps these responsibilities to existing code and staged work; the [Phase 1 engineering contract](contracts/GOVERNED_PROPOSALS_PHASE1.md) defines the first bounded change. These documents do not authorize automatic migration of running tasks or change their pinned rules.
+
+This adoption is a documentation change. **The 30 November execution snapshot and historical reports below are retained; no runtime tests were rerun for this documentation update.** Approval of the architecture does not constitute product acceptance of the existing prototype or proof of the proposed integrations.
+
 ## Current implementation: Governed Local Work v0.1
 
 The [local governance route](../prototype/ados-local/README.md) connects authorization to actual execution. A trusted local Owner terminal approves a fixed task scope; a deterministic core checks each proposed effect; SQLite transactions bind current authority, quota reservation and an immutable effect intent; the Coordinator starts a fixed worker, records observations and independently checks artifacts. Pause, restriction, cancellation, recovery and acceptance use the same durable task state.
