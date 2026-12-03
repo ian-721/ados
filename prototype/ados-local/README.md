@@ -65,6 +65,8 @@ Enter selects only the displayed configuration default. Invalid choices retry th
 
 Daily updates show delivery, execution, acceptance and blockers; `inspect` shows full details. Numbered task actions are bound to the displayed snapshot. A stale menu refreshes without executing the old number. After a background update, press Enter to show the current actions. `new`, `list` and `menu` remain in the same program; they close new business, wait for the current observation and release the old coordinator. They never accept the old candidate. Only `q` / `quit`, Ctrl-C or EOF exits to the shell.
 
+EOF and Ctrl-C start orderly shutdown immediately, even while opening a report. Already admitted work may finish observation; queued input cannot start another task. Leaving an approved, unaccepted task pauses new business even when a candidate already exists. An original intent that has never been dispatched has a visible “尝试恢复未派发动作（重新检查）” action; a paused task offers “恢复原许可并重新检查”. These are explicit attempts using the existing guards, not permission to retry running or unknown effects; opening alone never dispatches.
+
 | v0.2 command | Effect |
 | --- | --- |
 | `approve` / `continue` | Approve and start the current plan / advance an already approved OPEN delegation. Every proposal still passes current admission. |

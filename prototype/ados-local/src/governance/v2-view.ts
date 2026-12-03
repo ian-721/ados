@@ -56,6 +56,13 @@ export function buildGovernanceV2View(record: GovernanceRecordV2, generatedAt = 
     artifacts: effect.artifacts,
   }));
   const unresolved = record.has_unknown || record.effects.some(effect => !governanceEffectTerminal(effect) || ['REQUESTED', 'UNKNOWN', 'FAILED'].includes(effect.cancel_status));
+  // A committed reservation is still unresolved for delivery, but has not started an external
+  // effect. Offering an explicit attempt does not replace the coordinator/store dispatch guards.
+  const awaitingFirstDispatch = record.effects.filter(effect => effect.status === 'INTENT_RECORDED' &&
+    effect.reservation === 'RESERVED' && effect.backend_identity === null && effect.cancel_status === 'NONE' &&
+    effect.verification_status === 'NOT_CHECKED' && effect.artifacts.length === 0 && effect.observations.length === 0);
+  const continuationBlocked = record.has_unknown || record.effects.some(effect =>
+    (!governanceEffectTerminal(effect) && !awaitingFirstDispatch.includes(effect)) || ['REQUESTED', 'UNKNOWN', 'FAILED'].includes(effect.cancel_status));
   const eligible = record.candidate !== null && record.candidate.requirements_revision === record.requirements.revision &&
     coverage.length > 0 && coverage.every(item => item.status === 'COVERED') && !unresolved;
   const synthetic = record.seed.synthetic || record.receipts.some(receipt => receipt.authn_method === 'synthetic');
@@ -66,7 +73,9 @@ export function buildGovernanceV2View(record: GovernanceRecordV2, generatedAt = 
   for (const item of coverage.filter(item => item.status === 'MISSING')) pending.push(`缺件 ${resource(item.operation_ref)}：${item.reason}。交付要求仍保留。`);
   if (record.control_state === 'PAUSED') pending.push('已暂停新增业务；当前已准入工作可完成。resume 会重新检查原许可和未决效果。');
   if (record.control_state === 'CANCELLED') pending.push('委托已取消；保留全部历史和处置义务，不能接受为完整交付。');
-  if (unresolved) pending.push('仍有活动、UNKNOWN 或未结取消义务，不能生成或接受完整候选；重新打开任务只观察，不重发。');
+  if (unresolved) pending.push(awaitingFirstDispatch.length && !continuationBlocked
+    ? '已有已准入但从未派发的动作；尚不能接受完整候选。可显式尝试恢复首次派发，当前计划、权限、额度、lease 与全局状态仍须重新检查；打开或重放只观察，不自动派发。'
+    : '仍有活动、UNKNOWN 或未结取消义务，不能生成或接受完整候选；重新打开任务只观察，不重发。');
   if (expired) pending.push('新增业务许可已到期，不会自动续期。此前合法产物仍可按当前要求检查。');
   if (record.current_max_effects < record.consumed) pending.push('额度上限低于既有消耗；历史消耗不退款。');
   if (record.effects.some(effect => effect.status === 'FAILED' || effect.verification_status === 'FAIL')) pending.push('存在执行或验证失败的历史尝试；其记录保留在下方，不按成功覆盖。');
@@ -81,8 +90,8 @@ export function buildGovernanceV2View(record: GovernanceRecordV2, generatedAt = 
     available.push('cancel', 'restrict quota <次数>', 'require <资源列表>', 'change <资源列表>', 'plan <资源列表>');
     if (record.current_scope.some(scope => scope.resource === 'B')) available.push('restrict B');
     if (record.grant === null && record.control_state === 'OPEN') available.push('approve');
-    if (record.grant !== null && record.control_state === 'OPEN') { available.push('pause'); if (!expired && !unresolved) available.push('continue'); }
-    if (record.control_state === 'PAUSED' && !expired && !unresolved) available.push('resume');
+    if (record.grant !== null && record.control_state === 'OPEN') { available.push('pause'); if (!expired && !continuationBlocked) available.push('continue'); }
+    if (record.control_state === 'PAUSED' && !expired && !continuationBlocked) available.push('resume');
     if (eligible && record.acceptance === 'OWNER_ACCEPTANCE_PENDING') available.push('accept', 'reject <原因>');
   }
   const controls: Record<string, string> = { OPEN: record.grant === null ? '等待明确批准' : expired ? '新增业务许可已到期' : '已批准；新增动作仍须逐次准入', PAUSED: '已暂停新业务', CANCELLED: '已取消，业务关闭', ACCEPTED: eligible ? '本任务成果已接受，业务已关闭' : '业务已关闭；历史接受不证明当前交付有效' };

@@ -108,9 +108,19 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
   const terminal = createInterface({ input: options.input, output: options.output, terminal: options.input === process.stdin && process.stdin.isTTY === true, historySize: 0 });
   const lines: string[] = [];
   let ended = false, wake: (() => void) | undefined;
+  let coordinator: GovernanceCoordinator | undefined;
+  const taskHosts = new Set<GovernanceCoordinator>();
+  const closing = new Map<GovernanceCoordinator, Promise<void>>();
+  let signalEnd!: () => void;
+  const ending = new Promise<void>(done => { signalEnd = done; });
   const output = (text: string): void => { options.output.write(text); };
-  const onLine = (line: string): void => { lines.push(line); wake?.(); };
-  const onEnd = (): void => { ended = true; wake?.(); };
+  const onLine = (line: string): void => { if (!ended) { lines.push(line); wake?.(); } };
+  const onEnd = (): void => {
+    if (ended) return;
+    ended = true; lines.length = 0; signalEnd(); wake?.();
+    // Start closing the captured host now, even while an external opener is pending.
+    if (coordinator) void closeHost(coordinator).catch(errorText);
+  };
   const onInterrupt = (): void => { lines.length = 0; onEnd(); terminal.close(); };
   terminal.on('line', onLine); terminal.on('close', onEnd); terminal.on('SIGINT', onInterrupt);
   if (options.input === process.stdin) process.on('SIGINT', onInterrupt);
@@ -119,7 +129,7 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
     output(prompt);
     while (!lines.length && !ended) await new Promise<void>(done => { wake = done; });
     wake = undefined;
-    if (!lines.length) throw EXIT;
+    if (ended || !lines.length) throw EXIT;
     const line = lines.shift()!.trim();
     if (['q', 'quit', 'exit'].includes(line)) throw EXIT;
     if (['back', 'menu', '返回'].includes(line)) throw BACK;
@@ -152,7 +162,34 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
       actor_id: record.seed.owner_actor_id, controller_id: 'synthetic-test-controller/v0.1', authn_method: 'synthetic',
       decision, decision_digest: governanceDecisionDigestV2(decision), issued_at: options.testHost.now?.() ?? new Date().toISOString(), reason: `SYNTHETIC_CONTROL ${reason}` };
   };
-  let coordinator: GovernanceCoordinator | undefined;
+  const closeHost = (host: GovernanceCoordinator): Promise<void> => {
+    const existing = closing.get(host);
+    if (existing) return existing;
+    const stopped = (async () => {
+      try {
+        if (taskHosts.has(host)) {
+          let record: AnyGovernanceRecord | undefined;
+          try { record = host.currentRecord(); }
+          catch (error) { if (!(error instanceof Error && error.message === 'INVALID_INPUT:no delegation open')) throw error; }
+          // close() already pauses unfinished work. An unaccepted candidate must
+          // retain the same leave-task consequence, using the existing control API.
+          if (record?.control_state === 'OPEN' && record.grant !== null && record.candidate !== null) {
+            const reason = 'Leave task: pause new admission; not acceptance';
+            if (record.schema_version === 'governance-delegation/v0.2') {
+              await host.controlV2(receiptV2(record, prepareConsoleDecisionV2(record, 'pause', ''), reason));
+            } else await host.control(options.testHost ? {
+              receipt_id: `synthetic-console:${randomUUID()}`, delegation_id: record.delegation_id, action: 'PAUSE',
+              actor_id: record.seed.owner_actor_id, controller_id: 'synthetic-test-controller/v0.1', authn_method: 'synthetic',
+              candidate_digest: governanceCardDigest(record), expected_revision: record.revision,
+              issued_at: options.testHost.now?.() ?? new Date().toISOString(), reason,
+            } : makeOwnerReceipt(record, 'PAUSE', reason));
+          }
+        }
+      } finally { await host.close(); }
+    })();
+    closing.set(host, stopped);
+    return stopped;
+  };
   const createHost = (): GovernanceCoordinator => {
     const host = new GovernanceCoordinator({ packageRoot, ...(options.testHost ? { testHost: options.testHost, runtimeRoot: options.runtimeRoot } : {}) });
     options.testHost?.onCoordinator?.(host); return host;
@@ -160,12 +197,12 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
   let initialId = options.openId;
   let next = 'menu';
   try {
-    while (!ended || lines.length) {
+    while (!ended) {
       try {
         if (!coordinator) coordinator = createHost();
         let profile: string | undefined, selection: Selection | undefined;
         if (next === 'selected') { next = 'menu'; }
-        else if (initialId) { const id = initialId; initialId = undefined; assertConsoleBinding(readGovernanceRecordStatus(packageRoot, id, coordinator.runtimeRoot), packageRoot); await coordinator.openRecord(id); }
+        else if (initialId) { const id = initialId; initialId = undefined; assertConsoleBinding(readGovernanceRecordStatus(packageRoot, id, coordinator.runtimeRoot), packageRoot); taskHosts.add(coordinator); await coordinator.openRecord(id); }
         else {
           let choice = next === 'list' ? '3' : '';
           next = 'menu';
@@ -185,6 +222,7 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
             const record = records[index]!, current = coordinator.listRecords().find(item => item.delegation_id === record.delegation_id);
             if (!current || current.last_event_hash !== record.last_event_hash) { output('任务列表已变化，请重新选择。\n'); next = 'list'; continue; }
             assertConsoleBinding(record, packageRoot);
+            taskHosts.add(coordinator);
             await coordinator.openRecord(record.delegation_id);
           } else if (choice === '4' || choice === '5') coordinator.create(choice === '4' ? SIGNAL_PROFILE : SOFTWARE_PROFILE);
           else {
@@ -200,8 +238,10 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
         }
         // All callbacks capture this task host, never a mutable coordinator for the next task.
         const host = coordinator;
+        taskHosts.add(host);
         let live = true, driving: Promise<void> | undefined;
         const launch = (): void => {
+          if (ended || closing.has(host)) return;
           if (driving) { output('当前任务仍在观察 worker；没有另启一次执行。\n'); return; }
           driving = host.start().catch(errorText).finally(() => {
             driving = undefined;
@@ -215,7 +255,7 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
         };
         try {
           let stay = true;
-          while (stay && (!ended || lines.length)) {
+          while (stay && !ended) {
             const displayed = host.currentRecord();
             const v2 = displayed.schema_version === 'governance-delegation/v0.2';
             const view = v2 ? buildGovernanceV2View(displayed) : null;
@@ -228,7 +268,7 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
               if (view?.available_actions.includes('accept')) actions.push(['accept', '接受本任务成果'], ['reject', '拒绝当前候选']);
               if (view?.available_actions.includes('resume')) actions.push(['resume', '恢复原许可并重新检查']);
               if (view?.available_actions.includes('pause')) actions.push(['pause', '暂停新增业务（当前 worker 可完成）']);
-              if (view?.available_actions.includes('continue')) actions.push(['continue', '继续当前计划（重新检查）']);
+              if (view?.available_actions.includes('continue')) actions.push(['continue', view.effects.some(effect => effect.status === 'INTENT_RECORDED') ? '尝试恢复未派发动作（重新检查）' : '继续当前计划（重新检查）']);
               if (view?.available_actions.includes('cancel')) actions.push(['edit', '调整要求／许可／计划'], ['cancel', '取消任务并请求终止']);
             }
             actions.push(['inspect', '完整详情'], ['new', '新任务（关闭新增业务并等待当前观察）'], ['list', '任务列表（关闭新增业务并等待当前观察）'], ['menu', '返回主菜单（关闭新增业务并等待当前观察）'], ['quit', '退出程序（有序关闭）']);
@@ -249,7 +289,7 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
               }
               if (input === 'quit') throw EXIT;
               if (['new', 'list', 'menu'].includes(input)) { next = input === 'list' ? 'list' : 'menu'; stay = false; continue; }
-              if (input === 'report' || input === '查看成果') { const path = await openGovernanceReport(host, options.testHost?.openReport); output(`已请求打开只读成果页：${terminalSafeText(path)}\n`); continue; }
+              if (input === 'report' || input === '查看成果') { const path = await Promise.race([openGovernanceReport(host, options.testHost?.openReport), ending.then(() => { throw EXIT; })]); if (ended) throw EXIT; output(`已请求打开只读成果页：${terminalSafeText(path)}\n`); continue; }
               if (input === 'inspect') { output(view ? renderGovernanceV2Console(buildGovernanceV2View(host.currentV2())) : renderGovernanceConsole(buildGovernanceView(host.current()))); output(`只读成果页：${terminalSafeText(host.report())}\n`); continue; }
               if (input === 'help') { output('也可输入 change、require、plan、restrict quota；缺参数会引导补充。confirm 只确认当前预览，discard 放弃。\n'); continue; }
               if (v2) {
@@ -259,7 +299,7 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
                   if (current.grant !== null || current.control_state !== 'OPEN') throw new Error('AUTHORITY_CLOSED:高级创建仅用于未批准草稿');
                   selection = await advanced(current.seed.profile_id, { permissionResources: current.current_scope.map(scope => scope.resource), requirementResources: view!.requirements.map(item => item.resource), planResources: view!.plan });
                   profile = current.seed.profile_id;
-                  live = false; await host.close(); coordinator = createHost(); coordinator.createV2(profile, selection);
+                  live = false; await closeHost(host); if (ended) throw EXIT; coordinator = createHost(); coordinator.createV2(profile, selection); taskHosts.add(coordinator);
                   output('旧未批准草稿保留；新的独立配置尚未批准。\n');
                   stay = false; next = 'draft'; continue;
                 }
@@ -304,6 +344,7 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
                 }
                 if ((decision.action === 'ACCEPT' || decision.action === 'REJECT') && !buildGovernanceV2View(host.currentV2()).available_actions.includes('accept')) throw new Error('VERIFICATION_FAILED:当前候选不可验收');
                 await host.controlV2(receiptV2(current, decision, rest || `明确选择 ${command}`));
+                if (ended) throw EXIT;
                 if (decision.action === 'APPROVE' || decision.action === 'RESUME') launch();
                 host.report();
               } else {
@@ -315,21 +356,22 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
                 const action = ({ approve: 'APPROVE', pause: 'PAUSE', resume: 'RESUME', cancel: 'CANCEL', accept: 'ACCEPT', reject: 'REJECT', restrict: 'RESTRICT' } as Record<string, GovernanceDecisionAction>)[command!];
                 if (!action || (action === 'REJECT' && !rest)) throw new Error('INVALID_INPUT:输入 inspect 查看旧版本命令；reject 需要原因');
                 await host.control(makeOwnerReceipt(current, action, rest || `Owner entered ${command}`), action === 'RESTRICT' ? parseConsoleRestriction(current, rest) : undefined);
+                if (ended) throw EXIT;
                 if (['APPROVE', 'RESUME', 'RESTRICT'].includes(action)) launch();
               }
             } catch (error) { if (error === EXIT) throw error; if (error === BACK) output('放弃尚未确认的输入／预览，未记录决定。\n'); else errorText(error); }
           }
-        } finally { live = false; await host.close(); await driving; if (coordinator === host) coordinator = undefined; }
+        } finally { live = false; await closeHost(host); await driving; if (coordinator === host) coordinator = undefined; }
         // A replacement draft is already created; re-enter its task without another create/open.
         if (next === 'draft') next = 'selected';
       } catch (error) {
         if (error === EXIT) break;
-        if (coordinator) { await coordinator.close(); coordinator = undefined; }
+        if (coordinator) { await closeHost(coordinator); coordinator = undefined; }
         if (error !== BACK) { errorText(error); if (!isInputError(error) && !(error instanceof Error && /pinned implementation/.test(error.message))) throw error; }
       }
     }
   } finally {
-    await coordinator?.close(); terminal.off('line', onLine); terminal.off('close', onEnd); terminal.off('SIGINT', onInterrupt);
+    if (coordinator) await closeHost(coordinator); terminal.off('line', onLine); terminal.off('close', onEnd); terminal.off('SIGINT', onInterrupt);
     process.off('SIGINT', onInterrupt); terminal.close();
   }
 }
