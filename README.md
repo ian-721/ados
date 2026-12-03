@@ -4,11 +4,13 @@
 
 [中文](README.zh-CN.md) · [Architecture (Chinese)](docs/ARCHITECTURE.md) · [Run the prototype](#try-governed-local-work) · [Implementation status](docs/STATUS.md)
 
-ADOS is building a general foundation for governing authority and execution in continuing AI tasks. A person defines the goal, permitted operations and expected result. The system preserves those decisions, checks actions as work proceeds, and connects the actual output to the same delegation. The aim is to reduce repeated approvals, status tracking and recovery work, leaving people more time for decisions that need their judgment.
+ADOS is building a general foundation for keeping a person's continuing delegation coherent from intent and permission through execution, evidence and Owner acceptance. A person defines the goal, permitted operations and expected result. The system preserves those decisions, checks actions as work proceeds, and connects the actual output to the same delegation. The aim is to reduce repeated approvals, status tracking and recovery work, leaving people more time for decisions that need their judgment.
 
-The design centers on delegation, authorization, execution, recovery and results. These responsibilities can form a shared foundation for software, data, business tools and device workflows. Domain rules and adapters define the operations, connect the actual systems and check their results. Different organizations and deployment settings also need their own identity, credential and policy arrangements.
+The design connects delegation, authorization, execution, recovery, results and the adoption of validated lessons. These responsibilities can form a shared foundation for software, data, business tools and device workflows. Domain rules and adapters define the operations, connect the actual systems and check their results. Different organizations and deployment settings also need their own identity, credential and policy arrangements.
 
 This repository currently contains **Governed Local Work v0.1**, a runnable local prototype. Two fixed tasks, synthetic-data analysis and a disposable code repair, connect authorization, task controls, execution records, result checks and human review. Real agents, other domains, external execution systems and adaptive delegation are further integrations to design and evaluate on that foundation.
+
+**Architecture v0.3 was approved by the Owner on 3 December 2026.** It is the target design documented in [the architecture](docs/ARCHITECTURE.md), with an [implementation plan](docs/IMPLEMENTATION_PLAN.md). This design version does not change the runtime, existing task contracts or recorded test results. Broader capabilities remain pending implementation and evaluation.
 
 ## Keeping a delegation coherent as work continues
 
@@ -24,6 +26,17 @@ For example, cancelling an unpublished content change and stopping a running dev
 
 A model or existing workflow proposes plans and actions. The authority core checks the actor, resources, inputs, validity period and allowance using explicit rules. The coordinator sends permitted actions to execution tools and follows their outcomes. A transactional ledger preserves authority and execution records so interrupted work can continue from an established state.
 
+The target design separates four meanings:
+
+| Object | Question it answers |
+| --- | --- |
+| Capability view | What does this deployment actually support? |
+| Plan | How does the agent or workflow propose to meet the goal? |
+| Effective permission | Which actions are currently allowed? |
+| Delivery requirements | Which results and evidence must be delivered? |
+
+A permitted method need not be used. A plan change cannot enlarge permission or waive a deliverable. Within an approved choice domain, an agent may adapt its plan while each concrete action is checked. The current fixed templates still couple some of these objects; separating them with explicit version compatibility is the first implementation step.
+
 Domain rules give these objects their practical meaning. The examples below describe what prospective integrations would need to define; they are not a list of currently supported domains.
 
 | Task type | What domain rules and adapters need to establish |
@@ -34,6 +47,8 @@ Domain rules give these objects their practical meaning. The examples below desc
 | Devices and compute jobs | Operating conditions, backend job identities, stopping behavior, resource measurement and device safeguards. |
 
 Execution adapters handle submission, observation, cancellation and result readback, reporting the backend's actual capabilities. Local personal use, team collaboration and remote services also require different identity and credential arrangements. Existing platform permissions and organizational rules constrain effective authority. ADOS retains the task-level relationships, while the connected systems remain the sources of their business facts.
+
+Three adapter boundaries connect the design: **intake and decisions**, **cognition and action proposals**, and **execution and observations**. Domain profiles define operation meanings, parameters and dependencies; verifiers check actual results. These are logical responsibilities, not a requirement to deploy separate services or duplicate an existing platform's state.
 
 ```mermaid
 flowchart TD
@@ -51,6 +66,16 @@ The diagram describes the overall design. The current prototype uses a local ter
 
 Permission may cover a bounded set of operations or bind one specific action. The former suits continuing data processing or code changes; the latter suits sending or publishing content that needs explicit review. The governance prototype implements fixed task-scope templates. A retained formal authority example separately demonstrates approval of complete email content and a simulated send.
 
+### Composing with existing systems
+
+| Existing environment | Intended ADOS contribution | Responsibility retained by the existing system |
+| --- | --- | --- |
+| Model endpoint, without an agent loop | Supply the necessary minimal loop alongside delegation, governed execution and delivery checks. | Model service and domain tools. |
+| Agent or harness with its own loop | Integrate missing task semantics and checks at the actual tool or resource boundary. | Planning, context, checkpoints and native controls. |
+| Complete business or scientific backend | Add needed job-level delegation, evidence handoff or Owner acceptance. | Internal scheduling, permissions, resource management and recovery. |
+
+These are target compositions. A job-level connection does not establish control over every internal action; a result-only connection provides observation and verification. Where the existing system already meets the task's needs, no extra ADOS layer is required.
+
 ## Adaptive delegation: preparing better decisions
 
 Even with clear execution boundaries, understanding a task, configuring permissions and handling exceptions take attention. The proposed adaptive-delegation design helps prepare three kinds of decision:
@@ -64,6 +89,12 @@ This design draws on [Modeling Distinct Human Interaction in Web Agents](https:/
 Predictions produce suggestions. Effective permission still comes from explicit approval, and execution still passes deterministic checks. A prediction that someone will probably agree cannot expand a grant, hide required approval or turn a timeout into consent. Explicit preferences, observed behavior and permission for a particular task must remain distinct records. Silence does not establish that intervention was unnecessary, and permission from an earlier task does not automatically carry into a new one.
 
 The initial approach can reuse existing events and explicit preferences, with simple rules for preparing candidates and reminders. Learned models would be considered after that baseline. Evaluation should include total time spent preparing, understanding, handling exceptions and reworking results, alongside quality and control. Adaptive delegation is currently a design, not an implemented runtime feature.
+
+## Governed experience: adopting validated improvements
+
+The target architecture distinguishes task facts and evidence, a harness's working context, and lessons proposed for reuse. Task records stay with their owning project; a stored reflection does not become a rule or an approval.
+
+An improvement should be supported by an actual case, tested in real work, and adopted into the nearest appropriate profile, harness, test, tool or shared rule. Cross-project promotion also requires evidence of transfer. Running tasks retain their pinned contracts and implementations unless an authorized migration changes them. This is an adoption responsibility; a general online learning or memory service has not been implemented.
 
 ## What you can run today
 
@@ -111,13 +142,20 @@ Automated test controls are labelled `SYNTHETIC_CONTROL`. Recorded toolchains, t
 
 ## Next steps
 
-The immediate goal is to connect real requests and agent action proposals to the existing governance path. The first integration should reuse applicable compiler code and serve one real, local, reversible task. A second task with different operational characteristics can then test which mechanisms are reusable and which meanings belong in the domain layer, before adding external execution services where needed. Adaptive delegation should begin with explainable suggestion rules; actual use will determine whether a learned model helps.
+The [implementation plan](docs/IMPLEMENTATION_PLAN.md) follows the approved architecture in dependency order:
+
+1. **Separate task meanings and open the proposal boundary.** Preserve the existing authority, ledger and execution path while separating permission, plans and delivery requirements. Fixed template proposals remain explicit; old records retain their semantics. The [Phase 1 engineering contract](docs/contracts/GOVERNED_PROPOSALS_PHASE1.md) defines the bounded work and acceptance criteria.
+2. **Connect one real data task and one model provider.** Use actual local input, bound proposal sources and independent verification to establish an inspectable end-to-end delivery. Model calls must already be covered by the applicable data and cost permission.
+3. **Integrate one structurally different existing harness.** Keep its loop and backend facts, and test whether the same delegation and delivery semantics transfer without duplicate control.
+
+These steps are planned work, not a list of delivered integrations or automatic authorization to run them. Adaptive suggestions and experience promotion develop from real task evidence; they do not require a prediction or memory platform first.
 
 Each integration should start with a concrete task: how it runs today, where people repeatedly coordinate, how results are checked and what the existing system already handles. Compare against that workflow and its simplest credible improvements, measuring result quality, total human time, operating cost and control. Those observations should determine whether shared governance adds value.
 
 Further reading:
 
-- [Architecture report (Chinese)](docs/ARCHITECTURE.md): overall design, adaptive delegation, domain integration and development sequence.
+- [Approved architecture v0.3 (Chinese)](docs/ARCHITECTURE.md): responsibilities, interfaces, change handling, integration modes and evidence boundaries.
+- [Implementation plan](docs/IMPLEMENTATION_PLAN.md) and [Phase 1 engineering contract](docs/contracts/GOVERNED_PROPOSALS_PHASE1.md): code reuse, bounded changes and planned validation.
 - [Implemented architecture](prototype/ados-local/docs/GOVERNANCE_ARCHITECTURE_V0.1.md): current transaction, state, control and recovery semantics.
 - [Source](prototype/ados-local/src): [authority core](prototype/ados-local/src/authority/governance.ts), [coordinator](prototype/ados-local/src/coordinator/governance.ts), [ledger](prototype/ados-local/src/storage/event-store.ts), [domain verification](prototype/ados-local/src/verifiers/governance-profiles.ts) and [Lean model](prototype/ados-local/formal/authority/Governance.lean).
 - [Implementation status](docs/STATUS.md) and [research questions](docs/RESEARCH.md).
@@ -126,7 +164,7 @@ Further reading:
 
 AI4Science is a priority area for exploration. Data analysis, scientific computation and autonomous experiments in chemistry, physics, biology and other fields can use the same delegation and authority mechanisms, while domain implementations handle sample identities, methods, units, device conditions and scientific checks. Evaluating and interpreting results still requires the relevant expertise; device protection remains with the actual control system.
 
-One proposed case for discussion with Institute of Physics researchers would examine VASPilot's computational tasks, MatElab's experiment-record interfaces and MatRouter's data and evidence interfaces as separate connection points. Their ownership and deployment would need to be confirmed with the relevant teams; these integrations have not been implemented. The scientific case in the [architecture report (Chinese)](docs/ARCHITECTURE.md) sets out the integration questions and a possible collaboration approach.
+Prospective cases include local research-data analysis, computational jobs and delegation to an existing automated laboratory. Public interfaces such as VASPilot and scientific workbenches provide comparison points; their relationship to any institution's production deployment must be confirmed with the relevant team. No such ADOS integration is currently claimed. The [architecture](docs/ARCHITECTURE.md) describes cross-domain examples and the evidence needed for a useful connection.
 
 ## Record-validation kit
 
