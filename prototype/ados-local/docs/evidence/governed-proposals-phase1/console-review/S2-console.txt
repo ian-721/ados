@@ -1,0 +1,37 @@
+
+ADOS · 独立交付要求与统一行动提案 v0.2
+委托 gov:eb1681eb-24a9-4f84-82fa-ca0b0493ebad · SYNTHETIC_CONTROL
+控制：已暂停新业务 | 执行：1 项历史效果，当前无运行中 worker
+结果：要求未齐备或存在未决义务 | 接受：OWNER_ACCEPTANCE_PENDING
+目标：分析合成测量 A/B，交付可检查的线性拟合与图表
+能力：
+  - A · signal.fit · ols-linear-intercept/v1
+  - B · signal.fit · ols-linear-intercept/v1
+记录中的许可范围 · 不代表当前可执行：A
+计划 v2：A → B（builtin-template:owner-plan/v0.2）
+必交要求 v1：
+  - A：已覆盖 · signal-json、signal-svg、signal-html · 合法执行产物已通过独立 verifier
+  - B：缺件 · signal-json、signal-svg、signal-html · 缺少与当前要求、输入和方法相符的已验证成果
+提案来源：
+  - builtin_template · proposal:43b3d315-940a-48a6-892e-bd6ceb7a985d · plan v1 → effect-abe5e54c-b935-4130-b917-63b5d3f51de8
+  - builtin_template · proposal:a23087c7-ab16-453f-8924-a97feab26805 · plan v2 → 尚未接纳，无业务效果
+限制：
+  - 最多 2 次逻辑效果；已消耗或预留 1 次，不表示金钱或 CPU 上限。
+  - 能力固定；计划不增加许可，收紧许可不免除交付要求，修改要求也不增发许可。
+  - 权限收紧只禁止新增相应动作；合法历史成果能否覆盖要求由固定输入、方法和独立验证决定。
+  - 固定合成演示数据：A/B 共用整个 CSV；所有十行均被读取校验。只拟合 A 仍读取 B 数据；原输入不改写。
+  - 只有 builtin_template；synthetic_test 仅限测试宿主。未集成真实模型，不进行业务网络调用。
+  - 本地 OS 用户与受信宿主边界；不防同 UID 恶意代码。
+许可到期：2026-12-03T12:45:50.683Z
+待决与缺件：
+  - 缺件 B：缺少与当前要求、输入和方法相符的已验证成果。交付要求仍保留。
+  - 已暂停新增业务；当前已准入工作可完成。resume 会重新检查原许可和未决效果。
+  - SYNTHETIC_CONTROL：测试控制不是 Owner 体验或验收。
+全部实际尝试与产物：
+  A：SUCCEEDED / 验证 PASS / 取消 NONE · 历史尝试 · {"SSE":0,"a":2,"b":1,"independent_oracle":"normal-equations-and-residuals/v1","n":5,"sample":"A","synthetic_data":true}
+变更先显示完整差异，confirm 才生效；许可、要求、计划各自独立。
+版本：控制 5 / 要求 1 / 计划 2
+卡片 digest sha256:eb251ab1cf6c089ef69dc03aae8b65f25c954be9b836958e8152e9190ef94415
+候选 digest 尚无候选
+观察 2026-12-03T11:45:51.263Z；快照 2026-12-03T11:49:24.170Z
+可用命令：inspect | quit | cancel | restrict quota <次数> | require <资源列表> | change <资源列表> | plan <资源列表> | resume

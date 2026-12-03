@@ -1,0 +1,13 @@
+{
+  "schema_version": "governance-signal-result/v0.1",
+  "synthetic_data": true,
+  "effect_id": "effect-55007330-59bf-4058-a78d-59c77ae2563d",
+  "attempt": 1,
+  "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+  "method": "ols-linear-intercept/v1",
+  "sample": "A",
+  "n": 5,
+  "a": 2,
+  "b": 1,
+  "SSE": 0
+}

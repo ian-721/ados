@@ -2,9 +2,9 @@
 
 **唯一权威实施报告 · 2026-12-03（Asia/Shanghai）**
 
-`ADOS-GOVERNED-PROPOSALS-PHASE1` / `1.0` 已形成可审阅实现候选。**最新体验修整见第 9 节**：完整权威入口覆盖确切代码提交 `696999188f137c096ff962485c29139c7da5abf3`，278 项主测试通过；同一 Windows 终端的信号、软件、联合变更、暂停／恢复与下一任务已实际演练。新真实产物字节及成果页内容／链接已检查；浏览器桌面／窄屏视觉、真实截图与实际 OS 打开报告尚未验证。产品仍为 **`OWNER_ACCEPTANCE_PENDING`**。[原 PR #4](https://github.com/ian-721/ados/pull/4) 保持草稿、未合并、未发布，不启动阶段 2。
+`ADOS-GOVERNED-PROPOSALS-PHASE1` / `1.0` 已形成可审阅实现候选。**最新两项体验修复见第 10 节**：完整权威入口覆盖确切代码提交 `22c6192c8f5169f76f0862b5dc96b6e55701f78d`，285 项主测试通过。退出在 opener 等待期间及时关闭准入；从未派发 intent 可以经显示的菜单恢复。新真实产物字节及成果页内容／链接已检查；浏览器桌面／窄屏视觉、真实截图与实际 OS 打开报告仍未验证。产品仍为 **`OWNER_ACCEPTANCE_PENDING`**。[原 PR #4](https://github.com/ian-721/ados/pull/4) 保持草稿、未合并、未发布，不启动阶段 2。
 
-第 1–5、7–8 节保留首轮和恢复修复的历史事实、提交及证据，其中“本轮”指各自当时的执行轮次，不能替代第 9 节的最新结果。第 6 节同步为当前菜单步骤。已有两个真实 Owner 任务的 ACCEPTED 事实保留，既不代表本次新体验被认可，也不代表整个产品通过验收。
+第 1–5、7–9 节保留各轮的历史事实、提交及证据，其中“本轮”指各自当时的执行轮次，不能替代第 10 节的最新结果。第 6 节为当前菜单步骤。已有两个真实 Owner 任务的 ACCEPTED 事实保留，既不代表本次新体验被认可，也不代表整个产品通过验收。
 
 ## 1. 授权、来源与确切实现
 
@@ -173,7 +173,7 @@ npm.cmd run verify:governance
 
 保留性检查在修复前记录原账本 125 条事件与 13 个完整任务投影摘要，完整验证后逐项一致；旧 stored binding 没有更新，旧 v2 任务不会被本轮构建接管执行。新 S1–S3 和恢复产物均匹配本轮 27 个模块的编译摘要。原 v1 fixture、旧七个 pins、原锁文件、真实旧程序拒绝混合库及事件账本不变检查再次通过。完整测试后未再修改运行时或测试；后续仅提交本报告、状态链接与证据文件。
 
-## 9. 现有 CLI 与成果页体验修整（最新候选）
+## 9. 现有 CLI 与成果页体验修整（前轮候选）
 
 本次按 Owner 下发的 `ADOS_PHASE1_OWNER_EXPERIENCE_REPAIR.md` 实施，替换仅修输入退出的任务。开始 HEAD 为 `0eecf1b18ec15d19798731b938f6c060deac4e86`，指定工作树、原分支匹配且干净；没有覆盖后续修改、重建工作区或改动合同来源／执行 base。附件的原始字节摘要和本轮确切构建见[当前证据索引](evidence/governed-proposals-phase1/owner-experience/manifest.json)。
 
@@ -245,3 +245,55 @@ npm.cmd run verify:governance
 3. 在同一 CLI 选择“新任务”→“软件演示”，确认不再重复输入内部路径；查看固定修复建议，可自行决定批准。退出使用 q／quit／Ctrl-C。
 
 需要复核高级双变化时按第 6 节 S3 独立新建；无需用已经 restrict 的 S2 代替。Owner 只需判断：能否看懂交付和权限、无需记内部参数推进、找到真实成果、明确接受并开始下一任务。尚未收到对本次新体验的明确认可，保持 **OWNER_ACCEPTANCE_PENDING**；不合并、不发布、不进入阶段 2。
+
+## 10. 独立审查：退出时机与 intent 恢复菜单（最新候选）
+
+起点 `090ba59f731ce9793b8aa2c91c56a6cc7eef6ae8` 与指定分支一致，工作树干净；原合同、执行 base、工作区及 PR #4 均沿用，没有 reset、rebase 或强推。**实际验证代码提交为 `22c6192c8f5169f76f0862b5dc96b6e55701f78d`**。后续仅文档与派生证据提交，其交付完整 HEAD 在 PR 与交付消息列出。生产变更只在原 console 和 v2-view；不改治理核心、依赖、存储或身份边界。
+
+### 10.1 两项修复
+
+此前 onEnd／onInterrupt 只标记结束，report 正在等待 OS opener 时无法进入 finally，因而 A 完成后仍可能继续派发 B。现在退出事件立即对捕获的当前 host 启动现有有序关闭，按 host 复用同一关闭 Promise；报告等待与退出信号竞争，不再阻塞控制台结束。结束后清空并拒绝排队输入、禁止新 launch，旧回调不能操作下一任务。仍允许已准入 worker 完成原观察；离开未接受但已有候选的 OPEN 任务也通过原 PAUSE 控制接口暂停，再关闭和释放 lease。没有新增治理关闭机制或改 coordinator.close。
+
+此前菜单用候选的 unresolved 条件同时禁止 continue／resume，隐藏了已知从未派发 intent 的首次派发恢复。现在候选完整性检查保持原样；菜单仅将 INTENT_RECORDED、RESERVED、无 backend／观察／产物、未检查且没有取消义务的原 intent 与可能已执行状态区分。OPEN 显示“尝试恢复未派发动作（重新检查）”，PAUSED 显示“恢复原许可并重新检查”。这只是显式尝试入口，当前计划、权限、时间、额度、lease、输入／绑定及全局守卫仍由原治理链检查。打开和重放不派发，RUNNING／DISPATCHING／UNKNOWN 不获得重发入口。
+
+### 10.2 实际检查
+
+环境：Windows x64、Node `22.23.1`、npm `10.9.8`、固定 Lean `4.36.0`（Lake 报告 `5.0.0-src+611c117`，Lean 版本仍为 `4.36.0`）。沿用第 3 节工具链路径及原锁文件，未重新安装依赖。
+
+| 命令／范围 | 结果 |
+| --- | --- |
+| `npm.cmd run build` 后 `node --test dist/test/governance-console-exit.test.js dist/test/governance-console-intent-menu.test.js` | PASS：新增 7 项，0 fail／skip；完整入口再次执行 |
+| `node --test dist/test/governance-console-session.test.js dist/test/governance-v2-view.test.js` | PASS：原正常流程及 view 13 项；完整入口再次执行 |
+| `npm.cmd run verify:governance` | **PASS，exit 0；285 主测试，0 fail，0 skip**，覆盖上述确切代码提交 |
+| authority／governance parity、扩展、冻结合同、原场景 | PASS：54/90、36/60；20 项扩展；9 份快照；10 个真实有界 synthetic 场景 |
+| 根目录 `python tools/ados.py demo`；`python -m unittest discover -s tests -v` | PASS：14/14 与 30 项 |
+| 旧协议、执行 pins、重放、旧程序拒绝混合库 | PASS：完整入口兼容回归通过；真实 exact-base 程序拒绝 `GOVERNANCE_EVENT_INVALID`，账本前后摘要一致 |
+| 浏览器桌面／窄屏、实际 OS opener、Linux | **NOT RUN**；没有把注入的阻塞 opener 当作真实浏览器打开 |
+| 物理 Windows Ctrl-C／新增截图 | **NOT RUN／NOT OBTAINED**；SIGINT 回归方式见下文 |
+| 真实 Owner 新体验认可 | **OWNER_ACCEPTANCE_PENDING** |
+
+完整日志在 `.ados-local/phase1-evidence/console-review/verify-governance.log`，其摘要、当前模块绑定与新证据见[本轮索引](evidence/governed-proposals-phase1/console-review/manifest.json)。开发时测试宿主的 ForkOptions 类型检查曾失败，改为带 `windowsHide` 的参数化 spawn 后通过；未改变依赖或生产 opener。最终没有残留自动测试失败，没有另立验证入口。
+
+退出回归使用隔离子进程的真实 stdin、真实 A worker 和可控 checkpoint。report opener 保持未完成时，实际 stdin EOF 或注册处理器收到两次 SIGINT，都先完成关闭：A 为 SUCCEEDED／verifier PASS，同一个 effect、一次消耗、一次 worker；没有 B effect，lease.live=false，一次 PAUSE；重复关闭投影不变，排队 new／approve 没有创建第二任务。SIGINT 由隔离子进程 `process.emit('SIGINT')` 送达生产注册处理器，不声称物理按键检查。另有 new／q 离开已完成未接受候选的直接输入测试，候选摘要、产物及消耗保留，状态为 PAUSED。
+
+恢复回归在同库真实 worker 忙碌时产生乙的已准入原 intent，通过显示的数字菜单再次尝试仍被全局 busy 拒绝。甲完成后，OPEN 菜单或暂停／关闭／重开后的 RESUME 菜单均恢复同一 effect，attempt=1、consumed=1、真实 worker=1、verifier PASS。重开时 worker=0。额度收紧后的数字菜单尝试仍被 BUDGET_EXCEEDED 拒绝；未知／可能已启动／取消义务的 read-model 夹具不显示恢复入口。原 18 项恢复守卫回归继续包含在完整入口中。
+
+### 10.3 新证据、保留性与体验
+
+本轮证据是新构建、新任务、真实 worker／verifier 与明确 `SYNTHETIC_CONTROL`，不代替 Owner 接受。退出案例保留 B 缺件；两个恢复案例形成待接受候选。当前 S1–S3 也按新绑定重新生成，S3 仍为独立任务的联合变化。旧公开证据目录不覆盖，本轮之前的本地 experience／recovery／scenarios 派生文件另外保存在 `.ados-local/phase1-evidence/pre-console-review-090ba59/`。
+
+| 新成果页／交互证据 | 实际可检查内容 |
+| --- | --- |
+| [EOF 退出](evidence/governed-proposals-phase1/console-review/exit-eof.html) · [输入流](evidence/governed-proposals-phase1/console-review/exit-eof-session.txt) | opener 未释放前 PAUSED／lease 释放；只有 A 的真实产物，B 缺件 |
+| [SIGINT 处理器](evidence/governed-proposals-phase1/console-review/exit-sigint.html) · [输入流](evidence/governed-proposals-phase1/console-review/exit-sigint-session.txt) | 隔离进程重复信号；一次关闭、无 B 派发 |
+| [OPEN 数字菜单恢复](evidence/governed-proposals-phase1/console-review/intent-menu-open.html) · [输入流](evidence/governed-proposals-phase1/console-review/intent-menu-open-session.txt) | 同一 intent 完成首次派发并形成候选 |
+| [暂停重开后菜单恢复](evidence/governed-proposals-phase1/console-review/intent-menu-reopen.html) · [输入流](evidence/governed-proposals-phase1/console-review/intent-menu-reopen-session.txt) | 重开 worker=0，显式选择 resume 后 worker=1，候选待接受 |
+| [S1](evidence/governed-proposals-phase1/console-review/S1.html) · [S2](evidence/governed-proposals-phase1/console-review/S2.html) · [S3](evidence/governed-proposals-phase1/console-review/S3.html) | 当前绑定下的原合同三场景 |
+
+7 页、28 份产物准确字节、35 个本地引用和 27 个编译模块绑定均核对通过；A 实际值 n=5、a=2、b=1、SSE=0。公开输入流仅统一换行并去除行尾空格，原文本保留本地，源／副本摘要均在 manifest 中；文本不是截图。
+
+开始时原账本 2911 条事件、33 个任务；结束后原事件前缀、全部 stored implementation bindings 与业务事实不变。一个原有会话继续写相同 holder 的 lease 心跳，只有 lease、时间和事件游标改变，不能声称所有投影字节不变。两个真实 Owner ACCEPTED 事实只读确认并保留，没有重跑、补回执、repin 或公开真实身份日志。旧任务仍须按原固定构建处理。
+
+Owner 普通体验仍按第 9.5 节：`npm.cmd run governance` → 信号仅 A → 核对并明确批准 → 查看成果 → 自行决定接受 → 同会话新建软件任务。若遇到未派发 intent，按回车刷新菜单，再选择显示的“尝试恢复未派发动作”；暂停任务选择“恢复原许可并重新检查”。若守卫拒绝，保留原事实并按提示处理，不能靠重复提交绕过。退出时可直接 Ctrl-C；控制台将开始关闭准入，无需等待报告打开后再退出。
+
+工程候选保持 **OWNER_ACCEPTANCE_PENDING**。真实浏览器布局、OS 打开和本次物理 Ctrl-C 未验证，不把它们写成通过。没有合并、发布、阶段 2 或其它新功能。
