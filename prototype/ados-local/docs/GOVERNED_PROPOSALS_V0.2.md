@@ -58,6 +58,8 @@ Inside the existing write transaction, submission proceeds in this order:
 
 Invalid raw payloads may remain as source audit records, but they cannot create an effect, reserve quota or modify requirements/permission. Replaying sources and opening a task never starts a worker. Source creation and effect links invalidate a candidate whose evidence summary would otherwise become stale; an explicit subsequent refresh derives the current candidate.
 
+Admission can commit before first dispatch is possible, for example while another delegation has a running worker. Explicit `start()` / console `continue` can advance that original `INTENT_RECORDED` effect when it is still `RESERVED` and has never started. This does not resubmit the source, allocate another effect or charge another slot. Dispatch rechecks the current plan, exact operation/action/source association, permission, time, quota, global activity and cancellation obligations, lease/fencing, inputs and implementation. The final check after setup again checks authority, plan and global activity before spawning. A changed plan revision is acceptable only if it still includes that exact operation. `DISPATCHING`, `RUNNING` and `UNKNOWN` remain observation/recognition cases. Opening, replay, source resubmission and the `RESUME` control by itself do not dispatch.
+
 ## Complete Owner decisions
 
 | Action | Exact payload | Effect |

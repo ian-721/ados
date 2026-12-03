@@ -139,7 +139,7 @@ npm.cmd run verify:governance
 
 1. **S1**：选 1；许可 `A,B`，要求 `A`，计划 `A`。读卡片后由 Owner 输入 `approve`。检查只执行 A、B 未补做，打开显示的结果页；仅当真实体验接受该当前候选时输入 `accept`。
 2. **S2**：另建任务，许可 `A,B`，要求 `A,B`，计划 `A`；Owner 批准并等 A 完成。输入 `restrict B`，阅读完整差异后 `confirm`；要求 B 和缺件应保留。输入 `plan A,B`、`confirm`、`continue`，观察 B 提案被拒绝且没有完整候选。
-3. **S3**：在 S2 的任务输入 `change A`，阅读同一决定中“要求移除 B”和“许可不再包含 B”的完整差异，再 `confirm`。已有 A 成果可形成候选，历史和已耗额度不消失；Owner 检查后自行决定接受。
+3. **S3**：独立新建任务，许可 `A,B`、要求 `A,B`、计划 `A`；由 Owner 输入 `approve` 并等 A 完成。直接输入 `change A`，阅读同一决定中 permission `A,B→A` 与 requirements `A,B→A` 的两项实际差异，再 `confirm`。两项变化应在一次事务中生效，已有 A 不重跑、effect ID 与已耗额度不变，并形成候选。不要使用已在 S2 中 `restrict B` 的任务替代此体验；Owner 检查后自行决定接受。
 
 `inspect` 刷新只读快照；`status <id> --json` 是既有只读入口；`open <id>` 只观察并显示，后续 `continue`／`resume` 仍需明确操作。许可仅 60 分钟；过期执行需新委托，不能为演示续期。A/B 共享整个 CSV，限制 B 拟合不表示不读取 B 数据。
 

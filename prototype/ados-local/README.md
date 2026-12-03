@@ -128,6 +128,8 @@ Use `npm.cmd` in PowerShell when needed. `status` verifies and reads the existin
 
 `open` acquires the writer lease, reconciles available evidence and displays the state. It does **not** start, approve or resume work. Use `continue` for an eligible OPEN task, or `resume` for a paused task. The menu's option 3 offers the same recovery path for real Owner delegations. Synthetic verification records are inspection evidence and are excluded from that menu.
 
+If admission committed but first dispatch was blocked or interrupted, explicit continuation can dispatch the original `INTENT_RECORDED` effect after current checks pass. It retains the original effect and reserved quota. Reopening or submitting the same proposal source only recognizes the stored fact; it does not start a worker. Effects that may already have started (`DISPATCHING`, `RUNNING`, `UNKNOWN`) are never resent through this path.
+
 An expired grant, changed input or changed method requires a new delegation. Existing tasks also pin implementation identities; updating a worker or verifier does not silently migrate a previously approved task.
 
 ### Files and recovery boundaries

@@ -302,12 +302,16 @@ export class GovernanceCoordinator {
     this.currentV2();
     const admission = this.#store.submitGovernanceProposal(id, lease, sourceRecordId, this.#validateInputs);
     if (admission.status !== 'ADMITTED') return admission;
-    const effect = this.#store.dispatchGovernance(id, lease, admission.effect.effect_id, this.#validateInputs);
+    return { status: 'ADMITTED', effect: await this.#dispatchProposalIntent(admission.effect.effect_id) };
+  }
+  async #dispatchProposalIntent(effectId: string): Promise<GovernanceEffect> {
+    const { id, lease } = this.#owned();
+    const effect = this.#store.dispatchGovernance(id, lease, effectId, this.#validateInputs);
     await this.#execute(effect);
     const observed = this.currentV2().effects.find(item => item.effect_id === effect.effect_id)!;
     await this.#testHost?.afterObservation?.(observed, this);
     this.#refreshCandidate();
-    return { status: 'ADMITTED', effect: observed };
+    return observed;
   }
   async #applyDisposition(): Promise<void> {
     const after = this.currentRecord();
@@ -355,6 +359,15 @@ export class GovernanceCoordinator {
         const operation = record.plan.operation_refs.map(ref => record.seed.capabilities.find(item => item.operation_ref === ref)!)
           .find(item => !record.effects.some(effect => governanceScopeMatches(item.scope, effect.action) && governanceEffectTerminal(effect)));
         if (!operation) break;
+        const pending = record.effects.find(effect => effect.logical_key === operation.operation_ref);
+        if (pending !== undefined) {
+          // Explicit advancement can finish the first dispatch of a committed intent.
+          // Source recognition, open/replay, and possibly-started effects never enter here.
+          if (pending.status !== 'INTENT_RECORDED') break;
+          const observed = await this.#dispatchProposalIntent(pending.effect_id);
+          if (observed.status !== 'SUCCEEDED' || observed.verification_status !== 'PASS') break;
+          continue;
+        }
         const { id, lease } = this.#owned();
         const source = makeBuiltinProposalSourceV2(record, operation.operation_ref, `proposal:${randomUUID()}`, this.#now());
         this.#store.recordGovernanceProposalSource(id, lease, source);

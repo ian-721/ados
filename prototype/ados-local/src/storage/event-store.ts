@@ -23,7 +23,7 @@ import {
 import { assertGovernanceCandidate, validateGovernanceObservation } from '../governance/storage-reducer.js';
 import { reduceVersionedGovernanceEvent, governanceEventVersion, readVersionedGovernanceRecord, type AnyGovernanceRecord } from '../governance/version-dispatcher.js';
 import { governanceCardDigestV2, type GovernanceRecordV2, type GovernanceSeedV2, type GovernanceReceiptV2, type GovernanceCandidateV2, type PlanV2, type ProposalSourceV2, type ProposalLinkV2 } from '../governance/v2-types.js';
-import { validateSeedV2, validateReceiptV2, validateSourceV2, validatePlanV2, actionFromSourceV2 } from '../governance/v2-wire.js';
+import { validateSeedV2, validateReceiptV2, validateSourceV2, validatePlanV2, actionFromSourceV2, actionFromOperationV2 } from '../governance/v2-wire.js';
 import { assertGovernanceCandidateV2 } from '../governance/v2-reducer.js';
 import { applyAndVerifyMigrations, verifyExistingMigrations, type MigrationIdentity } from "./migrations.js";
 
@@ -2805,10 +2805,22 @@ export class EventStore {
     });
   }
 
+  #assertPlannedGovernanceEffectV2(record: GovernanceRecordV2, effect: GovernanceEffect): void {
+    if (!record.plan.operation_refs.includes(effect.logical_key)) throw new Error('STALE_PLAN');
+    const action = actionFromOperationV2(record, effect.logical_key);
+    if (governanceActionDigest(action) !== effect.action_digest || governanceActionDigest(effect.action) !== effect.action_digest ||
+        !record.proposal_links.some(link => link.effect_id === effect.effect_id && link.action_digest === effect.action_digest)) throw new Error('PROPOSAL_SOURCE_CONFLICT');
+    if (effect.cancel_status !== 'NONE' || effect.backend_identity !== null || effect.verification_status !== 'NOT_CHECKED' || effect.artifacts.length !== 0) throw new Error('EFFECT_NOT_DISPATCHABLE');
+  }
+
   public dispatchGovernance(id: string, lease: GovernanceLease, effectId: string, validateInputs?: (action: GovernanceAction) => void): GovernanceEffect {
     return this.#transaction(() => {
       const record = this.#governanceWriter(id,lease); const effect = record.effects.find(e=>e.effect_id===effectId);
       if (effect === undefined || effect.status !== 'INTENT_RECORDED') throw new Error('EFFECT_NOT_DISPATCHABLE');
+      if (record.schema_version === 'governance-delegation/v0.2') {
+        if (effect.reservation !== 'RESERVED') throw new Error('EFFECT_NOT_DISPATCHABLE');
+        this.#assertPlannedGovernanceEffectV2(record, effect);
+      }
       const at=this.#governanceNow(); const now=Date.parse(at);
       // This effect already reserved a slot. Revalidate scope/revision/time without charging again.
       const decision=evaluateAdmission({...record,consumed:Math.max(0,record.consumed-1)},effect.action,{now_ms:now,expected_revision:record.revision,clock_trusted:now>=Math.max(record.last_seen_ms,this.#governanceTimeHighWater)});
@@ -2828,6 +2840,12 @@ export class EventStore {
       const record = this.#governanceWriter(id, lease);
       const effect = record.effects.find(item => item.effect_id === effectId);
       if (effect === undefined || effect.status !== 'DISPATCHING' || effect.cancel_status !== 'NONE') throw new Error('EFFECT_NOT_DISPATCHABLE');
+      if (record.schema_version === 'governance-delegation/v0.2') {
+        if (effect.reservation !== 'CONSUMED') throw new Error('EFFECT_NOT_DISPATCHABLE');
+        this.#assertPlannedGovernanceEffectV2(record, effect);
+        const active = this.#driver.get<{ readonly count: number }>("SELECT count(*) AS count FROM governance_effects WHERE effect_id<>? AND (status IN ('DISPATCHING','RUNNING','UNKNOWN') OR json_extract(effect_json,'$.cancel_status') IN ('REQUESTED','FAILED','UNKNOWN'))", [effectId]);
+        if ((active?.count ?? 0) > 0) throw new Error('EFFECT_UNKNOWN');
+      }
       const now = Date.parse(this.#governanceNow());
       const decision = evaluateAdmission({ ...record, consumed: Math.max(0, record.consumed - 1) }, effect.action, {
         now_ms: now, expected_revision: record.revision, clock_trusted: now >= Math.max(record.last_seen_ms, this.#governanceTimeHighWater),
