@@ -2,7 +2,9 @@
 
 [中文](README.zh-CN.md) · [ADOS overview](../../README.md) · [Current status](../../docs/STATUS.md) · [Implemented architecture](docs/GOVERNANCE_ARCHITECTURE_V0.1.md) · [Implementation report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)
 
-**Governed Local Work v0.1 is the current local governance entry.** It connects a trusted Owner terminal, deterministic task-scope authorization, SQLite admission and effect records, two fixed local workers, independent artifact checks and a read-only result page. The candidate remains pending Owner experience and acceptance. Automated controls are visibly labelled `SYNTHETIC_CONTROL`; they do not accept work on the Owner's behalf.
+[Phase 1 candidate implementation report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) records this candidate's actual checks and evidence; the v0.1 report above is historical.
+
+**Governed Proposals v0.2 is the Phase 1 candidate in the same local governance entry.** It separates capabilities, permissions, delivery requirements and plans, and routes `builtin_template` proposals through the existing deterministic admission, SQLite ledger, real workers and independent verifiers. Existing v0.1 delegations retain their original meaning. The candidate remains `OWNER_ACCEPTANCE_PENDING`. Automated controls are visibly labelled `SYNTHETIC_CONTROL`; they do not accept work on the Owner's behalf. No real model or Agent integration is claimed.
 
 This directory also preserves the earlier ADOS Local compiler, browser extension, Windows Native Host, execution/Forge adapters, tests and nine pinned protocol snapshots. Those routes have their own fixed environment and evidence boundaries. New terminal-governance checks do not establish live Chrome, Codex or Forge integration.
 
@@ -49,9 +51,49 @@ Run each command only after the previous one succeeds. The separate `prebuild-in
 
 Use a fresh checkout and new `.ados-local/` data. Never copy a private installation's database, device key or approval records. No Native Host registration, API key, model, browser extension or server is required by the governance command. The actual console is currently Chinese; the command tokens below are the same in both README languages.
 
-### Approve, control and inspect
+### New v0.2: choose permissions, requirements and plan
 
-Choose **1** for signal analysis or **2** for the fixed software repair. Read the displayed goal, input identities, allowed scope, limits and starting consequences. Enter `approve` to record the decision and start the described local work. Before approval, no business worker or disposable software fixture is created.
+Run `npm.cmd run governance` in PowerShell (or `npm run governance` on Linux). Menu **1** creates a new signal delegation; **2** creates a new fixed software-repair delegation. The console lists the fixed capabilities and separately asks for:
+
+1. **Permission**: resources whose operations may be newly performed, such as `A,B`.
+2. **Requirements**: resources whose verified artifacts must be delivered, such as `A`.
+3. **Plan**: the ordered operations to propose, such as `A`; use `-` for an empty plan.
+
+Enter selects the displayed default. Resource lists are finite profile selections, not file paths, shell commands or arbitrary JSON. Read the resulting card before entering `approve`. Approval grants the displayed bounded permission for 60 minutes and starts only the current plan. Allowed operations that are absent from the plan are never automatically filled in.
+
+| v0.2 command | Effect |
+| --- | --- |
+| `approve` / `continue` | Approve and start the current plan / advance an already approved OPEN delegation. Every proposal still passes current admission. |
+| `restrict B` | Preview `RESTRICT_PERMISSION`: prohibit new B fitting while preserving the B requirement and all history. |
+| `restrict quota N` | Preview a lower logical-effect limit; prior consumption remains. |
+| `require A` or `require A,B` | Preview `REVISE_REQUIREMENTS`; permission and plan remain unchanged. Legal in-flight actions are not automatically cancelled. |
+| `change A` | Preview `APPLY_CHANGE`: require A only and intersect the current permission with A, atomically. Plan remains unchanged. History, quota consumption and cancellation obligations remain. |
+| `plan A`, `plan A,B` or `plan -` | Preview an ordered plan revision; neither permission nor requirements change. |
+| `confirm` / `discard` | Apply the exact displayed change / discard it. A stale preview is rejected. Confirming a change does not start work; use `continue` when ready. |
+| `pause` / `resume` / `cancel` | Preserve the existing conservative stop/resume behavior; cancellation requests and actual exit observations are shown separately. |
+| `inspect` | Print the current separated state and write a read-only HTML snapshot from the same view. |
+| `accept` / `reject <reason>` | Decide the current candidate after artifact readback; no candidate is available while required coverage or execution obligations are unresolved. |
+| `quit` / Ctrl-C | Orderly pause and close; never accepts a candidate. |
+
+Permission and requirements can differ. A missing requirement with no current execution permission is a visible blocked state. A legal historical B result can still cover B after new B fitting is prohibited, provided its exact input, method, artifacts and verifier remain valid. A/B share one CSV: the parser reads and checks all ten rows. Prohibiting new B fitting does **not** mean that B rows are not read.
+
+The result page separates capability, permission, plan, requirement coverage, proposal sources and all attempts. Source records show `builtin_template` (or isolated `synthetic_test`), the original payload and its digest, canonical action digest and effect link. Actual verified JSON/SVG/HTML links are shown next to the corresponding effect. The page is a static snapshot; use `inspect` to refresh it.
+
+### Experience S1–S3 in the same console
+
+Each scenario starts a fresh menu-1 delegation. These are real local computations on the fixed synthetic data. Your explicit TTY commands create real Owner controls; automated scenario evidence remains separately labelled synthetic.
+
+| Scenario | Initial selections: permission / requirements / plan | Steps and expected result |
+| --- | --- | --- |
+| S1 | `A,B` / `A` / `A` | Enter `approve`. A runs once, its three actual artifacts pass the original verifier, and a candidate covers A. B is neither run nor reported missing. Use `inspect` and open the printed result page. |
+| S2 | `A,B` / `A,B` / `A` | Enter `approve` and wait for A. Enter `restrict B`, inspect the complete permission-only difference, then `confirm`. B stays required and missing. Enter `plan A,B`, `confirm`, then `continue`: the new B proposal is refused and no complete candidate is formed. |
+| S3 | `A,B` / `A,B` / `A` | Enter `approve` and wait for A. Enter `change A`, inspect the complete joint difference, then `confirm`. Requirements and permission change in one transaction; A can cover the new requirements. All prior effects and consumed quota remain visible. |
+
+`accept` is optional and belongs to the real Owner after inspecting the current candidate. Until the Owner actually experiences and accepts this implementation, its handoff status remains `OWNER_ACCEPTANCE_PENDING`; engineering tests do not change that status.
+
+### Retained v0.1: approve, control and inspect
+
+Choose **4** for the old signal template or **5** for the old fixed software-repair template. Existing v0.1 records also keep this command interpretation when opened. Read the displayed goal, input identities, allowed scope, limits and starting consequences. Enter `approve` to record the decision and start the described local work. Before approval, no business worker or disposable software fixture is created.
 
 | Command | Effect |
 | --- | --- |
@@ -99,7 +141,9 @@ The governance route uses one fixed runtime root:
 | `views/` | Derived read-only HTML snapshots. |
 | `scenario-results.json` | Generated only by the synthetic scenario suite; a derived evidence index, not another state authority. |
 
-The new store explicitly opts into migration `0007_governance_v1.sql` and the `governance-store/v0.1` marker. Older migrations and stores are not relabelled or silently migrated into governance. An existing unmarked/legacy database is rejected with `STORE_KIND_MISMATCH`. A fresh initialization interrupted before the marker is committed can also fail closed with that error on reopening.
+The store explicitly opts into migration `0007_governance_v1.sql` and the `governance-store/v0.1` physical-format marker. Both v0.1 and v0.2 objects and events use this same ledger and projection tables; Phase 1 adds no SQL migration. Older migrations and stores are not relabelled or silently migrated into governance. An existing unmarked/legacy database is rejected with `STORE_KIND_MISMATCH`. A fresh initialization interrupted before the marker is committed can also fail closed with that error on reopening.
+
+New code dispatches v1/v2 events explicitly and rejects unknown versions. Old code does not support v2 data: do not point an older build at a mixed ledger and assume downgrade compatibility. Preserve the complete new ledger and artifacts; use a compatible backup and the original pinned build for old tasks. Restoring a database cannot undo effects that already happened. Existing task bindings are never silently repinned.
 
 Recovery can recognize a completed logical effect from a bound receipt plus independent artifact verification without launching it again. Missing or conflicting evidence remains unresolved or failed. A receipt does not prove an old cross-host process has exited, and this version does not safely terminate arbitrary orphan processes from historical PIDs. SQLite commits and OS worker creation are separate operations. See [transaction and recovery semantics](docs/GOVERNANCE_ARCHITECTURE_V0.1.md).
 
@@ -115,7 +159,7 @@ npm run verify:governance
 
 This is the integrated check: TypeScript typecheck/build, all offline Node tests, actual old/new Lean executable comparisons, retained extension tests, nine frozen contract snapshots, and bounded synthetic-control artifact generation. Lean is needed for these proof/parity checks, not for each ordinary governance task.
 
-Use the [implementation report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md) for exact candidate identities, environment, command outcomes, totals, skips, actual artifact paths and interface inspection. The original Windows run and subsequent independent Linux reproduction are recorded separately. A Windows-only test skipped on Linux remains unverified on that host.
+Use the [Phase 1 implementation report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) for this candidate's exact identities, environment, command outcomes, totals, skips, actual artifact paths and interface inspection. The [v0.1 historical report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md) records its original Windows run and independent Linux reproduction separately; those are not new Phase 1 results. An untested platform remains unverified.
 
 The Lean model proves stated sequential authority properties; finite TypeScript/Lean agreement supports the checked cases. Neither proves all TypeScript, SQLite, process creation, domain science or the whole ADOS system correct. The system enforces current authority in the real fixed execution chain, while a reduction in total human work remains unmeasured.
 

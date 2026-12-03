@@ -1,0 +1,27 @@
+{
+  "schema_version": "governance-worker-receipt/v0.1",
+  "effect_id": "effect-c2ed9e72-158a-4df1-96c5-6456a7d84483",
+  "attempt": 1,
+  "profile_id": "local-signal-analysis/v0.1",
+  "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+  "method": "ols-linear-intercept/v1",
+  "resource": "A",
+  "output_identity": "sha256:9bc7e3a49efaefda882929a78fc9ad2e3de5d3d49919caff7d9ea4a0585add62",
+  "artifacts": [
+    {
+      "path": "result.json",
+      "digest": "sha256:2d31b935e41ea4f31a495a54ebe3aaf3f997b74557353f984d8b584ed5af60a6",
+      "kind": "signal-json"
+    },
+    {
+      "path": "chart.svg",
+      "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+      "kind": "signal-svg"
+    },
+    {
+      "path": "result.html",
+      "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+      "kind": "signal-html"
+    }
+  ]
+}

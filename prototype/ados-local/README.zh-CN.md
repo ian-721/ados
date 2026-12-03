@@ -2,7 +2,9 @@
 
 [English](README.md) · [ADOS 总览](../../README.zh-CN.md) · [当前状态](../../docs/STATUS.md) · [已实现架构](docs/GOVERNANCE_ARCHITECTURE_V0.1.md) · [实施报告](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)
 
-**Governed Local Work v0.1 是当前的本地治理入口。** 它连接受信的 Owner 终端、确定性的任务范围授权、SQLite 准入与效果记录、两个固定本地 worker、独立产物检查和只读成果页。候选已具备可检查的实现，仍待 Owner 体验与验收。自动化控制明确标记为 `SYNTHETIC_CONTROL`，不能替 Owner 接受成果。
+**Governed Proposals v0.2 是首阶段候选，沿用同一本地治理入口。** 它分别表达能力、许可、交付要求和计划，让 `builtin_template` 提案进入已有确定性准入、SQLite 账本、真实 worker 和独立 verifier。旧 v0.1 委托保持原义。候选仍为 `OWNER_ACCEPTANCE_PENDING`；自动化控制明确标记 `SYNTHETIC_CONTROL`，不能替 Owner 接受成果，也不代表真实模型或 Agent 集成。
+
+本次实际环境、检查和证据以[首阶段唯一实施报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)为准。上方 v0.1 实施报告保留历史意义。
 
 本目录也保留较早的 ADOS Local 编译器、浏览器扩展、Windows Native Host、执行／Forge adapter、测试和九份固定协议快照。这些路径有各自的固定环境与证据边界。新的终端治理检查不代表已经完成 Chrome、Codex 或 Forge 的实时集成验证。
 
@@ -49,9 +51,49 @@ npm.cmd run governance
 
 使用干净检出与新的 `.ados-local/` 数据。不要复制私有安装的数据库、设备密钥或批准记录。治理入口不需要 Native Host 注册、API Key、模型、浏览器扩展或服务器。当前实际控制台使用中文，两份 README 中的命令词相同。
 
-### 批准、控制与检查
+### 新 v0.2：分别选择许可、要求和计划
 
-选择 **1** 进行信号分析，选择 **2** 进行固定软件修复。阅读实际展示的目标、输入身份、允许范围、限制和启动后果，再输入 `approve` 记录决定并启动所述本地工作。批准前不会启动业务 worker，也不会创建一次性软件 fixture。
+菜单 **1** 创建固定信号委托，**2** 创建固定软件修复委托。控制台先显示实际固定能力，再依次询问：
+
+1. **允许新增的操作**，例如 `A,B`。
+2. **必须交付的成果**，例如 `A`。
+3. **计划顺序**，例如 `A`；`-` 表示空计划。
+
+按 Enter 采用显示的默认值。资源列表是固定 profile 选项，不接受任意路径、shell 或 JSON。阅读完整卡片后输入 `approve`，会授予 60 分钟的所示许可并只推进当前计划。允许但未计划的动作不会自动补做。
+
+| v0.2 命令 | 效果 |
+| --- | --- |
+| `approve` / `continue` | 批准并启动当前计划／继续已批准且 OPEN 的当前计划，每项提案仍检查当前权限。 |
+| `restrict B` | 预览 `RESTRICT_PERMISSION`：禁止新增 B 拟合，保留 B 交付要求及全部历史。 |
+| `restrict quota N` | 预览降低逻辑效果上限；已消耗额度不返还。 |
+| `require A` / `require A,B` | 预览 `REVISE_REQUIREMENTS`；不改许可或计划，不自动取消合法在途动作。 |
+| `change A` | 预览 `APPLY_CHANGE`：只要求 A，并把当前许可收紧到 A；同一事务内应用。计划不变，历史、消耗和取消义务保留。 |
+| `plan A` / `plan A,B` / `plan -` | 预览有序计划修订；不增发许可、不豁免要求。 |
+| `confirm` / `discard` | 应用完整预览／放弃预览。过期预览拒绝；应用变更后不自动启动，准备好后使用 `continue`。 |
+| `pause` / `resume` / `cancel` | 沿用保守停止／恢复语义；取消请求与真实退出观察分别显示。 |
+| `inspect` | 显示当前状态，并从同一 view 写入只读 HTML 成果页。 |
+| `accept` / `reject <原因>` | 回读真实产物后决定当前候选；缺件、活动、UNKNOWN 或未结处置义务不会生成可接受的完整候选。 |
+| `quit` / Ctrl-C | 有序暂停关闭，不等于验收。 |
+
+许可和要求可以不同；要求存在而当前无权完成是可表达的缺件状态。禁止新增 B 拟合后，已经合法生成的 B 成果仍按固定输入、方法、产物和 verifier 判断能否覆盖要求。A/B 共用整个 CSV，parser 读取并校验全部十行；禁止新增 B 拟合不表示不读取 B 数据。
+
+成果页分别显示能力、许可、计划、要求覆盖、提案来源和全部尝试。来源标明 `builtin_template` 或测试专用 `synthetic_test`，保留原始 payload、其 digest、规范 action digest 与 effect 关联。效果旁有实际已验证 JSON／SVG／HTML 链接。页面是静态快照，用 `inspect` 刷新。
+
+### 在同一控制台体验 S1–S3
+
+每项场景重新从菜单 1 创建委托。这里运行固定合成数据的真实本地计算。真实 TTY 中的明确命令才生成 Owner 控制；自动化证据始终单独标记 synthetic。
+
+| 场景 | 初始选择：许可／要求／计划 | 操作与结果 |
+| --- | --- | --- |
+| S1 | `A,B`／`A`／`A` | `approve` 后 A 只执行一次，三种实际产物通过原 verifier，形成覆盖 A 的候选。B 不执行、不算缺件。`inspect` 后打开打印的成果页。 |
+| S2 | `A,B`／`A,B`／`A` | `approve` 后等 A 完成。输入 `restrict B`，阅读完整权限差异并 `confirm`。B 要求与缺件保留。输入 `plan A,B`、`confirm`、`continue`，新 B 提案被拒，不能生成完整候选。 |
+| S3 | `A,B`／`A,B`／`A` | `approve` 后等 A 完成。输入 `change A`，阅读完整联合差异并 `confirm`。要求与许可同一事务改变，A 可覆盖新要求；原效果和已耗额度继续可见。 |
+
+`accept` 由真实 Owner 看过当前候选后自行决定。工程测试不能替代本次实现的产品体验验收；未实际体验时仍保持 `OWNER_ACCEPTANCE_PENDING`。
+
+### 保留 v0.1：批准、控制与检查
+
+选择 **4** 创建旧信号模板，选择 **5** 创建旧软件修复模板。打开已有 v0.1 委托也保持下列旧命令含义。阅读实际展示的目标、输入身份、允许范围、限制和启动后果，再输入 `approve` 记录决定并启动所述本地工作。批准前不会启动业务 worker，也不会创建一次性软件 fixture。
 
 | 命令 | 效果 |
 | --- | --- |
@@ -99,7 +141,9 @@ PowerShell 按需使用 `npm.cmd`。`status` 校验并读取已有存储，不�
 | `views/` | 从状态派生的只读 HTML 快照。 |
 | `scenario-results.json` | 仅由合成场景套件生成；它是派生证据索引，不是另一份状态真相。 |
 
-新存储显式选择 `0007_governance_v1.sql` 迁移和 `governance-store/v0.1` 标记，不会把旧迁移／旧数据库重命名或静默转换为治理存储。已有的无标记／旧数据库会以 `STORE_KIND_MISMATCH` 拒绝。新库首次初始化如果在标记提交前被中断，重新打开也可能按同一错误拒绝。
+存储沿用 `0007_governance_v1.sql` 和 `governance-store/v0.1` 物理格式标记。v0.1/v0.2 对象与事件使用同一账本和投影表，本阶段没有 SQL migration。不会把旧迁移／旧数据库重命名或静默转换为治理存储。已有的无标记／旧数据库会以 `STORE_KIND_MISMATCH` 拒绝。新库首次初始化如果在标记提交前被中断，重新打开也可能按同一错误拒绝。
+
+新程序显式分派 v1/v2 并拒绝未知版本；旧程序不支持 v2 数据，不能假定可随意降级。回退保留完整新账本和产物，用兼容备份及原 pinned 构建处理旧任务。数据库回退不能抹除已经发生的效果；既有任务不会静默 repin。
 
 恢复可以依据绑定完整的回执和独立产物检查认回已完成的逻辑效果，不再次启动 worker。证据缺失或冲突仍然是未决或失败。回执不能证明另一宿主上的旧进程已经退出，本版也不依据历史 PID 安全终止任意孤儿进程。SQLite 提交与 OS worker 创建是两个操作。详见[事务与恢复语义](docs/GOVERNANCE_ARCHITECTURE_V0.1.md)。
 
@@ -115,7 +159,7 @@ npm run verify:governance
 
 这是统一验证入口：TypeScript 类型检查／构建、全部离线 Node 测试、真实执行的旧／新 Lean 对照、保留的扩展测试、九份冻结协议快照以及有界合成控制产物。Lean 用于这些证明／差分检查，普通治理任务不需要逐步调用 Lean。
 
-精确候选、环境、命令结果、总数、跳过项、实际产物路径和界面检查见[实施报告](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)。原 Windows 运行和后续独立 Linux 复现分别记录；Windows 专用测试在 Linux 上跳过，仍表示该宿主未验证它。
+本次精确候选、环境、命令结果、总数、跳过项、实际产物路径和界面检查见[首阶段实施报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)。[v0.1 历史报告](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)中的 Windows 运行和 Linux 复现不是本轮结果；未实际运行的平台仍标记未验证。
 
 Lean 证明的是所述顺序授权模型的性质，有限 TypeScript／Lean 一致性支持被检查的案例。两者都不等于证明全部 TypeScript、SQLite、进程创建、领域科学或整个 ADOS 正确。当前授权已经进入真实固定执行链，人的总工作量是否下降仍未实测。
 

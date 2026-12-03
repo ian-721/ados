@@ -1,0 +1,34 @@
+
+ADOS · 独立交付要求与统一行动提案 v0.2
+委托 gov:85511a83-f902-4896-a109-067e67b973b8 · SYNTHETIC_CONTROL
+控制：当前许可内可提出新动作 | 执行：1 项历史效果，当前无运行中 worker
+结果：CANDIDATE_READY_FOR_OWNER_REVIEW | 接受：OWNER_ACCEPTANCE_PENDING
+目标：分析合成测量 A/B，交付可检查的线性拟合与图表
+能力：
+  - A · signal.fit · ols-linear-intercept/v1
+  - B · signal.fit · ols-linear-intercept/v1
+当前许可 · 只约束新增动作：A、B
+计划 v1：A（builtin_template:fixed-profile/v0.2）
+必交要求 v1：
+  - A：已覆盖 · signal-json、signal-svg、signal-html · 合法执行产物已通过独立 verifier
+提案来源：
+  - builtin_template · proposal:938aae4b-10e2-4b41-903e-356377d8ef21 · plan v1 → effect-c2566397-f348-45e3-a47e-d000d65d3257
+限制：
+  - 最多 2 次逻辑效果；已消耗或预留 1 次，不表示金钱或 CPU 上限。
+  - 能力固定；计划不增加许可，收紧许可不免除交付要求，修改要求也不增发许可。
+  - 权限收紧只禁止新增相应动作；合法历史成果能否覆盖要求由固定输入、方法和独立验证决定。
+  - 信号 A/B 共用整个 CSV；所有十行均被读取校验。不新增 B 拟合不表示不读取 B 数据。
+  - 只有 builtin_template；synthetic_test 仅限测试宿主。未集成真实模型，不进行业务网络调用。
+  - 本地 OS 用户与受信宿主边界；不防同 UID 恶意代码。
+许可到期：2026-12-03T05:56:39.773Z
+待决与缺件：
+  - 候选已齐备；Owner 查看真实产物后决定 accept 或 reject。
+  - SYNTHETIC_CONTROL：测试控制不是 Owner 体验或验收。
+全部实际尝试与产物：
+  A：SUCCEEDED / 验证 PASS / 取消 NONE · 覆盖当前候选 · {"SSE":0,"a":2,"b":1,"independent_oracle":"normal-equations-and-residuals/v1","n":5,"sample":"A","synthetic_data":true}
+变更先显示完整差异，confirm 才生效；许可、要求、计划各自独立。
+版本：控制 2 / 要求 1 / 计划 1
+卡片 digest sha256:bdbbd93fa9b35ba1b0ea62ef585e10dfe74564252ae6b7d698136fac71aba5a8
+候选 digest sha256:169cea53ae09ee2005ba976adbb99d54874512c2766f704c77811e977d5e1f01
+观察 2026-12-03T04:56:40.323Z；快照 2026-12-03T04:56:40.389Z
+可用命令：inspect | quit | cancel | restrict quota <次数> | require <资源列表> | change <资源列表> | plan <资源列表> | restrict B | pause | continue | accept | reject <原因>
