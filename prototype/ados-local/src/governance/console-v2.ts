@@ -56,7 +56,7 @@ export function prepareConsoleDecisionV2(record: GovernanceRecordV2, command: st
   throw new Error('INVALID_INPUT:未知命令；输入 inspect 查看当前可用操作');
 }
 
-export function renderConsoleDecisionV2(record: GovernanceRecordV2, decision: GovernanceDecisionV2): string {
+export function renderConsoleDecisionV2(record: GovernanceRecordV2, decision: GovernanceDecisionV2, details = true): string {
   const resource = (ref: string): string => record.seed.capabilities.find(operation => operation.operation_ref === ref)?.scope.resource ?? ref;
   const permission = 'permission' in decision.payload ? decision.payload.permission : null;
   const requirements = 'requirements' in decision.payload ? decision.payload.requirements : null;
@@ -68,11 +68,28 @@ export function renderConsoleDecisionV2(record: GovernanceRecordV2, decision: Go
     `计划 v${record.plan.revision}：不变。所有历史效果、消耗和未结处置义务保留。`,
     ...(permission ? ['权限收紧只阻止新增对应动作；受影响在途动作须另行观察取消结果。'] : []),
     ...(requirements && !permission ? ['仅修改要求不会自动取消合法在途动作，也不会增加许可。'] : []),
-    `决定 digest：${governanceDecisionDigestV2(decision)}`,
-    '绑定的完整决定对象：', ...JSON.stringify(decision, null, 2).split('\n'),
+    ...(details ? [`决定 digest：${governanceDecisionDigestV2(decision)}`, '绑定的完整决定对象：', ...JSON.stringify(decision, null, 2).split('\n')] : ['输入 inspect 可查看绑定的完整决定对象。']),
     '输入 confirm 应用这份决定；输入 discard 放弃。状态改变时本预览失效。',
   ];
   return lines.map(terminalSafeText).join('\n');
+}
+
+export function renderApprovalV2(record: GovernanceRecordV2, outputRoot: string): string {
+  const resource = (ref: string): string => record.seed.capabilities.find(item => item.operation_ref === ref)!.scope.resource;
+  const signal = record.seed.profile_id === 'local-signal-analysis/v0.1';
+  const params = record.seed.capabilities[0]!.parameters;
+  return ['\n请核对本次方案与权限（尚未批准）',
+    `交付：${record.requirements.items.map(item => resource(item.operation_ref)).join('、')} ${signal ? '的拟合数值、图表与检查结果' : '固定修复、实际 diff 与独立测试记录'}`,
+    `建议步骤：${record.plan.operation_refs.map(resource).join(' → ') || '空计划；批准也不自动补做'}`,
+    `请求操作：${record.current_scope.map(scope => scope.resource).join('、')}；许可、要求与计划各自独立。`,
+    signal ? '输入：固定合成演示数据；即使仅拟合 A，仍读取并校验整个 A/B CSV（十行）；原输入不改写。' : '准备：创建无 remote 的一次性 Git fixture；固定修改 src/add.mjs，独立测试不可改写；不是模型生成代码。',
+    signal ? `固定方法：OLS 线性拟合（含截距）；每组 ${params.observations_per_resource} 个观测，容差 ${params.tolerance}。` : `固定补丁：${params.before} → ${params.after}；测试：${Array.isArray(params.tests) ? params.tests.join('、') : ''}。`,
+    `独立检查：${String(record.seed.inputs.verification_description)}`,
+    `写入：${outputRoot} 下的本任务受管目录；${String(record.seed.inputs.setup_description)}`,
+    `额度：最多 ${record.current_max_effects} 次逻辑效果（已耗／预留 ${record.consumed}）；有效期：批准后 60 分钟，不自动续期。`,
+    '批准并开始会立即执行所示计划；暂停关闭新增业务但当前 worker 可完成，取消会请求终止。',
+    '固定模板；没有真实模型接入，不进行业务网络调用。本地受信宿主／同 OS 用户边界，不防同 UID 恶意代码。',
+    '回车、调整、查看或返回都不是批准或接受。', ''].map(line => line === '' || line === '\n请核对本次方案与权限（尚未批准）' ? line : terminalSafeText(line)).join('\n');
 }
 
 export function makeOwnerReceiptV2(record: GovernanceRecordV2, decision: GovernanceDecisionV2, reason: string): GovernanceReceiptV2 {

@@ -51,15 +51,19 @@ Run each command only after the previous one succeeds. The separate `prebuild-in
 
 Use a fresh checkout and new `.ados-local/` data. Never copy a private installation's database, device key or approval records. No Native Host registration, API key, model, browser extension or server is required by the governance command. The actual console is currently Chinese; the command tokens below are the same in both README languages.
 
-### New v0.2: choose permissions, requirements and plan
+### New v0.2: choose what to receive
 
-Run `npm.cmd run governance` in PowerShell (or `npm run governance` on Linux). Menu **1** creates a new signal delegation; **2** creates a new fixed software-repair delegation. The console lists the fixed capabilities and separately asks for:
+Run `npm.cmd run governance` in PowerShell (or `npm run governance` on Linux). Menu **1** offers **1 = A**, **2 = B**, **3 = A and B**. Menu **2** directly proposes the single fixed software repair. The normal draft uses separate copies of the selected deliveries for requirements, plan and requested permission; later changes remain independent. Signal quota stays **2**, even when only A is selected.
+
+For independent configuration, select **a** at the signal goal prompt, or **调整／高级设置** on the unapproved card. The console separately asks for:
 
 1. **Permission**: resources whose operations may be newly performed, such as `A,B`.
 2. **Requirements**: resources whose verified artifacts must be delivered, such as `A`.
 3. **Plan**: the ordered operations to propose, such as `A`; use `-` for an empty plan.
 
-Enter selects the displayed default. Resource lists are finite profile selections, not file paths, shell commands or arbitrary JSON. Read the resulting card before entering `approve`. Approval grants the displayed bounded permission for 60 minutes and starts only the current plan. Allowed operations that are absent from the plan are never automatically filled in.
+Enter selects only the displayed configuration default. Invalid choices retry the same field without losing earlier selections. `back` abandons unconfirmed input, and `q` exits. Read the complete authorization card and explicitly choose **批准并开始** or `approve`. No empty input, default, return or report viewing approves or accepts anything. Approval grants the displayed bounded permission for 60 minutes and starts only the current plan. Allowed operations absent from the plan are never filled in automatically. Adjusting an unapproved draft leaves that old draft intact and creates a new unapproved draft.
+
+Daily updates show delivery, execution, acceptance and blockers; `inspect` shows full details. Numbered task actions are bound to the displayed snapshot. A stale menu refreshes without executing the old number. After a background update, press Enter to show the current actions. `new`, `list` and `menu` remain in the same program; they close new business, wait for the current observation and release the old coordinator. They never accept the old candidate. Only `q` / `quit`, Ctrl-C or EOF exits to the shell.
 
 | v0.2 command | Effect |
 | --- | --- |
@@ -72,16 +76,20 @@ Enter selects the displayed default. Resource lists are finite profile selection
 | `confirm` / `discard` | Apply the exact displayed change / discard it. A stale preview is rejected. Confirming a change does not start work; use `continue` when ready. |
 | `pause` / `resume` / `cancel` | Preserve the existing conservative stop/resume behavior; cancellation requests and actual exit observations are shown separately. |
 | `inspect` | Print the current separated state and write a read-only HTML snapshot from the same view. |
+| `report` / 查看成果 | Open only the current task's generated managed HTML. It is read-only; failure prints the full path and keeps the CLI available. No arbitrary path or URL is accepted. |
+| `new` / `list` / `menu` | Start another task, select an existing task by number, or return to the main menu after orderly closing the current task. |
 | `accept` / `reject <reason>` | Decide the current candidate after artifact readback; no candidate is available while required coverage or execution obligations are unresolved. |
 | `quit` / Ctrl-C | Orderly pause and close; never accepts a candidate. |
 
 Permission and requirements can differ. A missing requirement with no current execution permission is a visible blocked state. A legal historical B result can still cover B after new B fitting is prohibited, provided its exact input, method, artifacts and verifier remain valid. A/B share one CSV: the parser reads and checks all ten rows. Prohibiting new B fitting does **not** mean that B rows are not read.
 
-The result page separates capability, permission, plan, requirement coverage, proposal sources and all attempts. Source records show `builtin_template` (or isolated `synthetic_test`), the original payload and its digest, canonical action digest and effect link. Actual verified JSON/SVG/HTML links are shown next to the corresponding effect. The page is a static snapshot; use `inspect` to refresh it.
+Bare `change`, `require`, `plan` and `restrict quota` guide parameter selection before creating a preview. `inspect` within a change preview shows the full saved decision; `confirm` applies that exact object. A paused task needs explicit **恢复原许可并重新检查** / `resume`; `continue` does not resume it implicitly.
+
+The static page puts current delivery and real results first, with purpose-labelled chart, values, repair, diff and test links. Permission, requirements and plan remain separate. Limits, sources, history and technical identities are expandable. Valid acceptance closes the business and offers viewing or a new task, while invalidated accepted artifacts still show historical acceptance and current failure. Software pages show their own fixture/test boundary instead of signal CSV text.
 
 ### Experience S1–S3 in the same console
 
-Each scenario starts a fresh menu-1 delegation. These are real local computations on the fixed synthetic data. Your explicit TTY commands create real Owner controls; automated scenario evidence remains separately labelled synthetic.
+Each scenario starts a fresh menu-1 delegation using **a** for advanced configuration. These are real local computations on fixed synthetic data. Your explicit TTY choices create real Owner controls; automated scenario evidence remains separately labelled synthetic. S3 is independent, never the S2 task after restriction.
 
 | Scenario | Initial selections: permission / requirements / plan | Steps and expected result |
 | --- | --- | --- |
