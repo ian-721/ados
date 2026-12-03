@@ -21,6 +21,8 @@ export function safeArtifactHref(path: string, delegationId: string, outputPath?
   return encodeURI(relative(dirname(resolve(outputPath)), target).replace(/\\/g, "/"));
 }
 function list(values: readonly string[]): string { return `<ul>${values.map(value => `<li>${escapeHtml(value)}</li>`).join("")}</ul>`; }
+// Shared visual expression only. Versioned read models and candidate semantics remain separate.
+export const governanceReportStyle = style;
 function fact(value: unknown): string { return typeof value === "object" ? JSON.stringify(value) : String(value); }
 function renderEffect(effect: GovernanceEffectView, view: GovernanceView, outputPath?: string, runtimeRoot?: string): string {
   const entries = Object.entries(effect.summary);

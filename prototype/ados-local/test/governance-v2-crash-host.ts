@@ -1,0 +1,11 @@
+import { writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { GovernanceCoordinator } from '../src/coordinator/governance.js';
+import { SIGNAL_PROFILE } from '../src/profiles/governance-profiles.js';
+import { controlV2 } from './governance-v2-support.js';
+const runtimeRoot=resolve(process.argv[2]!);
+const c=new GovernanceCoordinator({runtimeRoot,testHost:{synthetic:true,afterWorkerClosed:()=>process.exit(17)}});
+c.createV2(SIGNAL_PROFILE,{requirementResources:['A'],planResources:['A']},'T11-SYNTHETIC_CRASH');
+writeFileSync(join(runtimeRoot,'task.json'),JSON.stringify({id:c.currentV2().delegation_id}));
+await controlV2(c,'APPROVE');await c.start();
+throw new Error('Crash checkpoint did not execute');

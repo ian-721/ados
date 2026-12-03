@@ -271,10 +271,10 @@ test('failed final rebuild validation rolls back all projection writes',()=>{
 
 test('readonly projection verification observes one snapshot during a legitimate heartbeat',()=>{
   const f=fixture('read-snapshot'); const ro=new EventStore(f.db,{storeKind:'governance-v1',readonly:true});
-  const list=ro.listGovernance.bind(ro); let interleaved=false;
+  const list=ro.listGovernanceRecords.bind(ro); let interleaved=false;
   try {
     f.approve();
-    ro.listGovernance=()=>{
+    ro.listGovernanceRecords=()=>{
       if(!interleaved){interleaved=true;f.store.heartbeatGovernanceLease(f.seed.delegation_id,f.lease);}
       return list();
     };
