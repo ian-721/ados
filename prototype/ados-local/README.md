@@ -2,9 +2,9 @@
 
 [中文](README.zh-CN.md) · [ADOS overview](../../README.md) · [Current status](../../docs/STATUS.md) · [Implemented architecture](docs/GOVERNANCE_ARCHITECTURE_V0.1.md) · [Implementation report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)
 
-[Phase 1 candidate implementation report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) records this candidate's actual checks and evidence; the v0.1 report above is historical.
+[Phase 1 implementation report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) records the actual checks, evidence and Owner acceptance; the v0.1 report above is historical.
 
-**Governed Proposals v0.2 is the Phase 1 candidate in the same local governance entry.** It separates capabilities, permissions, delivery requirements and plans, and routes `builtin_template` proposals through the existing deterministic admission, SQLite ledger, real workers and independent verifiers. Existing v0.1 delegations retain their original meaning. The candidate remains `OWNER_ACCEPTANCE_PENDING`. Automated controls are visibly labelled `SYNTHETIC_CONTROL`; they do not accept work on the Owner's behalf. No real model or Agent integration is claimed.
+**Governed Proposals v0.2 is the Owner-accepted Phase 1 implementation in the same local governance entry.** It separates capabilities, permissions, delivery requirements and plans, and routes `builtin_template` proposals through the existing deterministic admission, SQLite ledger, real workers and independent verifiers. Existing v0.1 delegations retain their original meaning. The Owner completed real local experience acceptance and authorized PR #4 to merge on 4 December 2026; see report section 11. Automated controls remain visibly labelled `SYNTHETIC_CONTROL`; they do not accept work on the Owner's behalf. No real model or Agent integration is claimed.
 
 This directory also preserves the earlier ADOS Local compiler, browser extension, Windows Native Host, execution/Forge adapters, tests and nine pinned protocol snapshots. Those routes have their own fixed environment and evidence boundaries. New terminal-governance checks do not establish live Chrome, Codex or Forge integration.
 
@@ -99,7 +99,7 @@ Each scenario starts a fresh menu-1 delegation using **a** for advanced configur
 | S2 | `A,B` / `A,B` / `A` | Enter `approve` and wait for A. Enter `restrict B`, inspect the complete permission-only difference, then `confirm`. B stays required and missing. Enter `plan A,B`, `confirm`, then `continue`: the new B proposal is refused and no complete candidate is formed. |
 | S3 | `A,B` / `A,B` / `A` | Enter `approve` and wait for A. Enter `change A`, inspect the complete joint difference, then `confirm`. Requirements and permission change in one transaction; A can cover the new requirements. All prior effects and consumed quota remain visible. |
 
-`accept` is optional and belongs to the real Owner after inspecting the current candidate. Until the Owner actually experiences and accepts this implementation, its handoff status remains `OWNER_ACCEPTANCE_PENDING`; engineering tests do not change that status.
+`accept` is optional and belongs to the real Owner after inspecting the current task candidate. Acceptance of the Phase 1 implementation does not approve or accept future tasks; engineering tests do not supply an Owner decision.
 
 ### Retained v0.1: approve, control and inspect
 
@@ -171,7 +171,7 @@ npm run verify:governance
 
 This is the integrated check: TypeScript typecheck/build, all offline Node tests, actual old/new Lean executable comparisons, retained extension tests, nine frozen contract snapshots, and bounded synthetic-control artifact generation. Lean is needed for these proof/parity checks, not for each ordinary governance task.
 
-Use the [Phase 1 implementation report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) for this candidate's exact identities, environment, command outcomes, totals, skips, actual artifact paths and interface inspection. The [v0.1 historical report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md) records its original Windows run and independent Linux reproduction separately; those are not new Phase 1 results. An untested platform remains unverified.
+Use the [Phase 1 implementation report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) for the accepted implementation's exact identities, environment, command outcomes, totals, skips, actual artifact paths and interface inspection. The [v0.1 historical report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md) records its original Windows run and independent Linux reproduction separately; those are not new Phase 1 results. An untested platform remains unverified.
 
 The Lean model proves stated sequential authority properties; finite TypeScript/Lean agreement supports the checked cases. Neither proves all TypeScript, SQLite, process creation, domain science or the whole ADOS system correct. The system enforces current authority in the real fixed execution chain, while a reduction in total human work remains unmeasured.
 

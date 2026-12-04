@@ -2,7 +2,7 @@
 
 [English](README.md) · [ADOS 总览](../../README.zh-CN.md) · [当前状态](../../docs/STATUS.md) · [已实现架构](docs/GOVERNANCE_ARCHITECTURE_V0.1.md) · [实施报告](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)
 
-**Governed Proposals v0.2 是首阶段候选，沿用同一本地治理入口。** 它分别表达能力、许可、交付要求和计划，让 `builtin_template` 提案进入已有确定性准入、SQLite 账本、真实 worker 和独立 verifier。旧 v0.1 委托保持原义。候选仍为 `OWNER_ACCEPTANCE_PENDING`；自动化控制明确标记 `SYNTHETIC_CONTROL`，不能替 Owner 接受成果，也不代表真实模型或 Agent 集成。
+**Governed Proposals v0.2 已通过 Owner 首阶段体验验收，沿用同一本地治理入口。** 它分别表达能力、许可、交付要求和计划，让 `builtin_template` 提案进入已有确定性准入、SQLite 账本、真实 worker 和独立 verifier。旧 v0.1 委托保持原义。Owner 于 2026 年 12 月 4 日完成真实本地体验验收并批准 PR #4 合并，详见唯一实施报告第 11 节。自动化控制仍明确标记 `SYNTHETIC_CONTROL`，不能替 Owner 接受成果，也不代表真实模型或 Agent 集成。
 
 本次实际环境、检查和证据以[首阶段唯一实施报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)为准。上方 v0.1 实施报告保留历史意义。
 
@@ -99,7 +99,7 @@ EOF／Ctrl-C 在等待成果页打开时也会立即开始有序关闭准入；�
 | S2 | `A,B`／`A,B`／`A` | `approve` 后等 A 完成。输入 `restrict B`，阅读完整权限差异并 `confirm`。B 要求与缺件保留。输入 `plan A,B`、`confirm`、`continue`，新 B 提案被拒，不能生成完整候选。 |
 | S3 | `A,B`／`A,B`／`A` | `approve` 后等 A 完成。输入 `change A`，阅读完整联合差异并 `confirm`。要求与许可同一事务改变，A 可覆盖新要求；原效果和已耗额度继续可见。 |
 
-`accept` 由真实 Owner 看过当前候选后自行决定。工程测试不能替代本次实现的产品体验验收；未实际体验时仍保持 `OWNER_ACCEPTANCE_PENDING`。
+`accept` 由真实 Owner 看过当前任务候选后自行决定。首阶段实现通过体验验收，不会替今后的任务批准或接受成果；工程测试不提供 Owner 决定。
 
 ### 保留 v0.1：批准、控制与检查
 
@@ -169,7 +169,7 @@ npm run verify:governance
 
 这是统一验证入口：TypeScript 类型检查／构建、全部离线 Node 测试、真实执行的旧／新 Lean 对照、保留的扩展测试、九份冻结协议快照以及有界合成控制产物。Lean 用于这些证明／差分检查，普通治理任务不需要逐步调用 Lean。
 
-本次精确候选、环境、命令结果、总数、跳过项、实际产物路径和界面检查见[首阶段实施报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)。[v0.1 历史报告](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)中的 Windows 运行和 Linux 复现不是本轮结果；未实际运行的平台仍标记未验证。
+本次已验收实现的精确版本、环境、命令结果、总数、跳过项、实际产物路径和界面检查见[首阶段实施报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)。[v0.1 历史报告](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)中的 Windows 运行和 Linux 复现不是本轮结果；未实际运行的平台仍标记未验证。
 
 Lean 证明的是所述顺序授权模型的性质，有限 TypeScript／Lean 一致性支持被检查的案例。两者都不等于证明全部 TypeScript、SQLite、进程创建、领域科学或整个 ADOS 正确。当前授权已经进入真实固定执行链，人的总工作量是否下降仍未实测。
 

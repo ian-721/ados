@@ -8,7 +8,7 @@ ADOS is building a general foundation for keeping a person's continuing delegati
 
 The design connects delegation, authorization, execution, recovery, results and the adoption of validated lessons. These responsibilities can form a shared foundation for software, data, business tools and device workflows. Domain rules and adapters define the operations, connect the actual systems and check their results. Different organizations and deployment settings also need their own identity, credential and policy arrangements.
 
-This repository currently contains **Governed Local Work v0.1**, a runnable local prototype. Two fixed tasks, synthetic-data analysis and a disposable code repair, connect authorization, task controls, execution records, result checks and human review. Real agents, other domains, external execution systems and adaptive delegation are further integrations to design and evaluate on that foundation.
+This repository provides **Governed Proposals v0.2**, the Owner-accepted first implementation phase, while preserving Governed Local Work v0.1 and its historical semantics. Two fixed tasks, synthetic-data analysis and a disposable code repair, connect independent permission, delivery requirements and plans through persisted template proposals, authorization, execution, result checks and human review. The Owner accepted the local experience and authorized PR #4 to merge on 4 December 2026; see the [Phase 1 implementation report](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md). Real agents, other domains, external execution systems and adaptive delegation remain further integrations to design and evaluate.
 
 **Architecture v0.3 was approved by the Owner on 3 December 2026.** It is the target design documented in [the architecture](docs/ARCHITECTURE.md), with an [implementation plan](docs/IMPLEMENTATION_PLAN.md). This design version does not change the runtime, existing task contracts or recorded test results. Broader capabilities remain pending implementation and evaluation.
 
@@ -107,7 +107,7 @@ Both paths use the same authority core and execution ledger. One approval covers
 
 The current grant lasts 60 minutes and counts logical business effects. Restrictions only narrow it; resuming retains the original permission. New inputs, a different method, wider scope or continued work after expiry require a new delegation. The result page is a timestamped, read-only snapshot; control remains in the local terminal.
 
-The prototype assumes a trusted local OS user and host, and runs fixed workers. It does not isolate hostile code under the same OS user. This governance route has yet to connect to business platforms, remote schedulers or device controllers. Its recovery and deduplication are bounded, rather than an exactly-once guarantee for arbitrary external services. Lean checks properties of a small authority model and finite comparisons with TypeScript; execution also depends on the database, processes and domain checks. These boundaries and the recorded tests are documented in the [implemented architecture](prototype/ados-local/docs/GOVERNANCE_ARCHITECTURE_V0.1.md) and [implementation report](prototype/ados-local/docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md).
+The prototype assumes a trusted local OS user and host, and runs fixed workers. It does not isolate hostile code under the same OS user. This governance route has yet to connect to business platforms, remote schedulers or device controllers. Its recovery and deduplication are bounded, rather than an exactly-once guarantee for arbitrary external services. Lean checks properties of a small authority model and finite comparisons with TypeScript; execution also depends on the database, processes and domain checks. These boundaries and the recorded tests are documented in the [v0.2 runtime interfaces](prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md) and [Phase 1 implementation report](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md).
 
 The earlier Owner-first design informs the console and result page: explain the goal, scope and consequences before pending decisions and output. The original authority model is also retained. Compiler, browser-extension and Windows Native Host source remains available for further integration, with its own environment requirements in the [prototype README](prototype/ados-local/README.md).
 
@@ -121,9 +121,9 @@ From `prototype/ados-local/`, run:
 npm run governance
 ```
 
-In PowerShell, use `npm.cmd run governance` if the script execution policy requires it. Choose a task, read its proposed delegation card and enter `approve` to start the described local work. The console prints the result-page path. Inspect the artifacts, then enter `accept` or `reject <reason>`.
+In PowerShell, use `npm.cmd run governance` if the script execution policy requires it. Choose a deliverable, read its proposed delegation card and explicitly select approval to start the described local work. The numbered menu can open the read-only result page and start another task in the same session. Inspect the artifacts, then choose acceptance or rejection. Text commands such as `approve`, `accept` and `reject <reason>` remain available.
 
-During a task, use `pause`, `resume`, `restrict quota N` or `cancel`; the analysis task also supports `restrict B` to remove B. Pause lets the current step finish; cancellation requests termination of the controlled worker. To inspect or reopen an existing delegation:
+During a task, use `pause`, `resume`, `restrict quota N` or `cancel`; in v0.2 analysis tasks, `restrict B` forbids new B fits while retaining any B delivery requirement. Pause lets the current step finish; cancellation requests termination of the controlled worker. To inspect or reopen an existing delegation:
 
 ```bash
 npm run governance -- status <delegation-id> --json
@@ -138,17 +138,17 @@ The verification suite additionally requires Lean 4.36.0:
 npm run verify:governance
 ```
 
-Automated test controls are labelled `SYNTHETIC_CONTROL`. Recorded toolchains, test results and platform differences are in the [implementation report](prototype/ados-local/docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md).
+Automated test controls are labelled `SYNTHETIC_CONTROL`. Recorded toolchains, test results, platform differences and real Owner experience are in the [Phase 1 implementation report](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md).
 
-## Next steps
+## Implementation progress and next steps
 
 The [implementation plan](docs/IMPLEMENTATION_PLAN.md) follows the approved architecture in dependency order:
 
-1. **Separate task meanings and open the proposal boundary.** Preserve the existing authority, ledger and execution path while separating permission, plans and delivery requirements. Fixed template proposals remain explicit; old records retain their semantics. The [Phase 1 engineering contract](docs/contracts/GOVERNED_PROPOSALS_PHASE1.md) defines the bounded work and acceptance criteria.
+1. **Completed and Owner-accepted: separate task meanings and open the proposal boundary.** Phase 1 preserves the existing authority, ledger and execution path while separating permission, plans and delivery requirements. Fixed template proposals remain explicit; old records retain their semantics. The [Phase 1 engineering contract](docs/contracts/GOVERNED_PROPOSALS_PHASE1.md) defines the accepted bounded scope.
 2. **Connect one real data task and one model provider.** Use actual local input, bound proposal sources and independent verification to establish an inspectable end-to-end delivery. Model calls must already be covered by the applicable data and cost permission.
 3. **Integrate one structurally different existing harness.** Keep its loop and backend facts, and test whether the same delegation and delivery semantics transfer without duplicate control.
 
-These steps are planned work, not a list of delivered integrations or automatic authorization to run them. Adaptive suggestions and experience promotion develop from real task evidence; they do not require a prediction or memory platform first.
+Steps 2 and 3 remain planned work and require separate authorization; Phase 1 acceptance does not start them. Adaptive suggestions and experience promotion develop from real task evidence; they do not require a prediction or memory platform first.
 
 Each integration should start with a concrete task: how it runs today, where people repeatedly coordinate, how results are checked and what the existing system already handles. Compare against that workflow and its simplest credible improvements, measuring result quality, total human time, operating cost and control. Those observations should determine whether shared governance adds value.
 
