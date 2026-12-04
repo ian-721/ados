@@ -1,16 +1,14 @@
-# A real run of the public demo
+# Captured kit demonstration
 
 [Home](../README.md) · [Commands](CONTRACT_KIT.md) · [Status](STATUS.md)
 
-Captured on 24 October 2026 with Python 3.13.5 on Linux. These are synthetic record checks, not an agent execution or a private-runtime demonstration.
-
-Command:
+This run was captured on **24 October 2026**, using Python 3.13.5 on Linux. It exercises the root kit's synthetic record cases.
 
 ```bash
 python tools/ados.py demo
 ```
 
-Standard output (exit code `0`):
+Standard output, exit code `0`:
 
 ```text
 Objective & Evidence Contract Kit — offline demo
@@ -31,4 +29,4 @@ Objective & Evidence Contract Kit — offline demo
 Result: 14/14 expected outcomes
 ```
 
-`PASS` means the expected acceptance or rejection occurred for that constructed input. It does not establish that a permission was authentic or that the reported work actually happened. Re-run the command to check the behavior of your own checkout.
+Each `PASS` means a constructed record produced the expected validation result. Re-run the command to check your checkout. For tasks that execute workers and produce artifacts, use the separate [local governance demo](../prototype/ados-local/docs/OWNER_DEMO.md).
