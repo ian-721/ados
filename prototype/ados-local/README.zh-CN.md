@@ -1,5 +1,9 @@
 # ADOS Local — 治理运行时与原型源码
 
+阶段 2 在同一 `npm.cmd run governance` 入口新增 **6：真实测量数据校准**。选择 CSV 仅在本地生成内容绑定快照；明确批准任务卡后，才允许一次 OLS 科学 effect 及最多四次模型发送。接口保持提供方中立，本次采用已有官方 DeepSeek 配置。确切代码、验证、真实调用与体验状态以[阶段 2 唯一实施报告](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)为准；Owner 体验验收仍待完成。
+
+最短体验：在 `I:\ados-p2\prototype\ados-local` 运行 `npm.cmd run governance`，选择 **6**，CSV 与需求可按回车采用公开 Norris 数据；核对披露卡后明确批准。正常两次模型调用生成数值、逐行残差、图表、独立检查及单独标记的模型解释。凭据沿用本机 `DEEPSEEK_API_KEY`，不要粘进任务说明。查看不代表接受，最后仍需 Owner 明确接受。旧任务事实和 pins 保留，继续旧任务须用原固定构建。
+
 [English](README.md) · [ADOS 总览](../../README.zh-CN.md) · [当前状态](../../docs/STATUS.md) · [已实现架构](docs/GOVERNANCE_ARCHITECTURE_V0.1.md) · [实施报告](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)
 
 **Governed Proposals v0.2 已通过 Owner 首阶段体验验收，沿用同一本地治理入口。** 它分别表达能力、许可、交付要求和计划，让 `builtin_template` 提案进入已有确定性准入、SQLite 账本、真实 worker 和独立 verifier。旧 v0.1 委托保持原义。Owner 于 2026 年 12 月 4 日完成真实本地体验验收并批准 PR #4 合并，详见唯一实施报告第 11 节。自动化控制仍明确标记 `SYNTHETIC_CONTROL`，不能替 Owner 接受成果，也不代表真实模型或 Agent 集成。

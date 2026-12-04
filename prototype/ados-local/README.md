@@ -1,5 +1,9 @@
 # ADOS Local — governance and prototype source
 
+Phase 2 adds **real measurement calibration (menu 6)** to the same `npm.cmd run governance` entrance. It prepares a content-bound CSV snapshot without network access, then requires an explicit task-card approval for one OLS effect and up to four bounded model attempts. The provider interface is neutral; the adopted live configuration is the existing official DeepSeek service. Exact verification and live results are recorded only in the [Phase 2 implementation report](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md). Owner experience acceptance remains pending.
+
+From `I:\ados-p2\prototype\ados-local`, run `npm.cmd run governance`, select **6**, and press Enter for the supplied Norris CSV and request. Inspect the disclosure card, then explicitly approve. The normal path makes two model calls and produces analysis, residuals, charts, an independently checked report, and a separately labelled model explanation. `DEEPSEEK_API_KEY` must already be set locally; never paste credentials into the console task text. Viewing a result does not accept it. Old task bindings remain unchanged; use their original fixed build to continue them.
+
 [中文](README.zh-CN.md) · [ADOS overview](../../README.md) · [Current status](../../docs/STATUS.md) · [Implemented architecture](docs/GOVERNANCE_ARCHITECTURE_V0.1.md) · [Implementation report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)
 
 [Phase 1 implementation report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) records the actual checks, evidence and Owner acceptance; the v0.1 report above is historical.
@@ -47,7 +51,7 @@ Pop-Location
 npm.cmd run governance
 ```
 
-Run each command only after the previous one succeeds. The separate `prebuild-install` invocation has no native-compilation fallback. `npm ci --ignore-scripts` avoids dependency install hooks. Keep `package.json`, `package-lock.json` and `.node-version` unchanged.
+Run each command only after the previous one succeeds. The separate `prebuild-install` invocation has no native-compilation fallback. `npm ci --ignore-scripts` avoids dependency install hooks. Keep `package.json`, `package-lock.json` and `.node-version` unchanged. Phase 2 validation uses npm 10.9.8 exactly.
 
 Use a fresh checkout and new `.ados-local/` data. Never copy a private installation's database, device key or approval records. No Native Host registration, API key, model, browser extension or server is required by the governance command. The actual console is currently Chinese; the command tokens below are the same in both README languages.
 

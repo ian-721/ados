@@ -1,0 +1,582 @@
+{
+  "base": "c5078830ec0cca1b22b3b84da04ba4a25f487059",
+  "node": "v22.23.1",
+  "compiler": "typescript@6.0.3 transpileModule ES2023 ESM",
+  "event_store_digest": "sha256:ed98f10d84d6e85abdcc01b318e4fd83e5f62433c53976439d1fd00d5d91aa00",
+  "synthetic": true,
+  "record": {
+    "acceptance": "ACCEPTED",
+    "candidate": {
+      "artifacts": [
+        {
+          "digest": "sha256:baf35c687fada1365d588610ea734e03aa885098882f377f90e491c4241aefbd",
+          "path": "synthetic/chart.svg"
+        },
+        {
+          "digest": "sha256:d51249c30325e0f3e0409a7a1e51e7ade294c72289334c7c5292e6c9e915d382",
+          "path": "synthetic/result.html"
+        },
+        {
+          "digest": "sha256:c9571d90d0c1dda483c76249db49e78e626aee0fa4cfb4103f52a1e46b93a076",
+          "path": "synthetic/result.json"
+        }
+      ],
+      "coverage": [
+        {
+          "artifacts": [
+            {
+              "digest": "sha256:c9571d90d0c1dda483c76249db49e78e626aee0fa4cfb4103f52a1e46b93a076",
+              "path": "synthetic/result.json"
+            },
+            {
+              "digest": "sha256:baf35c687fada1365d588610ea734e03aa885098882f377f90e491c4241aefbd",
+              "path": "synthetic/chart.svg"
+            },
+            {
+              "digest": "sha256:d51249c30325e0f3e0409a7a1e51e7ade294c72289334c7c5292e6c9e915d382",
+              "path": "synthetic/result.html"
+            }
+          ],
+          "effect_id": "effect-8",
+          "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "reason": "合法执行产物已通过独立 verifier",
+          "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "status": "COVERED",
+          "verifier_ref": "normal-equations-and-residuals/v1"
+        }
+      ],
+      "digest": "sha256:c1bad9a9a170736fa387031163ce75e560e4d4f3777ffa282cb3124c0714b4bf",
+      "effect_ids": [
+        "effect-8"
+      ],
+      "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+      "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+      "profile_digest": "sha256:06c2641d385591f6d50c26c8e5aaa3d0797fd77ec579c195cb053e826b395f1e",
+      "requirements_digest": "sha256:83a419cba9e5bbe0155ee2e645e6683e94ce89becfafc05dea0c3e6b848f1345",
+      "requirements_revision": 1,
+      "schema_version": "governance-candidate/v0.2",
+      "summary": {
+        "attempts": [
+          {
+            "action": {
+              "actor_id": "synthetic-worker",
+              "delegation_id": "gov:p2-fixed-baseline-v2",
+              "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+              "kind": "signal.fit",
+              "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "method": "ols-linear-intercept/v1",
+              "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+              "resource": "A",
+              "schema_version": "governance-action/v0.1"
+            },
+            "cancel_status": "NONE",
+            "effect_id": "effect-8",
+            "evidence": {
+              "notice": "Synthetic storage facts, not worker execution",
+              "synthetic": true
+            },
+            "reason": "SYNTHETIC_STORAGE_ASSERTION",
+            "status": "SUCCEEDED",
+            "verification_status": "PASS"
+          }
+        ],
+        "profile_id": "local-signal-analysis/v0.1",
+        "proposal_links": [
+          {
+            "action_digest": "sha256:ac8a766093b927444fbd734b120c6924f59845ecd99eb7e048c6596e08dc4b5d",
+            "effect_id": "effect-8",
+            "source_record_id": "source-1"
+          }
+        ],
+        "requirements_revision": 1,
+        "sources": [
+          {
+            "authenticated_subject": "synthetic-worker",
+            "created_at": "2026-12-04T03:00:00.000Z",
+            "delegation_id": "gov:p2-fixed-baseline-v2",
+            "plan_revision": 1,
+            "proposer_ref": "synthetic-baseline-fixture/v0.2",
+            "raw_payload": "{\"schema_version\":\"governance-proposal/v0.2\",\"operation_ref\":\"operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\"}",
+            "raw_payload_digest": "sha256:ca23718d9a6810e557cbe98a00c73f020d2e4d75c246f932a05bb2097a09027b",
+            "schema_version": "governance-proposal-source/v0.2",
+            "source_kind": "synthetic_test",
+            "source_record_id": "source-1"
+          }
+        ]
+      }
+    },
+    "consumed": 1,
+    "control_state": "ACCEPTED",
+    "current_max_effects": 2,
+    "current_scope": [
+      {
+        "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+        "kind": "signal.fit",
+        "method": "ols-linear-intercept/v1",
+        "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+        "resource": "A"
+      }
+    ],
+    "delegation_id": "gov:p2-fixed-baseline-v2",
+    "effects": [
+      {
+        "action": {
+          "actor_id": "synthetic-worker",
+          "delegation_id": "gov:p2-fixed-baseline-v2",
+          "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+          "kind": "signal.fit",
+          "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "method": "ols-linear-intercept/v1",
+          "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+          "resource": "A",
+          "schema_version": "governance-action/v0.1"
+        },
+        "action_digest": "sha256:ac8a766093b927444fbd734b120c6924f59845ecd99eb7e048c6596e08dc4b5d",
+        "admission_revision": 2,
+        "admitted_at": "2026-12-04T03:00:00.000Z",
+        "artifacts": [
+          {
+            "digest": "sha256:c9571d90d0c1dda483c76249db49e78e626aee0fa4cfb4103f52a1e46b93a076",
+            "path": "synthetic/result.json"
+          },
+          {
+            "digest": "sha256:baf35c687fada1365d588610ea734e03aa885098882f377f90e491c4241aefbd",
+            "path": "synthetic/chart.svg"
+          },
+          {
+            "digest": "sha256:d51249c30325e0f3e0409a7a1e51e7ade294c72289334c7c5292e6c9e915d382",
+            "path": "synthetic/result.html"
+          }
+        ],
+        "attempt": 1,
+        "backend_identity": "SYNTHETIC_STORAGE_ASSERTION",
+        "cancel_status": "NONE",
+        "effect_id": "effect-8",
+        "evidence": {
+          "notice": "Synthetic storage facts, not worker execution",
+          "synthetic": true
+        },
+        "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+        "observations": [
+          {
+            "artifacts": [
+              {
+                "digest": "sha256:c9571d90d0c1dda483c76249db49e78e626aee0fa4cfb4103f52a1e46b93a076",
+                "path": "synthetic/result.json"
+              },
+              {
+                "digest": "sha256:baf35c687fada1365d588610ea734e03aa885098882f377f90e491c4241aefbd",
+                "path": "synthetic/chart.svg"
+              },
+              {
+                "digest": "sha256:d51249c30325e0f3e0409a7a1e51e7ade294c72289334c7c5292e6c9e915d382",
+                "path": "synthetic/result.html"
+              }
+            ],
+            "backend_identity": "SYNTHETIC_STORAGE_ASSERTION",
+            "cancel_status": "NONE",
+            "evidence": {
+              "notice": "Synthetic storage facts, not worker execution",
+              "synthetic": true
+            },
+            "reason": "SYNTHETIC_STORAGE_ASSERTION",
+            "status": "SUCCEEDED",
+            "verification_status": "PASS"
+          }
+        ],
+        "observed_at": "2026-12-04T03:00:00.000Z",
+        "reason": "SYNTHETIC_STORAGE_ASSERTION",
+        "reservation": "CONSUMED",
+        "status": "SUCCEEDED",
+        "verification_status": "PASS"
+      }
+    ],
+    "grant": {
+      "allowed_actions": [
+        {
+          "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+          "kind": "signal.fit",
+          "method": "ols-linear-intercept/v1",
+          "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+          "resource": "A"
+        }
+      ],
+      "delegation_id": "gov:p2-fixed-baseline-v2",
+      "expires_at_ms": 1796356800000,
+      "grant_id": "gov:p2-fixed-baseline-v2:grant:receipt-3",
+      "issuer": "synthetic-owner",
+      "max_effects": 2,
+      "not_before_ms": 1796353200000,
+      "subject": "synthetic-worker"
+    },
+    "has_unknown": false,
+    "last_event_hash": "sha256:04591d305a7e8e26e63da214362b61fd5f5fab9f108f3b50fa502ede51f961ef",
+    "last_event_seq": 9,
+    "last_seen_ms": 1796353200000,
+    "lease": {
+      "delegation_id": "gov:p2-fixed-baseline-v2",
+      "expires_at": "2026-12-04T03:02:00.000Z",
+      "fencing_token": 1,
+      "holder_id": "synthetic-holder",
+      "live": false
+    },
+    "plan": {
+      "operation_refs": [
+        "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+      ],
+      "revision": 1,
+      "schema_version": "governance-plan/v0.2",
+      "source_ref": "builtin_template:fixed-profile/v0.2"
+    },
+    "proposal_links": [
+      {
+        "action_digest": "sha256:ac8a766093b927444fbd734b120c6924f59845ecd99eb7e048c6596e08dc4b5d",
+        "effect_id": "effect-8",
+        "source_record_id": "source-1"
+      }
+    ],
+    "receipts": [
+      {
+        "actor_id": "synthetic-owner",
+        "authn_method": "synthetic",
+        "controller_id": "synthetic-test-controller/v0.1",
+        "decision": {
+          "action": "APPROVE",
+          "card_digest": "sha256:77c88dd8dc004a5f53296edeb276840a302c50b9eee63c5ef916abac8d26aedc",
+          "expected_revision": 1,
+          "payload": {}
+        },
+        "decision_digest": "sha256:e9cfe5ecd5b9c29450beddba2b38432574046a418295f7bd03b0b8f850e33ad9",
+        "delegation_id": "gov:p2-fixed-baseline-v2",
+        "issued_at": "2026-12-04T03:00:00.000Z",
+        "reason": "SYNTHETIC_CONTROL offline acceptance state regression only",
+        "receipt_id": "receipt-3",
+        "schema_version": "governance-receipt/v0.2"
+      },
+      {
+        "actor_id": "synthetic-owner",
+        "authn_method": "synthetic",
+        "controller_id": "synthetic-test-controller/v0.1",
+        "decision": {
+          "action": "ACCEPT",
+          "card_digest": "sha256:a892ff3b786c24a4ab1120fb47d0a907c8eeaae5287ec8cab1b81c484afc8b20",
+          "expected_revision": 2,
+          "payload": {
+            "candidate_digest": "sha256:c1bad9a9a170736fa387031163ce75e560e4d4f3777ffa282cb3124c0714b4bf",
+            "requirements_revision": 1
+          }
+        },
+        "decision_digest": "sha256:2d69299023b800275a7778e222143ec1a73cdd54043a8b49817da20460484e65",
+        "delegation_id": "gov:p2-fixed-baseline-v2",
+        "issued_at": "2026-12-04T03:00:00.000Z",
+        "reason": "SYNTHETIC_CONTROL offline acceptance state regression only",
+        "receipt_id": "receipt-17",
+        "schema_version": "governance-receipt/v0.2"
+      }
+    ],
+    "requirements": {
+      "items": [
+        {
+          "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "required_artifact_kinds": [
+            "signal-json",
+            "signal-svg",
+            "signal-html"
+          ],
+          "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "verifier_ref": "normal-equations-and-residuals/v1"
+        }
+      ],
+      "revision": 1,
+      "schema_version": "governance-requirements/v0.2"
+    },
+    "requirements_revision": 1,
+    "revision": 3,
+    "schema_version": "governance-delegation/v0.2",
+    "seed": {
+      "capabilities": [
+        {
+          "artifact_kinds": [
+            "signal-json",
+            "signal-svg",
+            "signal-html"
+          ],
+          "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "parameters": {
+            "input_read_scope": "entire-fixed-csv",
+            "intercept": true,
+            "observations_per_resource": 5,
+            "tolerance": 1e-10
+          },
+          "profile_digest": "sha256:06c2641d385591f6d50c26c8e5aaa3d0797fd77ec579c195cb053e826b395f1e",
+          "profile_id": "local-signal-analysis/v0.1",
+          "profile_version": "v0.1",
+          "scope": {
+            "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+            "kind": "signal.fit",
+            "method": "ols-linear-intercept/v1",
+            "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+            "resource": "A"
+          },
+          "verifier_ref": "normal-equations-and-residuals/v1"
+        },
+        {
+          "artifact_kinds": [
+            "signal-json",
+            "signal-svg",
+            "signal-html"
+          ],
+          "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+          "parameters": {
+            "input_read_scope": "entire-fixed-csv",
+            "intercept": true,
+            "observations_per_resource": 5,
+            "tolerance": 1e-10
+          },
+          "profile_digest": "sha256:06c2641d385591f6d50c26c8e5aaa3d0797fd77ec579c195cb053e826b395f1e",
+          "profile_id": "local-signal-analysis/v0.1",
+          "profile_version": "v0.1",
+          "scope": {
+            "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+            "kind": "signal.fit",
+            "method": "ols-linear-intercept/v1",
+            "params_digest": "sha256:2c5a54803b4e4245248a4643d2ff67bb99cae4c61ddcd902a152fed6f044991c",
+            "resource": "B"
+          },
+          "verifier_ref": "normal-equations-and-residuals/v1"
+        }
+      ],
+      "delegation_id": "gov:p2-fixed-baseline-v2",
+      "execution_profile": "fixed-local-node-worker/v0.1",
+      "goal": "SYNTHETIC_CONTROL historical replay regression; no live Owner acceptance",
+      "inputs": {
+        "implementation": {
+          "base": "5df39ec34ee1395c2d95776537fef577bb7c6569",
+          "contract_digest": "sha256:fb2aed68fe799ba06eb4124f80bae67a4cb871bd88e33ec23b124e2f82503ab2",
+          "lock_digest": "sha256:258b484e5a710a9bd4d343f45913253616601f3a818736db07dc7c840a5e2151",
+          "modules": {
+            "../authority/wire.js": "sha256:50d866dc4440feb68ba7dd15ec21a88483c5a4504ebcf65a1df7e5178096f3d1",
+            "../canonical/index.js": "sha256:5e6cf1264c53f1b83291333325fe49d4c2aceef0a8f60e7a2f4fcfccc5437c56",
+            "../profiles/governance-profiles.js": "sha256:cae3695688a65a1243b0456af2eaa560ee89957d9f873bfe0a1d434bb38cebac",
+            "../profiles/governance-renderer.js": "sha256:caf2f01223321b29cbf66b3458abf9b6c2857b2896ad59aeb88cc0950d94bb6f",
+            "../profiles/governance-software.js": "sha256:b8a3aba4add01b8bbd95a63571f65c182204acff0941894394c911b1f217acb8",
+            "../profiles/governance-worker.js": "sha256:00e69826e6981b78bf6a6ecc4da4e3b100c7f452bc727ce6ce2a0f87188c3955",
+            "../verifiers/governance-profiles.js": "sha256:b34798c97a770f785d248f4fe70a7c25f4aa2d972d39ec44827ebd9d1d328f7e"
+          },
+          "node_digest": "sha256:f8d162c0641dcee512132f3bcf8a68169c7ecb852efd8e1a46c9fec5a0f469ed",
+          "node_version": "v22.23.1",
+          "phase1_contract": {
+            "base": "aabd4953cf899ee64ed853053e101f3460fa3a90",
+            "commit": "efb3522dc64942388e84980bfa95344aaafcb532",
+            "digest": "sha256:f6ecb7aae1cce00424bb0adc464055882afa444b4370e629014e97d8f4114725",
+            "id": "ADOS-GOVERNED-PROPOSALS-PHASE1",
+            "version": "1.0"
+          },
+          "semantic_version": "governance-delegation/v0.2",
+          "trusted_modules": {
+            "../authority/governance.js": "sha256:fbc8acff2a0a4af73129fa25f14cbb5d5261dd01c064a3e6652b263ff4d80f51",
+            "../evidence/governance-report.js": "sha256:8ff86f08349b6d7a43cb37058d50c177daed9013f548053c7f1b54f205dc3fd9",
+            "../evidence/governance-v2-report.js": "sha256:706996bf9c3de3389faea4054bea8d1ad7c9de775fc426d4545dbf6639b8aeb7",
+            "../governance/console-v2.js": "sha256:29f470d46cff2118a3cfccee431f3b64f90c7d5b69e10d613db793d9258464ec",
+            "../governance/console.js": "sha256:176022f6d2a64c22bd278bb9a5ea2b0387740c453d7f347cc8f4337f39f71907",
+            "../governance/storage-reducer.js": "sha256:2d6a854bbdf376462bd5d85822b4de1ac7b87e8e240b75d57ed01cadafc109ee",
+            "../governance/storage-types.js": "sha256:7f2ddd780a31e8c89b3de15fb281f0fe7b3890c780939df378d28b868a0cbb3c",
+            "../governance/v2-coverage.js": "sha256:f4edcff6c8cc942fba16a9b4991d2bb17b0d30682ed620df78eda81f4527a334",
+            "../governance/v2-reducer.js": "sha256:5a3735e530645ba221959279364971d76aa6a2c2c859837b28b004f28f2fbcfc",
+            "../governance/v2-types.js": "sha256:e4347d34e18d974c91c05cb768ec4e02c75e8f2abc7fd817f446dd265f45c703",
+            "../governance/v2-view.js": "sha256:02666826a8f585cfaf278ffd3afc0ca2188e9b9691362ef01af3d61fc787ceb0",
+            "../governance/v2-wire.js": "sha256:d84d48592e23b7b3c08098b884f7f0434b4c61ccc4aacb622c3e2f0ea1226f71",
+            "../governance/version-dispatcher.js": "sha256:56a0d53ad499c70515b3448df14fe774721cc2dd0a3758b9991bc8a2ea4d2aa9",
+            "../governance/view.js": "sha256:b4c1df4aef52bcd89d91fdb92e2712bc9dadd8c5c559c097a53d5583d43b7837",
+            "../profiles/governance-operations-v2.js": "sha256:5e2b21508d7f2e036df9e217e45ad69cf90b733e50f0262b65bbdf7675be86e5",
+            "../proposals/builtin-v2.js": "sha256:67a36a49bb149815177ad79cf32aaa1819d113afb56d2f1961b71ff37dbad3d5",
+            "../storage/better-sqlite3-driver.js": "sha256:cc757426b966872dbfd4da7778de63e0f391b2176cddffa14009037df69082e0",
+            "../storage/event-store.js": "sha256:ed98f10d84d6e85abdcc01b318e4fd83e5f62433c53976439d1fd00d5d91aa00",
+            "../storage/migrations.js": "sha256:01fde6c6d4fb2eebaf905c96c0c0fc468a41bb09eae2cebdb02142b8011c7f24",
+            "./governance.js": "sha256:1c2432156e957ba448fd8692ed892e74a8a706b202bfd86ce7b21a0b94a6caf9"
+          }
+        },
+        "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+        "input_path": "test/fixtures/governance/signal/measurements.csv",
+        "method": "ols-linear-intercept/v1",
+        "setup_description": "批准后在本委托目录写入拟合产物；原始合成 CSV 只读。",
+        "verification_description": "独立检查实际输入、参数关系、残差、产物完整性；受限本地报告不另消耗业务次数。"
+      },
+      "max_effects": 2,
+      "output_requirements": [
+        "每组 n、a、b、SSE 的 JSON",
+        "固定渲染器的 SVG 与 HTML",
+        "独立残差与参数关系检查"
+      ],
+      "owner_actor_id": "synthetic-owner",
+      "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "profile_digest": "sha256:06c2641d385591f6d50c26c8e5aaa3d0797fd77ec579c195cb053e826b395f1e",
+      "profile_id": "local-signal-analysis/v0.1",
+      "profile_version": "v0.1",
+      "proposed_scope": [
+        {
+          "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+          "kind": "signal.fit",
+          "method": "ols-linear-intercept/v1",
+          "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+          "resource": "A"
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "scenario": "p2-fixed-baseline-v2",
+      "schema_version": "governance-delegation/v0.2",
+      "subject": "synthetic-worker",
+      "synthetic": true,
+      "trust_profile": "local-owner-console/v0.1"
+    },
+    "sources": [
+      {
+        "authenticated_subject": "synthetic-worker",
+        "created_at": "2026-12-04T03:00:00.000Z",
+        "delegation_id": "gov:p2-fixed-baseline-v2",
+        "plan_revision": 1,
+        "proposer_ref": "synthetic-baseline-fixture/v0.2",
+        "raw_payload": "{\"schema_version\":\"governance-proposal/v0.2\",\"operation_ref\":\"operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\"}",
+        "raw_payload_digest": "sha256:ca23718d9a6810e557cbe98a00c73f020d2e4d75c246f932a05bb2097a09027b",
+        "schema_version": "governance-proposal-source/v0.2",
+        "source_kind": "synthetic_test",
+        "source_record_id": "source-1"
+      }
+    ],
+    "subject": "synthetic-worker",
+    "updated_at": "2026-12-04T03:00:00.000Z"
+  },
+  "events": [
+    {
+      "seq": 1,
+      "event_id": "evt-2",
+      "run_id": "gov:p2-fixed-baseline-v2",
+      "event_type": "governance.v2.created",
+      "payload_jcs": "{\"data\":{\"lease\":{\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"expires_at\":\"2026-12-04T03:02:00.000Z\",\"fencing_token\":1,\"holder_id\":\"synthetic-holder\",\"live\":true},\"seed\":{\"capabilities\":[{\"artifact_kinds\":[\"signal-json\",\"signal-svg\",\"signal-html\"],\"operation_ref\":\"operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\",\"parameters\":{\"input_read_scope\":\"entire-fixed-csv\",\"intercept\":true,\"observations_per_resource\":5,\"tolerance\":1e-10},\"profile_digest\":\"sha256:06c2641d385591f6d50c26c8e5aaa3d0797fd77ec579c195cb053e826b395f1e\",\"profile_id\":\"local-signal-analysis/v0.1\",\"profile_version\":\"v0.1\",\"scope\":{\"input_digest\":\"sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017\",\"kind\":\"signal.fit\",\"method\":\"ols-linear-intercept/v1\",\"params_digest\":\"sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3\",\"resource\":\"A\"},\"verifier_ref\":\"normal-equations-and-residuals/v1\"},{\"artifact_kinds\":[\"signal-json\",\"signal-svg\",\"signal-html\"],\"operation_ref\":\"operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f\",\"parameters\":{\"input_read_scope\":\"entire-fixed-csv\",\"intercept\":true,\"observations_per_resource\":5,\"tolerance\":1e-10},\"profile_digest\":\"sha256:06c2641d385591f6d50c26c8e5aaa3d0797fd77ec579c195cb053e826b395f1e\",\"profile_id\":\"local-signal-analysis/v0.1\",\"profile_version\":\"v0.1\",\"scope\":{\"input_digest\":\"sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017\",\"kind\":\"signal.fit\",\"method\":\"ols-linear-intercept/v1\",\"params_digest\":\"sha256:2c5a54803b4e4245248a4643d2ff67bb99cae4c61ddcd902a152fed6f044991c\",\"resource\":\"B\"},\"verifier_ref\":\"normal-equations-and-residuals/v1\"}],\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"execution_profile\":\"fixed-local-node-worker/v0.1\",\"goal\":\"SYNTHETIC_CONTROL historical replay regression; no live Owner acceptance\",\"inputs\":{\"implementation\":{\"base\":\"5df39ec34ee1395c2d95776537fef577bb7c6569\",\"contract_digest\":\"sha256:fb2aed68fe799ba06eb4124f80bae67a4cb871bd88e33ec23b124e2f82503ab2\",\"lock_digest\":\"sha256:258b484e5a710a9bd4d343f45913253616601f3a818736db07dc7c840a5e2151\",\"modules\":{\"../authority/wire.js\":\"sha256:50d866dc4440feb68ba7dd15ec21a88483c5a4504ebcf65a1df7e5178096f3d1\",\"../canonical/index.js\":\"sha256:5e6cf1264c53f1b83291333325fe49d4c2aceef0a8f60e7a2f4fcfccc5437c56\",\"../profiles/governance-profiles.js\":\"sha256:cae3695688a65a1243b0456af2eaa560ee89957d9f873bfe0a1d434bb38cebac\",\"../profiles/governance-renderer.js\":\"sha256:caf2f01223321b29cbf66b3458abf9b6c2857b2896ad59aeb88cc0950d94bb6f\",\"../profiles/governance-software.js\":\"sha256:b8a3aba4add01b8bbd95a63571f65c182204acff0941894394c911b1f217acb8\",\"../profiles/governance-worker.js\":\"sha256:00e69826e6981b78bf6a6ecc4da4e3b100c7f452bc727ce6ce2a0f87188c3955\",\"../verifiers/governance-profiles.js\":\"sha256:b34798c97a770f785d248f4fe70a7c25f4aa2d972d39ec44827ebd9d1d328f7e\"},\"node_digest\":\"sha256:f8d162c0641dcee512132f3bcf8a68169c7ecb852efd8e1a46c9fec5a0f469ed\",\"node_version\":\"v22.23.1\",\"phase1_contract\":{\"base\":\"aabd4953cf899ee64ed853053e101f3460fa3a90\",\"commit\":\"efb3522dc64942388e84980bfa95344aaafcb532\",\"digest\":\"sha256:f6ecb7aae1cce00424bb0adc464055882afa444b4370e629014e97d8f4114725\",\"id\":\"ADOS-GOVERNED-PROPOSALS-PHASE1\",\"version\":\"1.0\"},\"semantic_version\":\"governance-delegation/v0.2\",\"trusted_modules\":{\"../authority/governance.js\":\"sha256:fbc8acff2a0a4af73129fa25f14cbb5d5261dd01c064a3e6652b263ff4d80f51\",\"../evidence/governance-report.js\":\"sha256:8ff86f08349b6d7a43cb37058d50c177daed9013f548053c7f1b54f205dc3fd9\",\"../evidence/governance-v2-report.js\":\"sha256:706996bf9c3de3389faea4054bea8d1ad7c9de775fc426d4545dbf6639b8aeb7\",\"../governance/console-v2.js\":\"sha256:29f470d46cff2118a3cfccee431f3b64f90c7d5b69e10d613db793d9258464ec\",\"../governance/console.js\":\"sha256:176022f6d2a64c22bd278bb9a5ea2b0387740c453d7f347cc8f4337f39f71907\",\"../governance/storage-reducer.js\":\"sha256:2d6a854bbdf376462bd5d85822b4de1ac7b87e8e240b75d57ed01cadafc109ee\",\"../governance/storage-types.js\":\"sha256:7f2ddd780a31e8c89b3de15fb281f0fe7b3890c780939df378d28b868a0cbb3c\",\"../governance/v2-coverage.js\":\"sha256:f4edcff6c8cc942fba16a9b4991d2bb17b0d30682ed620df78eda81f4527a334\",\"../governance/v2-reducer.js\":\"sha256:5a3735e530645ba221959279364971d76aa6a2c2c859837b28b004f28f2fbcfc\",\"../governance/v2-types.js\":\"sha256:e4347d34e18d974c91c05cb768ec4e02c75e8f2abc7fd817f446dd265f45c703\",\"../governance/v2-view.js\":\"sha256:02666826a8f585cfaf278ffd3afc0ca2188e9b9691362ef01af3d61fc787ceb0\",\"../governance/v2-wire.js\":\"sha256:d84d48592e23b7b3c08098b884f7f0434b4c61ccc4aacb622c3e2f0ea1226f71\",\"../governance/version-dispatcher.js\":\"sha256:56a0d53ad499c70515b3448df14fe774721cc2dd0a3758b9991bc8a2ea4d2aa9\",\"../governance/view.js\":\"sha256:b4c1df4aef52bcd89d91fdb92e2712bc9dadd8c5c559c097a53d5583d43b7837\",\"../profiles/governance-operations-v2.js\":\"sha256:5e2b21508d7f2e036df9e217e45ad69cf90b733e50f0262b65bbdf7675be86e5\",\"../proposals/builtin-v2.js\":\"sha256:67a36a49bb149815177ad79cf32aaa1819d113afb56d2f1961b71ff37dbad3d5\",\"../storage/better-sqlite3-driver.js\":\"sha256:cc757426b966872dbfd4da7778de63e0f391b2176cddffa14009037df69082e0\",\"../storage/event-store.js\":\"sha256:ed98f10d84d6e85abdcc01b318e4fd83e5f62433c53976439d1fd00d5d91aa00\",\"../storage/migrations.js\":\"sha256:01fde6c6d4fb2eebaf905c96c0c0fc468a41bb09eae2cebdb02142b8011c7f24\",\"./governance.js\":\"sha256:1c2432156e957ba448fd8692ed892e74a8a706b202bfd86ce7b21a0b94a6caf9\"}},\"input_digest\":\"sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017\",\"input_path\":\"test/fixtures/governance/signal/measurements.csv\",\"method\":\"ols-linear-intercept/v1\",\"setup_description\":\"批准后在本委托目录写入拟合产物；原始合成 CSV 只读。\",\"verification_description\":\"独立检查实际输入、参数关系、残差、产物完整性；受限本地报告不另消耗业务次数。\"},\"max_effects\":2,\"output_requirements\":[\"每组 n、a、b、SSE 的 JSON\",\"固定渲染器的 SVG 与 HTML\",\"独立残差与参数关系检查\"],\"owner_actor_id\":\"synthetic-owner\",\"pinned_digest\":\"sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f\",\"plan\":{\"operation_refs\":[\"operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\"],\"revision\":1,\"schema_version\":\"governance-plan/v0.2\",\"source_ref\":\"builtin_template:fixed-profile/v0.2\"},\"profile_digest\":\"sha256:06c2641d385591f6d50c26c8e5aaa3d0797fd77ec579c195cb053e826b395f1e\",\"profile_id\":\"local-signal-analysis/v0.1\",\"profile_version\":\"v0.1\",\"proposed_scope\":[{\"input_digest\":\"sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017\",\"kind\":\"signal.fit\",\"method\":\"ols-linear-intercept/v1\",\"params_digest\":\"sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3\",\"resource\":\"A\"}],\"requirements\":{\"items\":[{\"operation_ref\":\"operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\",\"required_artifact_kinds\":[\"signal-json\",\"signal-svg\",\"signal-html\"],\"requirement_id\":\"requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\",\"verifier_ref\":\"normal-equations-and-residuals/v1\"}],\"revision\":1,\"schema_version\":\"governance-requirements/v0.2\"},\"scenario\":\"p2-fixed-baseline-v2\",\"schema_version\":\"governance-delegation/v0.2\",\"subject\":\"synthetic-worker\",\"synthetic\":true,\"trust_profile\":\"local-owner-console/v0.1\"}},\"event_binding\":{\"binding_version\":\"governance-binding/v0.2\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"pinned_digest\":\"sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f\",\"revision\":1,\"subject_kind\":\"governance-delegation\"},\"observed_time_floor_ms\":1796353200000,\"schema_version\":\"governance-event/v0.2\"}",
+      "occurred_at": "2026-12-04T03:00:00.000Z",
+      "idempotency_key": "gov-event-1",
+      "prev_hash": null,
+      "event_hash": "sha256:c328cdd3c4bba796a45bd34614cd53a1b78a6179f6e57a901adb21ffa00d71dc",
+      "fencing_token": 1
+    },
+    {
+      "seq": 2,
+      "event_id": "evt-5",
+      "run_id": "gov:p2-fixed-baseline-v2",
+      "event_type": "governance.v2.approved",
+      "payload_jcs": "{\"data\":{\"grant\":{\"allowed_actions\":[{\"input_digest\":\"sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017\",\"kind\":\"signal.fit\",\"method\":\"ols-linear-intercept/v1\",\"params_digest\":\"sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3\",\"resource\":\"A\"}],\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"expires_at_ms\":1796356800000,\"grant_id\":\"gov:p2-fixed-baseline-v2:grant:receipt-3\",\"issuer\":\"synthetic-owner\",\"max_effects\":2,\"not_before_ms\":1796353200000,\"subject\":\"synthetic-worker\"},\"receipt\":{\"actor_id\":\"synthetic-owner\",\"authn_method\":\"synthetic\",\"controller_id\":\"synthetic-test-controller/v0.1\",\"decision\":{\"action\":\"APPROVE\",\"card_digest\":\"sha256:77c88dd8dc004a5f53296edeb276840a302c50b9eee63c5ef916abac8d26aedc\",\"expected_revision\":1,\"payload\":{}},\"decision_digest\":\"sha256:e9cfe5ecd5b9c29450beddba2b38432574046a418295f7bd03b0b8f850e33ad9\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"issued_at\":\"2026-12-04T03:00:00.000Z\",\"reason\":\"SYNTHETIC_CONTROL offline acceptance state regression only\",\"receipt_id\":\"receipt-3\",\"schema_version\":\"governance-receipt/v0.2\"}},\"event_binding\":{\"binding_version\":\"governance-binding/v0.2\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"pinned_digest\":\"sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f\",\"revision\":2,\"subject_kind\":\"governance-delegation\"},\"observed_time_floor_ms\":1796353200000,\"schema_version\":\"governance-event/v0.2\"}",
+      "occurred_at": "2026-12-04T03:00:00.000Z",
+      "idempotency_key": "gov-event-4",
+      "prev_hash": "sha256:c328cdd3c4bba796a45bd34614cd53a1b78a6179f6e57a901adb21ffa00d71dc",
+      "event_hash": "sha256:0fcbedc4050d19f78f39b88f7d7a462524205fbddd20f3ee4437a598ab52551f",
+      "fencing_token": 1
+    },
+    {
+      "seq": 3,
+      "event_id": "evt-7",
+      "run_id": "gov:p2-fixed-baseline-v2",
+      "event_type": "governance.v2.source",
+      "payload_jcs": "{\"data\":{\"source\":{\"authenticated_subject\":\"synthetic-worker\",\"created_at\":\"2026-12-04T03:00:00.000Z\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"plan_revision\":1,\"proposer_ref\":\"synthetic-baseline-fixture/v0.2\",\"raw_payload\":\"{\\\"schema_version\\\":\\\"governance-proposal/v0.2\\\",\\\"operation_ref\\\":\\\"operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\\\"}\",\"raw_payload_digest\":\"sha256:ca23718d9a6810e557cbe98a00c73f020d2e4d75c246f932a05bb2097a09027b\",\"schema_version\":\"governance-proposal-source/v0.2\",\"source_kind\":\"synthetic_test\",\"source_record_id\":\"source-1\"}},\"event_binding\":{\"binding_version\":\"governance-binding/v0.2\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"pinned_digest\":\"sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f\",\"revision\":2,\"subject_kind\":\"governance-delegation\"},\"observed_time_floor_ms\":1796353200000,\"schema_version\":\"governance-event/v0.2\"}",
+      "occurred_at": "2026-12-04T03:00:00.000Z",
+      "idempotency_key": "gov-event-6",
+      "prev_hash": "sha256:0fcbedc4050d19f78f39b88f7d7a462524205fbddd20f3ee4437a598ab52551f",
+      "event_hash": "sha256:f9ff84fd8bef099fdc0741dc21d9ec09e2a9ba96e3124073e8a8306a3de5a9e2",
+      "fencing_token": 1
+    },
+    {
+      "seq": 4,
+      "event_id": "evt-10",
+      "run_id": "gov:p2-fixed-baseline-v2",
+      "event_type": "governance.v2.admitted",
+      "payload_jcs": "{\"data\":{\"effect\":{\"action\":{\"actor_id\":\"synthetic-worker\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"input_digest\":\"sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017\",\"kind\":\"signal.fit\",\"logical_key\":\"operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\",\"method\":\"ols-linear-intercept/v1\",\"params_digest\":\"sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3\",\"resource\":\"A\",\"schema_version\":\"governance-action/v0.1\"},\"action_digest\":\"sha256:ac8a766093b927444fbd734b120c6924f59845ecd99eb7e048c6596e08dc4b5d\",\"admission_revision\":2,\"admitted_at\":\"2026-12-04T03:00:00.000Z\",\"artifacts\":[],\"attempt\":1,\"backend_identity\":null,\"cancel_status\":\"NONE\",\"effect_id\":\"effect-8\",\"evidence\":{},\"logical_key\":\"operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\",\"observations\":[],\"observed_at\":\"2026-12-04T03:00:00.000Z\",\"reason\":\"ADMITTED\",\"reservation\":\"RESERVED\",\"status\":\"INTENT_RECORDED\",\"verification_status\":\"NOT_CHECKED\"},\"link\":{\"action_digest\":\"sha256:ac8a766093b927444fbd734b120c6924f59845ecd99eb7e048c6596e08dc4b5d\",\"effect_id\":\"effect-8\",\"source_record_id\":\"source-1\"}},\"event_binding\":{\"binding_version\":\"governance-binding/v0.2\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"pinned_digest\":\"sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f\",\"revision\":2,\"subject_kind\":\"governance-delegation\"},\"observed_time_floor_ms\":1796353200000,\"schema_version\":\"governance-event/v0.2\"}",
+      "occurred_at": "2026-12-04T03:00:00.000Z",
+      "idempotency_key": "gov-event-9",
+      "prev_hash": "sha256:f9ff84fd8bef099fdc0741dc21d9ec09e2a9ba96e3124073e8a8306a3de5a9e2",
+      "event_hash": "sha256:41504bb3361ff33e2920c5d3554c8815e680563344d34fd22501aa5d7a75a5a4",
+      "fencing_token": 1
+    },
+    {
+      "seq": 5,
+      "event_id": "evt-12",
+      "run_id": "gov:p2-fixed-baseline-v2",
+      "event_type": "governance.v2.dispatching",
+      "payload_jcs": "{\"data\":{\"effect_id\":\"effect-8\"},\"event_binding\":{\"binding_version\":\"governance-binding/v0.2\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"pinned_digest\":\"sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f\",\"revision\":2,\"subject_kind\":\"governance-delegation\"},\"observed_time_floor_ms\":1796353200000,\"schema_version\":\"governance-event/v0.2\"}",
+      "occurred_at": "2026-12-04T03:00:00.000Z",
+      "idempotency_key": "gov-event-11",
+      "prev_hash": "sha256:41504bb3361ff33e2920c5d3554c8815e680563344d34fd22501aa5d7a75a5a4",
+      "event_hash": "sha256:4ceed17a3196a5afc663503e4f9e87cfb71d6181d12a0b35e979d8b208047abc",
+      "fencing_token": 1
+    },
+    {
+      "seq": 6,
+      "event_id": "evt-14",
+      "run_id": "gov:p2-fixed-baseline-v2",
+      "event_type": "governance.v2.observed",
+      "payload_jcs": "{\"data\":{\"effect_id\":\"effect-8\",\"observation\":{\"artifacts\":[{\"digest\":\"sha256:c9571d90d0c1dda483c76249db49e78e626aee0fa4cfb4103f52a1e46b93a076\",\"path\":\"synthetic/result.json\"},{\"digest\":\"sha256:baf35c687fada1365d588610ea734e03aa885098882f377f90e491c4241aefbd\",\"path\":\"synthetic/chart.svg\"},{\"digest\":\"sha256:d51249c30325e0f3e0409a7a1e51e7ade294c72289334c7c5292e6c9e915d382\",\"path\":\"synthetic/result.html\"}],\"backend_identity\":\"SYNTHETIC_STORAGE_ASSERTION\",\"cancel_status\":\"NONE\",\"evidence\":{\"notice\":\"Synthetic storage facts, not worker execution\",\"synthetic\":true},\"reason\":\"SYNTHETIC_STORAGE_ASSERTION\",\"status\":\"SUCCEEDED\",\"verification_status\":\"PASS\"}},\"event_binding\":{\"binding_version\":\"governance-binding/v0.2\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"pinned_digest\":\"sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f\",\"revision\":2,\"subject_kind\":\"governance-delegation\"},\"observed_time_floor_ms\":1796353200000,\"schema_version\":\"governance-event/v0.2\"}",
+      "occurred_at": "2026-12-04T03:00:00.000Z",
+      "idempotency_key": "gov-event-13",
+      "prev_hash": "sha256:4ceed17a3196a5afc663503e4f9e87cfb71d6181d12a0b35e979d8b208047abc",
+      "event_hash": "sha256:57f2edb626162c5b100599f2561bcfa719916b82b73695235a04054ca306c7a0",
+      "fencing_token": 1
+    },
+    {
+      "seq": 7,
+      "event_id": "evt-16",
+      "run_id": "gov:p2-fixed-baseline-v2",
+      "event_type": "governance.v2.candidate",
+      "payload_jcs": "{\"data\":{\"candidate\":{\"artifacts\":[{\"digest\":\"sha256:baf35c687fada1365d588610ea734e03aa885098882f377f90e491c4241aefbd\",\"path\":\"synthetic/chart.svg\"},{\"digest\":\"sha256:d51249c30325e0f3e0409a7a1e51e7ade294c72289334c7c5292e6c9e915d382\",\"path\":\"synthetic/result.html\"},{\"digest\":\"sha256:c9571d90d0c1dda483c76249db49e78e626aee0fa4cfb4103f52a1e46b93a076\",\"path\":\"synthetic/result.json\"}],\"coverage\":[{\"artifacts\":[{\"digest\":\"sha256:c9571d90d0c1dda483c76249db49e78e626aee0fa4cfb4103f52a1e46b93a076\",\"path\":\"synthetic/result.json\"},{\"digest\":\"sha256:baf35c687fada1365d588610ea734e03aa885098882f377f90e491c4241aefbd\",\"path\":\"synthetic/chart.svg\"},{\"digest\":\"sha256:d51249c30325e0f3e0409a7a1e51e7ade294c72289334c7c5292e6c9e915d382\",\"path\":\"synthetic/result.html\"}],\"effect_id\":\"effect-8\",\"operation_ref\":\"operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\",\"reason\":\"合法执行产物已通过独立 verifier\",\"requirement_id\":\"requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\",\"status\":\"COVERED\",\"verifier_ref\":\"normal-equations-and-residuals/v1\"}],\"digest\":\"sha256:c1bad9a9a170736fa387031163ce75e560e4d4f3777ffa282cb3124c0714b4bf\",\"effect_ids\":[\"effect-8\"],\"input_digest\":\"sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017\",\"pinned_digest\":\"sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f\",\"profile_digest\":\"sha256:06c2641d385591f6d50c26c8e5aaa3d0797fd77ec579c195cb053e826b395f1e\",\"requirements_digest\":\"sha256:83a419cba9e5bbe0155ee2e645e6683e94ce89becfafc05dea0c3e6b848f1345\",\"requirements_revision\":1,\"schema_version\":\"governance-candidate/v0.2\",\"summary\":{\"attempts\":[{\"action\":{\"actor_id\":\"synthetic-worker\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"input_digest\":\"sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017\",\"kind\":\"signal.fit\",\"logical_key\":\"operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\",\"method\":\"ols-linear-intercept/v1\",\"params_digest\":\"sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3\",\"resource\":\"A\",\"schema_version\":\"governance-action/v0.1\"},\"cancel_status\":\"NONE\",\"effect_id\":\"effect-8\",\"evidence\":{\"notice\":\"Synthetic storage facts, not worker execution\",\"synthetic\":true},\"reason\":\"SYNTHETIC_STORAGE_ASSERTION\",\"status\":\"SUCCEEDED\",\"verification_status\":\"PASS\"}],\"profile_id\":\"local-signal-analysis/v0.1\",\"proposal_links\":[{\"action_digest\":\"sha256:ac8a766093b927444fbd734b120c6924f59845ecd99eb7e048c6596e08dc4b5d\",\"effect_id\":\"effect-8\",\"source_record_id\":\"source-1\"}],\"requirements_revision\":1,\"sources\":[{\"authenticated_subject\":\"synthetic-worker\",\"created_at\":\"2026-12-04T03:00:00.000Z\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"plan_revision\":1,\"proposer_ref\":\"synthetic-baseline-fixture/v0.2\",\"raw_payload\":\"{\\\"schema_version\\\":\\\"governance-proposal/v0.2\\\",\\\"operation_ref\\\":\\\"operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab\\\"}\",\"raw_payload_digest\":\"sha256:ca23718d9a6810e557cbe98a00c73f020d2e4d75c246f932a05bb2097a09027b\",\"schema_version\":\"governance-proposal-source/v0.2\",\"source_kind\":\"synthetic_test\",\"source_record_id\":\"source-1\"}]}}},\"event_binding\":{\"binding_version\":\"governance-binding/v0.2\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"pinned_digest\":\"sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f\",\"revision\":2,\"subject_kind\":\"governance-delegation\"},\"observed_time_floor_ms\":1796353200000,\"schema_version\":\"governance-event/v0.2\"}",
+      "occurred_at": "2026-12-04T03:00:00.000Z",
+      "idempotency_key": "gov-event-15",
+      "prev_hash": "sha256:57f2edb626162c5b100599f2561bcfa719916b82b73695235a04054ca306c7a0",
+      "event_hash": "sha256:76630878e38bd4eb021c5aed6d0d13a9dbf49ed683d282a14e9482399bdfc176",
+      "fencing_token": 1
+    },
+    {
+      "seq": 8,
+      "event_id": "evt-19",
+      "run_id": "gov:p2-fixed-baseline-v2",
+      "event_type": "governance.v2.decision",
+      "payload_jcs": "{\"data\":{\"receipt\":{\"actor_id\":\"synthetic-owner\",\"authn_method\":\"synthetic\",\"controller_id\":\"synthetic-test-controller/v0.1\",\"decision\":{\"action\":\"ACCEPT\",\"card_digest\":\"sha256:a892ff3b786c24a4ab1120fb47d0a907c8eeaae5287ec8cab1b81c484afc8b20\",\"expected_revision\":2,\"payload\":{\"candidate_digest\":\"sha256:c1bad9a9a170736fa387031163ce75e560e4d4f3777ffa282cb3124c0714b4bf\",\"requirements_revision\":1}},\"decision_digest\":\"sha256:2d69299023b800275a7778e222143ec1a73cdd54043a8b49817da20460484e65\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"issued_at\":\"2026-12-04T03:00:00.000Z\",\"reason\":\"SYNTHETIC_CONTROL offline acceptance state regression only\",\"receipt_id\":\"receipt-17\",\"schema_version\":\"governance-receipt/v0.2\"}},\"event_binding\":{\"binding_version\":\"governance-binding/v0.2\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"pinned_digest\":\"sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f\",\"revision\":3,\"subject_kind\":\"governance-delegation\"},\"observed_time_floor_ms\":1796353200000,\"schema_version\":\"governance-event/v0.2\"}",
+      "occurred_at": "2026-12-04T03:00:00.000Z",
+      "idempotency_key": "gov-event-18",
+      "prev_hash": "sha256:76630878e38bd4eb021c5aed6d0d13a9dbf49ed683d282a14e9482399bdfc176",
+      "event_hash": "sha256:189f13775cd2ad11721b2647698bb1dd64e57e281fa66960aa416813f3fc7116",
+      "fencing_token": 1
+    },
+    {
+      "seq": 9,
+      "event_id": "evt-21",
+      "run_id": "gov:p2-fixed-baseline-v2",
+      "event_type": "governance.v2.lease",
+      "payload_jcs": "{\"data\":{\"lease\":{\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"expires_at\":\"2026-12-04T03:02:00.000Z\",\"fencing_token\":1,\"holder_id\":\"synthetic-holder\",\"live\":false}},\"event_binding\":{\"binding_version\":\"governance-binding/v0.2\",\"delegation_id\":\"gov:p2-fixed-baseline-v2\",\"pinned_digest\":\"sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f\",\"revision\":3,\"subject_kind\":\"governance-delegation\"},\"observed_time_floor_ms\":1796353200000,\"schema_version\":\"governance-event/v0.2\"}",
+      "occurred_at": "2026-12-04T03:00:00.000Z",
+      "idempotency_key": "gov-event-20",
+      "prev_hash": "sha256:189f13775cd2ad11721b2647698bb1dd64e57e281fa66960aa416813f3fc7116",
+      "event_hash": "sha256:04591d305a7e8e26e63da214362b61fd5f5fab9f108f3b50fa502ede51f961ef",
+      "fencing_token": 1
+    }
+  ]
+}

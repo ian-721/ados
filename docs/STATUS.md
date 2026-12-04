@@ -1,5 +1,11 @@
 # Status and evidence boundaries
 
+## Phase 2 local implementation candidate
+
+The authorized Phase 2 branch adds explicit v0.3 tasks, a provider-neutral model port, a bounded DeepSeek adapter, real CSV calibration and an independent numerical verifier through the original Coordinator/EventStore and governance console. Menu 6 is the product entrance; normal completion requires both the scientific result and a valid second-turn explanation. The [single Phase 2 implementation report](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) records the exact code, checks, live evidence, local result links and remaining Owner acceptance. This branch does not authorize push, merge or release; another provider's live substitution is unverified.
+
+The Phase 1 facts below remain historical evidence. Its preserved worktree, execution modules, task facts, pins and acceptance are not repinned or replaced by Phase 2.
+
 [Home](../README.md) · [Design](DESIGN.md) · [Reference kit](CONTRACT_KIT.md) · [Phase 1 implementation report](../prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)
 
 Snapshot: **4 December 2026 (Asia/Shanghai)**. This page distinguishes the Owner-accepted Phase 1 implementation, retained v0.1 baseline and earlier public source. It is not a live task ledger. Exact implementation identities, executed commands and platform-specific results belong in the linked reports.

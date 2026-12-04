@@ -1,5 +1,5 @@
 import { parseStrictJson } from '../authority/wire.js';
-import { evaluateAdmission, restrictAuthority, resumeAuthority, parseGovernanceAction, type GovernanceGrant } from '../authority/governance.js';
+import { evaluateAdmission, restrictAuthority, resumeAuthority, parseGovernanceAction, type GovernanceGrant, type GovernanceAuthorityState, type GovernanceActionScope } from '../authority/governance.js';
 import { governanceActionDigest, governanceEffectTerminal, governanceScopeMatches, type GovernanceEffect,
   type GovernanceLease, type GovernanceObservation, type GovernanceRestriction } from './storage-types.js';
 import { validateGovernanceObservation, type GovernanceStoredEvent } from './storage-reducer.js';
@@ -18,22 +18,6 @@ function leaseValid(value:unknown): asserts value is GovernanceLease {
   textV2(value.delegation_id);textV2(value.holder_id);naturalV2(value.fencing_token,1);timeV2(value.expires_at);
   if(typeof value.live!=='boolean') invalid();
 }
-function observationOf(effect:GovernanceEffect):GovernanceObservation {
-  return {status:effect.status,cancel_status:effect.cancel_status,verification_status:effect.verification_status,
-    backend_identity:effect.backend_identity,evidence:effect.evidence,artifacts:effect.artifacts,reason:effect.reason};
-}
-function cancelEffect(effect:GovernanceEffect,at:string,reason:string):GovernanceEffect {
-  if(governanceEffectTerminal(effect))return effect;
-  const unsent=effect.status==='INTENT_RECORDED';
-  const observation:GovernanceObservation={...observationOf(effect),status:unsent?'NOT_SENT':effect.status,cancel_status:unsent?'CONFIRMED':'REQUESTED',reason};
-  return {...effect,...observation,reservation:unsent?'RELEASED':effect.reservation,observed_at:at,observations:[...effect.observations,observation]};
-}
-function orphanEffect(effect:GovernanceEffect,at:string):GovernanceEffect {
-  if(!['DISPATCHING','RUNNING'].includes(effect.status))return effect;
-  const observation:GovernanceObservation={...observationOf(effect),status:'UNKNOWN',verification_status:'UNKNOWN',
-    cancel_status:effect.cancel_status==='REQUESTED'?'UNKNOWN':effect.cancel_status,reason:'HOST_INTERRUPTED_EFFECT_UNCONFIRMED'};
-  return {...effect,...observation,observed_at:at,observations:[...effect.observations,observation]};
-}
 function validateLink(record:GovernanceRecordV2,value:unknown,effect:GovernanceEffect):asserts value is ProposalLinkV2 {
   exactV2(value,['source_record_id','action_digest','effect_id']);textV2(value.source_record_id);digestV2(value.action_digest);textV2(value.effect_id);
   if(record.proposal_links.some(link=>link.source_record_id===value.source_record_id))invalid();
@@ -48,15 +32,6 @@ export function assertGovernanceCandidateV2(record:GovernanceRecordV2,candidate:
   if(candidate.schema_version!=='governance-candidate/v0.2')invalid('UNSUPPORTED_CAPABILITY:candidate version');
   const expected=buildCandidateV2(record);
   if(expected===null||!sameV2(candidate,expected))invalid('GOVERNANCE_CANDIDATE_INVALID');
-}
-function restrict(record:GovernanceRecordV2,permission:GovernanceRestriction,at:string):GovernanceRecordV2 {
-  validatePermissionV2(permission);
-  if(permission.max_effects>record.current_max_effects||!permission.allowed_actions.every(scope=>record.current_scope.some(old=>sameV2(old,scope))))invalid();
-  const effects=record.effects.map(effect=>permission.allowed_actions.some(scope=>governanceScopeMatches(scope,effect.action))
-    ?effect:cancelEffect(effect,at,'OWNER_RESTRICTION_CANCEL_REQUESTED'));
-  return {...record,current_scope:permission.allowed_actions,current_max_effects:permission.max_effects,effects,
-    consumed:effects.filter(effect=>effect.reservation!=='RELEASED').length,
-    grant:record.grant===null?null:restrictAuthority(record,permission).grant};
 }
 /** Explicit v2 event semantics. v1 replay continues through the unchanged v1 reducer. */
 export function reduceGovernanceEventV2(previous:GovernanceRecordV2|undefined,event:GovernanceStoredEvent):GovernanceRecordV2 {
@@ -134,11 +109,11 @@ export function reduceGovernanceEventV2(previous:GovernanceRecordV2|undefined,ev
             const effects=previous.effects.map(effect=>cancelEffect(effect,event.occurred_at,'OWNER_CANCEL_REQUESTED'));
             next={...next,control_state:'CANCELLED',effects,consumed:effects.filter(effect=>effect.reservation!=='RELEASED').length};break;
           }
-          case 'RESTRICT_PERMISSION':next=restrict(next,decision.payload.permission,event.occurred_at);break;
+          case 'RESTRICT_PERMISSION':next=restrictEffects(next,decision.payload.permission,event.occurred_at);break;
           case 'REVISE_REQUIREMENTS':case 'APPLY_CHANGE': {
             validateRequirementsV2(decision.payload.requirements,previous.seed.capabilities);
             if(decision.payload.requirements.revision!==previous.requirements.revision+1)invalid('STALE_DECISION');
-            if(decision.action==='APPLY_CHANGE')next=restrict(next,decision.payload.permission,event.occurred_at);
+            if(decision.action==='APPLY_CHANGE')next=restrictEffects(next,decision.payload.permission,event.occurred_at);
             next={...next,requirements:decision.payload.requirements,requirements_revision:decision.payload.requirements.revision,acceptance:'OWNER_ACCEPTANCE_PENDING'};break;
           }
           default:invalid();
@@ -158,11 +133,7 @@ export function reduceGovernanceEventV2(previous:GovernanceRecordV2|undefined,ev
       }
       case 'governance.v2.admitted': {
         const effect=data.effect as GovernanceEffect;
-        exactV2(effect,['effect_id','logical_key','action','action_digest','admission_revision','attempt','reservation','status','cancel_status','verification_status','backend_identity','evidence','artifacts','reason','admitted_at','observed_at','observations']);
-        textV2(effect.effect_id);textV2(effect.reason);parseGovernanceAction(JSON.stringify(effect.action));
-        if(effect.cancel_status!=='NONE'||effect.verification_status!=='NOT_CHECKED'||effect.backend_identity!==null||!sameV2(effect.artifacts,[])||!sameV2(effect.observations,[])||!sameV2(effect.evidence,{})||
-          effect.admitted_at!==event.occurred_at||effect.observed_at!==event.occurred_at||previous.effects.some(old=>old.effect_id===effect.effect_id||old.logical_key===effect.logical_key)||
-          effect.action_digest!==governanceActionDigest(effect.action)||effect.admission_revision!==previous.revision||effect.status!=='INTENT_RECORDED'||effect.reservation!=='RESERVED'||effect.attempt!==1||effect.logical_key!==effect.action.logical_key)invalid();
+        assertNewEffect(previous,effect,event.occurred_at);
         validateLink(previous,data.link,effect);
         if(evaluateAdmission(previous,effect.action,{now_ms:at,expected_revision:effect.admission_revision,clock_trusted:at>=previous.last_seen_ms}).decision!=='ALLOW')invalid();
         next={...next,effects:[...previous.effects,effect],proposal_links:[...previous.proposal_links,data.link],consumed:previous.consumed+1,candidate:null};break;
@@ -180,18 +151,7 @@ export function reduceGovernanceEventV2(previous:GovernanceRecordV2|undefined,ev
         next={...next,effects:previous.effects.map(old=>old.effect_id===effect.effect_id?{...old,status:'DISPATCHING',reservation:'CONSUMED',observed_at:event.occurred_at}:old)};break;
       }
       case 'governance.v2.observed': {
-        const effect=previous.effects.find(effect=>effect.effect_id===data.effect_id),observation=data.observation as GovernanceObservation;
-        if(!effect)invalid();validateGovernanceObservation(effect,observation);
-        const conflict=governanceEffectTerminal(effect)&&(effect.status!==observation.status||(effect.backend_identity!==null&&observation.backend_identity!==effect.backend_identity)||
-          (observation.artifacts.length>0&&!sameV2(effect.artifacts,observation.artifacts)));
-        if(conflict) {
-          const recorded={...observation,reason:'CONFLICTING_OBSERVATION:'+observation.reason};
-          next={...next,candidate:null,effects:previous.effects.map(old=>old.effect_id===effect.effect_id?{...old,verification_status:'UNKNOWN',reason:recorded.reason,observed_at:event.occurred_at,observations:[...old.observations,recorded]}:old)};break;
-        }
-        if(effect.cancel_status!=='NONE'&&observation.cancel_status==='NONE')invalid();
-        const release=observation.status==='NOT_SENT'&&effect.reservation==='RESERVED';
-        next={...next,candidate:null,consumed:previous.consumed-(release?1:0),effects:previous.effects.map(old=>old.effect_id===effect.effect_id?
-          {...old,...observation,reservation:release?'RELEASED':old.reservation,observed_at:event.occurred_at,observations:[...old.observations,observation]}:old)};break;
+        next=observeEffect(next,data.effect_id,data.observation as GovernanceObservation,event.occurred_at);break;
       }
       case 'governance.v2.candidate': {
         const candidate=data.candidate as GovernanceCandidateV2;assertGovernanceCandidateV2(previous,candidate);
@@ -212,4 +172,49 @@ export function reduceGovernanceEventV2(previous:GovernanceRecordV2|undefined,ev
   }
   if(binding.revision!==next.revision||event.fencing_token!==next.lease.fencing_token||next.requirements_revision!==next.requirements.revision)invalid();
   return next;
+}
+
+// Shared effect transitions retain the v2 semantics and trusted-module pin.
+export function observationOf(effect:GovernanceEffect):GovernanceObservation {
+  return {status:effect.status,cancel_status:effect.cancel_status,verification_status:effect.verification_status,
+    backend_identity:effect.backend_identity,evidence:effect.evidence,artifacts:effect.artifacts,reason:effect.reason};
+}
+export function cancelEffect(effect:GovernanceEffect,at:string,reason:string):GovernanceEffect {
+  if(governanceEffectTerminal(effect))return effect;
+  const unsent=effect.status==='INTENT_RECORDED';
+  const observation:GovernanceObservation={...observationOf(effect),status:unsent?'NOT_SENT':effect.status,cancel_status:unsent?'CONFIRMED':'REQUESTED',reason};
+  return {...effect,...observation,reservation:unsent?'RELEASED':effect.reservation,observed_at:at,observations:[...effect.observations,observation]};
+}
+export function orphanEffect(effect:GovernanceEffect,at:string):GovernanceEffect {
+  if(!['DISPATCHING','RUNNING'].includes(effect.status))return effect;
+  const observation:GovernanceObservation={...observationOf(effect),status:'UNKNOWN',verification_status:'UNKNOWN',
+    cancel_status:effect.cancel_status==='REQUESTED'?'UNKNOWN':effect.cancel_status,reason:'HOST_INTERRUPTED_EFFECT_UNCONFIRMED'};
+  return {...effect,...observation,observed_at:at,observations:[...effect.observations,observation]};
+}
+interface EffectRecord extends GovernanceAuthorityState {
+  readonly effects:readonly GovernanceEffect[]; readonly current_max_effects:number; readonly current_scope:readonly GovernanceActionScope[];
+}
+export function restrictEffects<T extends EffectRecord>(record:T,permission:GovernanceRestriction,at:string):T {
+  validatePermissionV2(permission);
+  if(permission.max_effects>record.current_max_effects||!permission.allowed_actions.every(scope=>record.current_scope.some(old=>sameV2(old,scope))))invalid();
+  const effects=record.effects.map(effect=>permission.allowed_actions.some(scope=>governanceScopeMatches(scope,effect.action))?effect:cancelEffect(effect,at,'OWNER_RESTRICTION_CANCEL_REQUESTED'));
+  return {...record,current_scope:permission.allowed_actions,current_max_effects:permission.max_effects,effects,
+    consumed:effects.filter(effect=>effect.reservation!=='RELEASED').length,
+    grant:record.grant===null?null:restrictAuthority(record,permission).grant};
+}
+export function assertNewEffect(record:GovernanceAuthorityState & {readonly effects:readonly GovernanceEffect[];readonly last_seen_ms:number},effect:GovernanceEffect,occurredAt:string):void {
+  exactV2(effect,['effect_id','logical_key','action','action_digest','admission_revision','attempt','reservation','status','cancel_status','verification_status','backend_identity','evidence','artifacts','reason','admitted_at','observed_at','observations']);
+  textV2(effect.effect_id);textV2(effect.reason);parseGovernanceAction(JSON.stringify(effect.action));
+  if(effect.cancel_status!=='NONE'||effect.verification_status!=='NOT_CHECKED'||effect.backend_identity!==null||!sameV2(effect.artifacts,[])||!sameV2(effect.observations,[])||!sameV2(effect.evidence,{})||
+    effect.admitted_at!==occurredAt||effect.observed_at!==occurredAt||record.effects.some(old=>old.effect_id===effect.effect_id||old.logical_key===effect.logical_key)||
+    effect.action_digest!==governanceActionDigest(effect.action)||effect.admission_revision!==record.revision||effect.status!=='INTENT_RECORDED'||effect.reservation!=='RESERVED'||effect.attempt!==1||effect.logical_key!==effect.action.logical_key)invalid();
+  const at=Date.parse(occurredAt);if(evaluateAdmission(record,effect.action,{now_ms:at,expected_revision:effect.admission_revision,clock_trusted:at>=record.last_seen_ms}).decision!=='ALLOW')invalid();
+}
+export function observeEffect<T extends {readonly effects:readonly GovernanceEffect[];readonly consumed:number;readonly candidate:unknown}>(record:T,effectId:unknown,observation:GovernanceObservation,at:string):T {
+  const effect=record.effects.find(effect=>effect.effect_id===effectId);if(!effect)invalid();validateGovernanceObservation(effect,observation);
+  const conflict=governanceEffectTerminal(effect)&&(effect.status!==observation.status||(effect.backend_identity!==null&&observation.backend_identity!==effect.backend_identity)||(observation.artifacts.length>0&&!sameV2(effect.artifacts,observation.artifacts)));
+  if(conflict){const recorded={...observation,reason:'CONFLICTING_OBSERVATION:'+observation.reason};return {...record,candidate:null,effects:record.effects.map(old=>old.effect_id===effect.effect_id?{...old,verification_status:'UNKNOWN',reason:recorded.reason,observed_at:at,observations:[...old.observations,recorded]}:old)};}
+  if(effect.cancel_status!=='NONE'&&observation.cancel_status==='NONE')invalid();
+  const release=observation.status==='NOT_SENT'&&effect.reservation==='RESERVED';
+  return {...record,candidate:null,consumed:record.consumed-(release?1:0),effects:record.effects.map(old=>old.effect_id===effect.effect_id?{...old,...observation,reservation:release?'RELEASED':old.reservation,observed_at:at,observations:[...old.observations,observation]}:old)};
 }
