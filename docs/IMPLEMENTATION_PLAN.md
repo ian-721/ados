@@ -2,11 +2,11 @@
 
 [总体架构](ARCHITECTURE.md) · [当前实现状态](STATUS.md) · [首阶段工程合同](contracts/GOVERNED_PROPOSALS_PHASE1.md)
 
-**状态：目标架构已获 Owner 认可；本文规划后续实现，不报告新增运行能力。**
+**当前状态（2026-12-04）：阶段 1 已完成并通过 Owner 实际体验验收，PR #4 合并已获明确批准；阶段 2、3 尚未获实现授权。** 当前运行接口见 [Governed Proposals v0.2](../prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md)，实际验证与验收见[唯一实施报告第 11 节](../prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md#11-独立复核真实-owner-体验与合并批准2026-12-04)。下文保留事前计划、基线代码地图与依赖关系，不将原计划重写成事后历史。
 
-审读代码基线为 `ian-721/ados@8da284ab9a4f3a47035b669a2059e8defc222b6b`。完整目标设计以 [ARCHITECTURE.md](ARCHITECTURE.md) 为准；当前运行语义以 [Governed Local Work v0.1](../prototype/ados-local/docs/GOVERNANCE_ARCHITECTURE_V0.1.md) 及对应源码为准。具体执行只使用获批合同固定的代码与任务输入，不用可变 `main` 代替执行基线。
+原规划审读代码基线为 `ian-721/ados@8da284ab9a4f3a47035b669a2059e8defc222b6b`。完整目标设计以 [ARCHITECTURE.md](ARCHITECTURE.md) 为准；该基线的运行语义见 [Governed Local Work v0.1](../prototype/ados-local/docs/GOVERNANCE_ARCHITECTURE_V0.1.md) 及对应源码。具体执行只使用获批合同固定的代码与任务输入，不用可变 `main` 代替执行基线。
 
-## 1. 下一项可验证成果
+## 1. 原规划的首项可验证成果（阶段 1 已验收）
 
 下一阶段先交付一个清楚可体验的变化：**许可允许 A、B，用户只要求交 A，计划就可以只做 A；完成 A 后按要求形成候选。反过来，禁止新增 B 拟合不会自动免除 B 的交付要求。**
 

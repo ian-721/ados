@@ -1,10 +1,22 @@
 # Status and evidence boundaries
 
-[Home](../README.md) · [Design](DESIGN.md) · [Reference kit](CONTRACT_KIT.md) · [Governance implementation report](../prototype/ados-local/docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)
+[Home](../README.md) · [Design](DESIGN.md) · [Reference kit](CONTRACT_KIT.md) · [Phase 1 implementation report](../prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)
 
-Snapshot: **30 November 2026 (Asia/Shanghai)**. This page distinguishes the current governance implementation, earlier public source and their evidence. It is not a live task ledger. Exact candidate identities, executed commands and platform-specific results belong in the linked reports.
+Snapshot: **4 December 2026 (Asia/Shanghai)**. This page distinguishes the Owner-accepted Phase 1 implementation, retained v0.1 baseline and earlier public source. It is not a live task ledger. Exact implementation identities, executed commands and platform-specific results belong in the linked reports.
 
 The [overall architecture](ARCHITECTURE.md) targets delegated work across domains. The current executable reference remains limited to the two local profiles described below; broader interfaces and deployment settings are design work.
+
+## Owner-accepted Phase 1: Governed Proposals v0.2
+
+The explicitly authorized `ADOS-GOVERNED-PROPOSALS-PHASE1` implementation separates finite capabilities, ordered plans, permission and delivery requirements. Persisted `builtin_template` proposals enter the existing deterministic authority, SQLite ledger, workers and independent verifiers. New `governance.v2.*` events and explicit v0.2 objects retain v1 replay and its original RESTRICT meaning; no SQL migration, dependency upgrade or frozen execution-module change is included.
+
+S1 executes only required/planned A under A/B permission. S2 keeps missing B after permission restriction. S3 uses a separate task to change both requirements and permission from A/B to A atomically. Explicit continuation can now recover an admitted intent whose first dispatch was blocked or interrupted, retaining its original effect and quota; source resubmission and opening remain read-only recognition. The same console and read-only result pages display these distinctions. [Current synthetic-control and recovery outputs](../prototype/ados-local/docs/evidence/governed-proposals-phase1/recovery-fix/manifest.json), [runtime interfaces](../prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md) and the [single implementation report](../prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) provide the evidence and limitations.
+
+The latest console repair adds delivery-first creation, independent advanced settings, explicit approval, short feedback, guided changes and another task in the same session. The static page puts actual results first and distinguishes accepted results from historical acceptance whose delivery is now invalid. [Current experience evidence](../prototype/ados-local/docs/evidence/governed-proposals-phase1/owner-experience/manifest.json) uses new tasks and the new trusted-module binding; older records and evidence are retained.
+
+The latest review repair closes admission immediately on EOF/SIGINT even while a report opener waits, and exposes explicit menu recovery for a known never-dispatched intent. The Windows integrated checks passed at code commit `22c6192c8f5169f76f0862b5dc96b6e55701f78d` (285 main tests). [Current review evidence](../prototype/ados-local/docs/evidence/governed-proposals-phase1/console-review/manifest.json) records real stdin EOF, isolated SIGINT handler tests, numbered-menu recovery, artifact bytes and local links. Earlier PTY evidence is retained at its original build.
+
+**On 4 December 2026, the Owner accepted the Phase 1 experience at `95790e2b185b08e9dfba5ec44b590e3ed44c2d51` and authorized [PR #4](https://github.com/ian-721/ados/pull/4) to merge.** Actual Windows terminal use and desktop screenshots establish report opening, review, acceptance and same-session task navigation. Independent Linux typecheck/build, 44 related tests and three targeted counterexample checks also passed with Node 22.23.1. [Implementation report section 11](../prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md#11-独立复核真实-owner-体验与合并批准2026-12-04) separates those checks from the Windows full suite. Narrow-screen behavior, physical Windows Ctrl-C and the Linux full gate/Lean parity were not newly tested. The PR and remote main provide the actual merge state and commit identity. No release, real model integration, Phase 2 work or new formal proof is claimed; each new task still requires its own permission and acceptance.
 
 ## Design adoption: 3 December 2026
 
@@ -12,8 +24,8 @@ The Owner approved **architecture design v0.3**: continuing delegation across in
 
 | Design responsibility | Current position and planned work |
 | --- | --- |
-| Capabilities, plans, permission and delivery requirements | Explicitly separated in the target design. Current fixed profiles still couple permission scope and required effects; Phase 1 introduces versioned semantics without reinterpreting old records. |
-| Proposal sources and deterministic admission | The existing coordinator uses fixed templates. Phase 1 defines a common proposal boundary; a real model and real local data follow in a bounded integration. |
+| Capabilities, plans, permission and delivery requirements | Separated in the Owner-accepted Phase 1 v0.2 implementation; retained v1 records keep the earlier coupled semantics. |
+| Proposal sources and deterministic admission | Phase 1 persists builtin-template proposals and uses the existing authority/worker chain. Real-model and real-data integration remains a later, separately authorized phase. |
 | Integration composition | Minimal loop, existing-harness integration and complete-backend delegation are design options. Actual control may be action-level, job-level or observation-only; no general adapters are claimed. |
 | Relevant change, adaptive collaboration and experience | Responsibilities are specified. General dependency-based reuse, prediction and cross-project learning remain unimplemented or unproven. |
 
@@ -21,7 +33,7 @@ The [implementation plan](IMPLEMENTATION_PLAN.md) maps these responsibilities to
 
 This adoption is a documentation change. **The 30 November execution snapshot and historical reports below are retained; no runtime tests were rerun for this documentation update.** Approval of the architecture does not constitute product acceptance of the existing prototype or proof of the proposed integrations.
 
-## Current implementation: Governed Local Work v0.1
+## Retained baseline: Governed Local Work v0.1
 
 The [local governance route](../prototype/ados-local/README.md) connects authorization to actual execution. A trusted local Owner terminal approves a fixed task scope; a deterministic core checks each proposed effect; SQLite transactions bind current authority, quota reservation and an immutable effect intent; the Coordinator starts a fixed worker, records observations and independently checks artifacts. Pause, restriction, cancellation, recovery and acceptance use the same durable task state.
 

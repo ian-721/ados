@@ -2,7 +2,9 @@
 
 [中文](README.zh-CN.md) · [ADOS overview](../../README.md) · [Current status](../../docs/STATUS.md) · [Implemented architecture](docs/GOVERNANCE_ARCHITECTURE_V0.1.md) · [Implementation report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)
 
-**Governed Local Work v0.1 is the current local governance entry.** It connects a trusted Owner terminal, deterministic task-scope authorization, SQLite admission and effect records, two fixed local workers, independent artifact checks and a read-only result page. The candidate remains pending Owner experience and acceptance. Automated controls are visibly labelled `SYNTHETIC_CONTROL`; they do not accept work on the Owner's behalf.
+[Phase 1 implementation report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) records the actual checks, evidence and Owner acceptance; the v0.1 report above is historical.
+
+**Governed Proposals v0.2 is the Owner-accepted Phase 1 implementation in the same local governance entry.** It separates capabilities, permissions, delivery requirements and plans, and routes `builtin_template` proposals through the existing deterministic admission, SQLite ledger, real workers and independent verifiers. Existing v0.1 delegations retain their original meaning. The Owner completed real local experience acceptance and authorized PR #4 to merge on 4 December 2026; see report section 11. Automated controls remain visibly labelled `SYNTHETIC_CONTROL`; they do not accept work on the Owner's behalf. No real model or Agent integration is claimed.
 
 This directory also preserves the earlier ADOS Local compiler, browser extension, Windows Native Host, execution/Forge adapters, tests and nine pinned protocol snapshots. Those routes have their own fixed environment and evidence boundaries. New terminal-governance checks do not establish live Chrome, Codex or Forge integration.
 
@@ -49,9 +51,59 @@ Run each command only after the previous one succeeds. The separate `prebuild-in
 
 Use a fresh checkout and new `.ados-local/` data. Never copy a private installation's database, device key or approval records. No Native Host registration, API key, model, browser extension or server is required by the governance command. The actual console is currently Chinese; the command tokens below are the same in both README languages.
 
-### Approve, control and inspect
+### New v0.2: choose what to receive
 
-Choose **1** for signal analysis or **2** for the fixed software repair. Read the displayed goal, input identities, allowed scope, limits and starting consequences. Enter `approve` to record the decision and start the described local work. Before approval, no business worker or disposable software fixture is created.
+Run `npm.cmd run governance` in PowerShell (or `npm run governance` on Linux). Menu **1** offers **1 = A**, **2 = B**, **3 = A and B**. Menu **2** directly proposes the single fixed software repair. The normal draft uses separate copies of the selected deliveries for requirements, plan and requested permission; later changes remain independent. Signal quota stays **2**, even when only A is selected.
+
+For independent configuration, select **a** at the signal goal prompt, or **调整／高级设置** on the unapproved card. The console separately asks for:
+
+1. **Permission**: resources whose operations may be newly performed, such as `A,B`.
+2. **Requirements**: resources whose verified artifacts must be delivered, such as `A`.
+3. **Plan**: the ordered operations to propose, such as `A`; use `-` for an empty plan.
+
+Enter selects only the displayed configuration default. Invalid choices retry the same field without losing earlier selections. `back` abandons unconfirmed input, and `q` exits. Read the complete authorization card and explicitly choose **批准并开始** or `approve`. No empty input, default, return or report viewing approves or accepts anything. Approval grants the displayed bounded permission for 60 minutes and starts only the current plan. Allowed operations absent from the plan are never filled in automatically. Adjusting an unapproved draft leaves that old draft intact and creates a new unapproved draft.
+
+Daily updates show delivery, execution, acceptance and blockers; `inspect` shows full details. Numbered task actions are bound to the displayed snapshot. A stale menu refreshes without executing the old number. After a background update, press Enter to show the current actions. `new`, `list` and `menu` remain in the same program; they close new business, wait for the current observation and release the old coordinator. They never accept the old candidate. Only `q` / `quit`, Ctrl-C or EOF exits to the shell.
+
+EOF and Ctrl-C start orderly shutdown immediately, even while opening a report. Already admitted work may finish observation; queued input cannot start another task. Leaving an approved, unaccepted task pauses new business even when a candidate already exists. An original intent that has never been dispatched has a visible “尝试恢复未派发动作（重新检查）” action; a paused task offers “恢复原许可并重新检查”. These are explicit attempts using the existing guards, not permission to retry running or unknown effects; opening alone never dispatches.
+
+| v0.2 command | Effect |
+| --- | --- |
+| `approve` / `continue` | Approve and start the current plan / advance an already approved OPEN delegation. Every proposal still passes current admission. |
+| `restrict B` | Preview `RESTRICT_PERMISSION`: prohibit new B fitting while preserving the B requirement and all history. |
+| `restrict quota N` | Preview a lower logical-effect limit; prior consumption remains. |
+| `require A` or `require A,B` | Preview `REVISE_REQUIREMENTS`; permission and plan remain unchanged. Legal in-flight actions are not automatically cancelled. |
+| `change A` | Preview `APPLY_CHANGE`: require A only and intersect the current permission with A, atomically. Plan remains unchanged. History, quota consumption and cancellation obligations remain. |
+| `plan A`, `plan A,B` or `plan -` | Preview an ordered plan revision; neither permission nor requirements change. |
+| `confirm` / `discard` | Apply the exact displayed change / discard it. A stale preview is rejected. Confirming a change does not start work; use `continue` when ready. |
+| `pause` / `resume` / `cancel` | Preserve the existing conservative stop/resume behavior; cancellation requests and actual exit observations are shown separately. |
+| `inspect` | Print the current separated state and write a read-only HTML snapshot from the same view. |
+| `report` / 查看成果 | Open only the current task's generated managed HTML. It is read-only; failure prints the full path and keeps the CLI available. No arbitrary path or URL is accepted. |
+| `new` / `list` / `menu` | Start another task, select an existing task by number, or return to the main menu after orderly closing the current task. |
+| `accept` / `reject <reason>` | Decide the current candidate after artifact readback; no candidate is available while required coverage or execution obligations are unresolved. |
+| `quit` / Ctrl-C | Orderly pause and close; never accepts a candidate. |
+
+Permission and requirements can differ. A missing requirement with no current execution permission is a visible blocked state. A legal historical B result can still cover B after new B fitting is prohibited, provided its exact input, method, artifacts and verifier remain valid. A/B share one CSV: the parser reads and checks all ten rows. Prohibiting new B fitting does **not** mean that B rows are not read.
+
+Bare `change`, `require`, `plan` and `restrict quota` guide parameter selection before creating a preview. `inspect` within a change preview shows the full saved decision; `confirm` applies that exact object. A paused task needs explicit **恢复原许可并重新检查** / `resume`; `continue` does not resume it implicitly.
+
+The static page puts current delivery and real results first, with purpose-labelled chart, values, repair, diff and test links. Permission, requirements and plan remain separate. Limits, sources, history and technical identities are expandable. Valid acceptance closes the business and offers viewing or a new task, while invalidated accepted artifacts still show historical acceptance and current failure. Software pages show their own fixture/test boundary instead of signal CSV text.
+
+### Experience S1–S3 in the same console
+
+Each scenario starts a fresh menu-1 delegation using **a** for advanced configuration. These are real local computations on fixed synthetic data. Your explicit TTY choices create real Owner controls; automated scenario evidence remains separately labelled synthetic. S3 is independent, never the S2 task after restriction.
+
+| Scenario | Initial selections: permission / requirements / plan | Steps and expected result |
+| --- | --- | --- |
+| S1 | `A,B` / `A` / `A` | Enter `approve`. A runs once, its three actual artifacts pass the original verifier, and a candidate covers A. B is neither run nor reported missing. Use `inspect` and open the printed result page. |
+| S2 | `A,B` / `A,B` / `A` | Enter `approve` and wait for A. Enter `restrict B`, inspect the complete permission-only difference, then `confirm`. B stays required and missing. Enter `plan A,B`, `confirm`, then `continue`: the new B proposal is refused and no complete candidate is formed. |
+| S3 | `A,B` / `A,B` / `A` | Enter `approve` and wait for A. Enter `change A`, inspect the complete joint difference, then `confirm`. Requirements and permission change in one transaction; A can cover the new requirements. All prior effects and consumed quota remain visible. |
+
+`accept` is optional and belongs to the real Owner after inspecting the current task candidate. Acceptance of the Phase 1 implementation does not approve or accept future tasks; engineering tests do not supply an Owner decision.
+
+### Retained v0.1: approve, control and inspect
+
+Choose **4** for the old signal template or **5** for the old fixed software-repair template. Existing v0.1 records also keep this command interpretation when opened. Read the displayed goal, input identities, allowed scope, limits and starting consequences. Enter `approve` to record the decision and start the described local work. Before approval, no business worker or disposable software fixture is created.
 
 | Command | Effect |
 | --- | --- |
@@ -86,6 +138,8 @@ Use `npm.cmd` in PowerShell when needed. `status` verifies and reads the existin
 
 `open` acquires the writer lease, reconciles available evidence and displays the state. It does **not** start, approve or resume work. Use `continue` for an eligible OPEN task, or `resume` for a paused task. The menu's option 3 offers the same recovery path for real Owner delegations. Synthetic verification records are inspection evidence and are excluded from that menu.
 
+If admission committed but first dispatch was blocked or interrupted, explicit continuation can dispatch the original `INTENT_RECORDED` effect after current checks pass. It retains the original effect and reserved quota. Reopening or submitting the same proposal source only recognizes the stored fact; it does not start a worker. Effects that may already have started (`DISPATCHING`, `RUNNING`, `UNKNOWN`) are never resent through this path.
+
 An expired grant, changed input or changed method requires a new delegation. Existing tasks also pin implementation identities; updating a worker or verifier does not silently migrate a previously approved task.
 
 ### Files and recovery boundaries
@@ -99,7 +153,9 @@ The governance route uses one fixed runtime root:
 | `views/` | Derived read-only HTML snapshots. |
 | `scenario-results.json` | Generated only by the synthetic scenario suite; a derived evidence index, not another state authority. |
 
-The new store explicitly opts into migration `0007_governance_v1.sql` and the `governance-store/v0.1` marker. Older migrations and stores are not relabelled or silently migrated into governance. An existing unmarked/legacy database is rejected with `STORE_KIND_MISMATCH`. A fresh initialization interrupted before the marker is committed can also fail closed with that error on reopening.
+The store explicitly opts into migration `0007_governance_v1.sql` and the `governance-store/v0.1` physical-format marker. Both v0.1 and v0.2 objects and events use this same ledger and projection tables; Phase 1 adds no SQL migration. Older migrations and stores are not relabelled or silently migrated into governance. An existing unmarked/legacy database is rejected with `STORE_KIND_MISMATCH`. A fresh initialization interrupted before the marker is committed can also fail closed with that error on reopening.
+
+New code dispatches v1/v2 events explicitly and rejects unknown versions. Old code does not support v2 data: do not point an older build at a mixed ledger and assume downgrade compatibility. Preserve the complete new ledger and artifacts; use a compatible backup and the original pinned build for old tasks. Restoring a database cannot undo effects that already happened. Existing task bindings are never silently repinned.
 
 Recovery can recognize a completed logical effect from a bound receipt plus independent artifact verification without launching it again. Missing or conflicting evidence remains unresolved or failed. A receipt does not prove an old cross-host process has exited, and this version does not safely terminate arbitrary orphan processes from historical PIDs. SQLite commits and OS worker creation are separate operations. See [transaction and recovery semantics](docs/GOVERNANCE_ARCHITECTURE_V0.1.md).
 
@@ -115,7 +171,7 @@ npm run verify:governance
 
 This is the integrated check: TypeScript typecheck/build, all offline Node tests, actual old/new Lean executable comparisons, retained extension tests, nine frozen contract snapshots, and bounded synthetic-control artifact generation. Lean is needed for these proof/parity checks, not for each ordinary governance task.
 
-Use the [implementation report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md) for exact candidate identities, environment, command outcomes, totals, skips, actual artifact paths and interface inspection. The original Windows run and subsequent independent Linux reproduction are recorded separately. A Windows-only test skipped on Linux remains unverified on that host.
+Use the [Phase 1 implementation report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) for the accepted implementation's exact identities, environment, command outcomes, totals, skips, actual artifact paths and interface inspection. The [v0.1 historical report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md) records its original Windows run and independent Linux reproduction separately; those are not new Phase 1 results. An untested platform remains unverified.
 
 The Lean model proves stated sequential authority properties; finite TypeScript/Lean agreement supports the checked cases. Neither proves all TypeScript, SQLite, process creation, domain science or the whole ADOS system correct. The system enforces current authority in the real fixed execution chain, while a reduction in total human work remains unmeasured.
 

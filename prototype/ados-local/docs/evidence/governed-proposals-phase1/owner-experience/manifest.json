@@ -1,0 +1,911 @@
+{
+  "schema_version": "phase1-owner-experience-evidence/v1",
+  "validated_commit": "696999188f137c096ff962485c29139c7da5abf3",
+  "starting_head": "0eecf1b18ec15d19798731b938f6c060deac4e86",
+  "control": "SYNTHETIC_CONTROL",
+  "owner_acceptance": "OWNER_ACCEPTANCE_PENDING",
+  "attachment": {
+    "name": "ADOS_PHASE1_OWNER_EXPERIENCE_REPAIR.md",
+    "digest": "sha256:53995abe8067e874738abc9b7f46584a29965c6fc0b68939a3c7cb5e011ee032"
+  },
+  "contract": {
+    "sourceCommit": "efb3522dc64942388e84980bfa95344aaafcb532",
+    "base": "aabd4953cf899ee64ed853053e101f3460fa3a90",
+    "bytes": 23107,
+    "sha256": "f6ecb7aae1cce00424bb0adc464055882afa444b4370e629014e97d8f4114725",
+    "blob": "b3fdf0df3a3e536385afca1018856862b348f275"
+  },
+  "implementation": {
+    "base": "5df39ec34ee1395c2d95776537fef577bb7c6569",
+    "contract_digest": "sha256:fb2aed68fe799ba06eb4124f80bae67a4cb871bd88e33ec23b124e2f82503ab2",
+    "lock_digest": "sha256:258b484e5a710a9bd4d343f45913253616601f3a818736db07dc7c840a5e2151",
+    "modules": {
+      "../authority/wire.js": "sha256:50d866dc4440feb68ba7dd15ec21a88483c5a4504ebcf65a1df7e5178096f3d1",
+      "../canonical/index.js": "sha256:5e6cf1264c53f1b83291333325fe49d4c2aceef0a8f60e7a2f4fcfccc5437c56",
+      "../profiles/governance-profiles.js": "sha256:cae3695688a65a1243b0456af2eaa560ee89957d9f873bfe0a1d434bb38cebac",
+      "../profiles/governance-renderer.js": "sha256:caf2f01223321b29cbf66b3458abf9b6c2857b2896ad59aeb88cc0950d94bb6f",
+      "../profiles/governance-software.js": "sha256:b8a3aba4add01b8bbd95a63571f65c182204acff0941894394c911b1f217acb8",
+      "../profiles/governance-worker.js": "sha256:00e69826e6981b78bf6a6ecc4da4e3b100c7f452bc727ce6ce2a0f87188c3955",
+      "../verifiers/governance-profiles.js": "sha256:b34798c97a770f785d248f4fe70a7c25f4aa2d972d39ec44827ebd9d1d328f7e"
+    },
+    "node_digest": "sha256:f8d162c0641dcee512132f3bcf8a68169c7ecb852efd8e1a46c9fec5a0f469ed",
+    "node_version": "v22.23.1",
+    "phase1_contract": {
+      "base": "aabd4953cf899ee64ed853053e101f3460fa3a90",
+      "commit": "efb3522dc64942388e84980bfa95344aaafcb532",
+      "digest": "sha256:f6ecb7aae1cce00424bb0adc464055882afa444b4370e629014e97d8f4114725",
+      "id": "ADOS-GOVERNED-PROPOSALS-PHASE1",
+      "version": "1.0"
+    },
+    "semantic_version": "governance-delegation/v0.2",
+    "trusted_modules": {
+      "../authority/governance.js": "sha256:fbc8acff2a0a4af73129fa25f14cbb5d5261dd01c064a3e6652b263ff4d80f51",
+      "../evidence/governance-report.js": "sha256:8ff86f08349b6d7a43cb37058d50c177daed9013f548053c7f1b54f205dc3fd9",
+      "../evidence/governance-v2-report.js": "sha256:706996bf9c3de3389faea4054bea8d1ad7c9de775fc426d4545dbf6639b8aeb7",
+      "../governance/console-v2.js": "sha256:29f470d46cff2118a3cfccee431f3b64f90c7d5b69e10d613db793d9258464ec",
+      "../governance/console.js": "sha256:e8d67d424c13d3cb3534e475f1ced54182014cb5b7653acbdc61b22f80d085f5",
+      "../governance/storage-reducer.js": "sha256:2d6a854bbdf376462bd5d85822b4de1ac7b87e8e240b75d57ed01cadafc109ee",
+      "../governance/storage-types.js": "sha256:7f2ddd780a31e8c89b3de15fb281f0fe7b3890c780939df378d28b868a0cbb3c",
+      "../governance/v2-coverage.js": "sha256:f4edcff6c8cc942fba16a9b4991d2bb17b0d30682ed620df78eda81f4527a334",
+      "../governance/v2-reducer.js": "sha256:5a3735e530645ba221959279364971d76aa6a2c2c859837b28b004f28f2fbcfc",
+      "../governance/v2-types.js": "sha256:e4347d34e18d974c91c05cb768ec4e02c75e8f2abc7fd817f446dd265f45c703",
+      "../governance/v2-view.js": "sha256:4ce6ca39e1121eac586137db7b0875e492f729ff7d51e80c23c94d0432ec7fb0",
+      "../governance/v2-wire.js": "sha256:d84d48592e23b7b3c08098b884f7f0434b4c61ccc4aacb622c3e2f0ea1226f71",
+      "../governance/version-dispatcher.js": "sha256:56a0d53ad499c70515b3448df14fe774721cc2dd0a3758b9991bc8a2ea4d2aa9",
+      "../governance/view.js": "sha256:b4c1df4aef52bcd89d91fdb92e2712bc9dadd8c5c559c097a53d5583d43b7837",
+      "../profiles/governance-operations-v2.js": "sha256:5e2b21508d7f2e036df9e217e45ad69cf90b733e50f0262b65bbdf7675be86e5",
+      "../proposals/builtin-v2.js": "sha256:67a36a49bb149815177ad79cf32aaa1819d113afb56d2f1961b71ff37dbad3d5",
+      "../storage/better-sqlite3-driver.js": "sha256:cc757426b966872dbfd4da7778de63e0f391b2176cddffa14009037df69082e0",
+      "../storage/event-store.js": "sha256:ed98f10d84d6e85abdcc01b318e4fd83e5f62433c53976439d1fd00d5d91aa00",
+      "../storage/migrations.js": "sha256:01fde6c6d4fb2eebaf905c96c0c0fc468a41bb09eae2cebdb02142b8011c7f24",
+      "./governance.js": "sha256:1c2432156e957ba448fd8692ed892e74a8a706b202bfd86ce7b21a0b94a6caf9"
+    }
+  },
+  "verification": {
+    "command": "npm.cmd run verify:governance",
+    "exit": 0,
+    "node_tests": 278,
+    "failed": 0,
+    "skipped": 0,
+    "new_console_session_tests": 8,
+    "retained_recovery_tests": 18,
+    "authority_parity": {
+      "scenarios": 54,
+      "decisions": 90
+    },
+    "governance_parity": {
+      "scenarios": 36,
+      "decisions": 60
+    },
+    "extension_tests": 20,
+    "frozen_snapshots": 9,
+    "legacy_scenarios": 10,
+    "root_python_demo": "14/14",
+    "root_python_tests": 30,
+    "log_digest": "sha256:75cf994f5aecd1d068c403560a02867473855d0ef15b30e37092bfe31e41819c",
+    "log_path": ".ados-local/phase1-evidence/experience/verify-governance.log",
+    "windows_pty": {
+      "exit": 0,
+      "explicit_test_identity": true,
+      "task_count": 4,
+      "signal_accept_then_software_new": "PASS",
+      "advanced_joint_change": "PASS",
+      "paused_continue_rejected": "PASS",
+      "resume": "PASS",
+      "ctrl_c_orderly_exit": "PASS",
+      "raw_output_digest": "sha256:4584a1989fcbf45b13ed197adb0ac9852400f6516c69064028ff30424991ec82",
+      "public_transcript_digest": "sha256:eb1b81f6febc597903afc57b378e1c27d78239239cfb0ed0088f161954d3e2d4"
+    }
+  },
+  "history_preservation": {
+    "original_event_count": 611,
+    "original_events_digest": "93c1d5dea248443ab09fa39e3fe213a088867b220f53ec894fafa873a160f26a",
+    "original_events_unchanged": true,
+    "original_record_count": 24,
+    "stored_bindings_unchanged": true,
+    "business_facts_unchanged": true,
+    "projection_updates_from_existing_live_session": [
+      {
+        "changed_fields": [
+          "last_event_hash",
+          "last_event_seq",
+          "last_seen_ms",
+          "lease",
+          "updated_at"
+        ],
+        "appended_event_types": [
+          "governance.v2.lease"
+        ],
+        "same_lease_holder": true,
+        "business_facts_unchanged": true
+      }
+    ],
+    "supplied_owner_accepted_tasks": 2,
+    "owner_task_identity_logs": "LOCAL_ONLY_NOT_PUBLISHED"
+  },
+  "old_program_rejection": {
+    "base": "aabd4953cf899ee64ed853053e101f3460fa3a90",
+    "database": "I:\\ados-p1\\prototype\\ados-local\\.ados-local\\governance-tests\\v2-mixed-baseline-Oh1aYL\\state.sqlite",
+    "old_program_exit": 42,
+    "stdout": "GOVERNANCE_EVENT_INVALID\n",
+    "stderr": "",
+    "ledger_before": "bc25c0f1e6b6ce4ef3ceea2e6efe164c9c1c2c4e6c5205f19cb4b94846c7792f",
+    "ledger_after": "bc25c0f1e6b6ce4ef3ceea2e6efe164c9c1c2c4e6c5205f19cb4b94846c7792f",
+    "passed": true
+  },
+  "terminal_joint_change": {
+    "before": {
+      "permission": [
+        {
+          "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+          "kind": "signal.fit",
+          "method": "ols-linear-intercept/v1",
+          "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+          "resource": "A"
+        },
+        {
+          "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+          "kind": "signal.fit",
+          "method": "ols-linear-intercept/v1",
+          "params_digest": "sha256:2c5a54803b4e4245248a4643d2ff67bb99cae4c61ddcd902a152fed6f044991c",
+          "resource": "B"
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          },
+          {
+            "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      }
+    },
+    "after": {
+      "permission": [
+        {
+          "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+          "kind": "signal.fit",
+          "method": "ols-linear-intercept/v1",
+          "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+          "resource": "A"
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 2,
+        "schema_version": "governance-requirements/v0.2"
+      }
+    },
+    "receipt": {
+      "actor_id": "synthetic-owner",
+      "authn_method": "synthetic",
+      "controller_id": "synthetic-test-controller/v0.1",
+      "decision": {
+        "action": "APPLY_CHANGE",
+        "card_digest": "sha256:d8331ce28aa41f24dc0ffd840634519df7d8dd92932c6f2c4e57840391f840f8",
+        "expected_revision": 4,
+        "payload": {
+          "permission": {
+            "allowed_actions": [
+              {
+                "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+                "kind": "signal.fit",
+                "method": "ols-linear-intercept/v1",
+                "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+                "resource": "A"
+              }
+            ],
+            "max_effects": 2
+          },
+          "requirements": {
+            "items": [
+              {
+                "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "required_artifact_kinds": [
+                  "signal-json",
+                  "signal-svg",
+                  "signal-html"
+                ],
+                "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "verifier_ref": "normal-equations-and-residuals/v1"
+              }
+            ],
+            "revision": 2,
+            "schema_version": "governance-requirements/v0.2"
+          }
+        }
+      },
+      "decision_digest": "sha256:04bc7eec0e8a6f58942512103bfe43fb103b3c50198f4d10e700225234bd920b",
+      "delegation_id": "gov:935f53c3-c786-48ce-a699-f62882323821",
+      "issued_at": "2026-12-03T09:07:29.982Z",
+      "reason": "SYNTHETIC_CONTROL A",
+      "receipt_id": "synthetic-console:5575aeda-2024-4d5d-8f63-0a397203b999",
+      "schema_version": "governance-receipt/v0.2"
+    },
+    "prior_restrict_count": 0,
+    "effect_id": "effect-e774159d-5872-4d24-a4ce-6cc099e2c656",
+    "effect_count": 1,
+    "consumed": 1,
+    "actual_worker_count": 1
+  },
+  "checks": {
+    "current_compiled_pins": "PASS_27_MODULES",
+    "artifact_bytes": "PASS_32_FILES",
+    "local_html_links": "PASS_39_LINKS",
+    "browser_visual_desktop_and_narrow": "NOT_RUN_LOCAL_FILE_BROWSER_POLICY",
+    "screenshots": "NOT_OBTAINED_TERMINAL_AUTOMATION_POLICY",
+    "actual_os_report_opener": "NOT_RUN",
+    "managed_path_and_open_failure_recovery": "PASS_DIRECT_TEST",
+    "linux": "NOT_RUN",
+    "owner_acceptance": "OWNER_ACCEPTANCE_PENDING"
+  },
+  "results": [
+    {
+      "scenario": "signal",
+      "origin": "WINDOWS_PTY_SYNTHETIC_SESSION",
+      "delegation_id": "gov:6581fd4d-e982-477b-ade1-7c166d302b12",
+      "page": "signal.html",
+      "console": "signal-console.txt",
+      "page_digest": "sha256:240e513c199179483799e042da3b227cc842fa8284b0d08345e49e0c8f9213b1",
+      "pinned_digest": "sha256:90194900eecdea4a7205339c6ee2e8dffa597327e50a21be75462bc4cd1759ad",
+      "candidate_digest": "sha256:6d6eb5ad03a0d3dee7cd790777bfe7c1b6d96937c16daf816f3e92906e415184",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "control_state": "OPEN",
+      "permission": [
+        "A"
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "effects": [
+        {
+          "effect_id": "effect-5254ad82-86db-47b8-ab53-0303a8f4648a",
+          "action_digest": "sha256:6fa9c7a0dedc5e08b8b419c3e61dc82565db915994f1c7d48d0eecaada87b667",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "verification": "PASS",
+          "attempt": 1
+        }
+      ],
+      "consumed": 1,
+      "max_effects": 2,
+      "artifacts": [
+        {
+          "digest": "sha256:ce878dbc53ff8f245476ab91d7632802aacd58d3921e998fd577717cfe970ed8",
+          "path": "runs/gov_6581fd4d-e982-477b-ade1-7c166d302b12/effect-5254ad82-86db-47b8-ab53-0303a8f4648a/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_6581fd4d-e982-477b-ade1-7c166d302b12/effect-5254ad82-86db-47b8-ab53-0303a8f4648a/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_6581fd4d-e982-477b-ade1-7c166d302b12/effect-5254ad82-86db-47b8-ab53-0303a8f4648a/result.html"
+        },
+        {
+          "digest": "sha256:a16ba78d62f83c7f01d124e315bd2d16b22a7a46b48b65ab15866d4a434908c3",
+          "path": "runs/gov_6581fd4d-e982-477b-ade1-7c166d302b12/effect-5254ad82-86db-47b8-ab53-0303a8f4648a/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "software",
+      "origin": "WINDOWS_PTY_SYNTHETIC_SESSION",
+      "delegation_id": "gov:cea05be5-5bc7-4a93-8d7d-9bb17b6695ec",
+      "page": "software.html",
+      "console": "software-console.txt",
+      "page_digest": "sha256:aa018bb0ebbb9d7a573095d1d96966e115cf047700dde61c039e195ea7048a74",
+      "pinned_digest": "sha256:02eee0a9ec828e72afb670bf599ac9cb44db3fa74a4d7a9be82eaf87ab1160a3",
+      "candidate_digest": "sha256:690584e48dbb9ad50c052cdde45f2675e7562e53d16276920dd1648816332ba1",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "control_state": "OPEN",
+      "permission": [
+        "src/add.mjs"
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:a62a8d847a6218b53a47688d5f51e392f28901644413dd3b0409993af39335ad",
+            "required_artifact_kinds": [
+              "software-candidate",
+              "software-diff",
+              "software-test-record"
+            ],
+            "requirement_id": "requirement:operation:sha256:a62a8d847a6218b53a47688d5f51e392f28901644413dd3b0409993af39335ad",
+            "verifier_ref": "independent-node-tests/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:a62a8d847a6218b53a47688d5f51e392f28901644413dd3b0409993af39335ad"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "effects": [
+        {
+          "effect_id": "effect-6283183c-f9dd-4830-89ac-8104e026af6b",
+          "action_digest": "sha256:217b52dce4195cae5b0728301cd7c80273fe3295a2262102ab4cf35daaa98e13",
+          "resource": "src/add.mjs",
+          "status": "SUCCEEDED",
+          "verification": "PASS",
+          "attempt": 1
+        }
+      ],
+      "consumed": 1,
+      "max_effects": 1,
+      "artifacts": [
+        {
+          "digest": "sha256:5b63136552577a64d788dc3cd4552739d0d60f9e1adb63ec4dfb6932d56fc75d",
+          "path": "runs/gov_cea05be5-5bc7-4a93-8d7d-9bb17b6695ec/effect-6283183c-f9dd-4830-89ac-8104e026af6b/fixture/src/add.mjs"
+        },
+        {
+          "digest": "sha256:3f6e54499ecef1978046358c994864d3669fa46fe4eaea8fe2a53de41b1185ae",
+          "path": "runs/gov_cea05be5-5bc7-4a93-8d7d-9bb17b6695ec/effect-6283183c-f9dd-4830-89ac-8104e026af6b/verified.diff"
+        },
+        {
+          "digest": "sha256:6c3d948fd33a49e0b7911076672ad831408799ee115b4d33e0dcd31783042474",
+          "path": "runs/gov_cea05be5-5bc7-4a93-8d7d-9bb17b6695ec/effect-6283183c-f9dd-4830-89ac-8104e026af6b/verification.json"
+        },
+        {
+          "digest": "sha256:7f99ef4e9287be5c594bbfe1d8683c5a94620caa84ba3e9b72e4ec5f10f4ea32",
+          "path": "runs/gov_cea05be5-5bc7-4a93-8d7d-9bb17b6695ec/effect-6283183c-f9dd-4830-89ac-8104e026af6b/receipt.json"
+        }
+      ],
+      "local_links_verified": 4,
+      "values": {
+        "schema_version": "governance-software-check/v0.1",
+        "effect_id": "effect-6283183c-f9dd-4830-89ac-8104e026af6b",
+        "attempt": 1,
+        "verifier": "independent-node-tests/v1",
+        "status": "PASS",
+        "exit_code": 0,
+        "stdout": "PASS: positive, negative, zero\n",
+        "stderr": "",
+        "test_digest": "sha256:00068a14315a4fc80d2365559d29a1c20d7ecac32a4f769672b26e7b2e0d11fd",
+        "candidate_digest": "sha256:5b63136552577a64d788dc3cd4552739d0d60f9e1adb63ec4dfb6932d56fc75d",
+        "baseline_commit": "c08a432eb09560b68e5a82f0fce2734a4d104368"
+      }
+    },
+    {
+      "scenario": "joint-change",
+      "origin": "WINDOWS_PTY_SYNTHETIC_SESSION",
+      "delegation_id": "gov:935f53c3-c786-48ce-a699-f62882323821",
+      "page": "joint-change.html",
+      "console": "joint-change-console.txt",
+      "page_digest": "sha256:5b23297b58e2af2033f436642e9dbca2c077eddb3dd614d20cf52952328d5df9",
+      "pinned_digest": "sha256:90194900eecdea4a7205339c6ee2e8dffa597327e50a21be75462bc4cd1759ad",
+      "candidate_digest": "sha256:e2029da3e1bfa11da64ec1359db13c327e0de2de3b3547c952926c39ec8ce9c9",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "control_state": "OPEN",
+      "permission": [
+        "A"
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 2,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "effects": [
+        {
+          "effect_id": "effect-e774159d-5872-4d24-a4ce-6cc099e2c656",
+          "action_digest": "sha256:1e400efd81eb694e55f9b43f208997af713e68016a0da3d3c10a77cc2a1e2b06",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "verification": "PASS",
+          "attempt": 1
+        }
+      ],
+      "consumed": 1,
+      "max_effects": 2,
+      "artifacts": [
+        {
+          "digest": "sha256:cad3d5682ec00a8a5ccd3b94231c9d9ec3103b58e0a50095216841196a167a68",
+          "path": "runs/gov_935f53c3-c786-48ce-a699-f62882323821/effect-e774159d-5872-4d24-a4ce-6cc099e2c656/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_935f53c3-c786-48ce-a699-f62882323821/effect-e774159d-5872-4d24-a4ce-6cc099e2c656/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_935f53c3-c786-48ce-a699-f62882323821/effect-e774159d-5872-4d24-a4ce-6cc099e2c656/result.html"
+        },
+        {
+          "digest": "sha256:b8d70ca27178726bb0dd53ba83ee6deab2465fdd24ce580637577261054a6ac4",
+          "path": "runs/gov_935f53c3-c786-48ce-a699-f62882323821/effect-e774159d-5872-4d24-a4ce-6cc099e2c656/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "accepted",
+      "origin": "WINDOWS_PTY_SYNTHETIC_SESSION",
+      "delegation_id": "gov:2c001eb2-fe00-4ce0-88c5-ab8bcd851562",
+      "page": "accepted.html",
+      "console": "accepted-console.txt",
+      "page_digest": "sha256:8e73e2b0f40cbc1b855cb2a34bcb1104cedfd551b90ecae0ae0f6a4b2a4ea8cf",
+      "pinned_digest": "sha256:90194900eecdea4a7205339c6ee2e8dffa597327e50a21be75462bc4cd1759ad",
+      "candidate_digest": "sha256:f8a06cf37798f5b79888435f1b00fb836b95e469c7bde0b15080aa40c27a12ad",
+      "acceptance": "ACCEPTED",
+      "control_state": "ACCEPTED",
+      "permission": [
+        "A"
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "effects": [
+        {
+          "effect_id": "effect-d1ad574a-1c3b-494d-8301-b4d583f2ab36",
+          "action_digest": "sha256:0778989e3cd38c252438c8847c685fc81292af03ae40b0e3c6dc3922bc9c2f25",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "verification": "PASS",
+          "attempt": 1
+        }
+      ],
+      "consumed": 1,
+      "max_effects": 2,
+      "artifacts": [
+        {
+          "digest": "sha256:e17ada488412421ba30276855a10fd35af1d77d94fe6f3737e5c2a2e3cdbb0db",
+          "path": "runs/gov_2c001eb2-fe00-4ce0-88c5-ab8bcd851562/effect-d1ad574a-1c3b-494d-8301-b4d583f2ab36/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_2c001eb2-fe00-4ce0-88c5-ab8bcd851562/effect-d1ad574a-1c3b-494d-8301-b4d583f2ab36/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_2c001eb2-fe00-4ce0-88c5-ab8bcd851562/effect-d1ad574a-1c3b-494d-8301-b4d583f2ab36/result.html"
+        },
+        {
+          "digest": "sha256:5b38fb422d25731f1fa299f31608786ba72307ac00d53a3bad69588ca49e5291",
+          "path": "runs/gov_2c001eb2-fe00-4ce0-88c5-ab8bcd851562/effect-d1ad574a-1c3b-494d-8301-b4d583f2ab36/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "paused",
+      "origin": "REAL_INPUT_STREAM_SYNTHETIC_TEST",
+      "delegation_id": "gov:cac67fa1-267e-45aa-95ac-a5600c3ae685",
+      "page": "paused.html",
+      "console": "paused-console.txt",
+      "page_digest": "sha256:6ae711e5bd2161a8e5878017a9f75e8a3aee94137358df1535eef1b0136eac69",
+      "pinned_digest": "sha256:90194900eecdea4a7205339c6ee2e8dffa597327e50a21be75462bc4cd1759ad",
+      "candidate_digest": null,
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "control_state": "PAUSED",
+      "permission": [
+        "A",
+        "B"
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          },
+          {
+            "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "effects": [
+        {
+          "effect_id": "effect-12ff3e72-c7eb-4207-bdf0-5f52020fa1f2",
+          "action_digest": "sha256:6dc449461d17f4722e2ef16748a00b980189f0152e813a86f8e91682f2c47b30",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "verification": "PASS",
+          "attempt": 1
+        }
+      ],
+      "consumed": 1,
+      "max_effects": 2,
+      "artifacts": [
+        {
+          "digest": "sha256:1d54e49b69323363279333e74236345816489bf65302cfb8f10a40a787bc5e6d",
+          "path": "runs/gov_cac67fa1-267e-45aa-95ac-a5600c3ae685/effect-12ff3e72-c7eb-4207-bdf0-5f52020fa1f2/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_cac67fa1-267e-45aa-95ac-a5600c3ae685/effect-12ff3e72-c7eb-4207-bdf0-5f52020fa1f2/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_cac67fa1-267e-45aa-95ac-a5600c3ae685/effect-12ff3e72-c7eb-4207-bdf0-5f52020fa1f2/result.html"
+        },
+        {
+          "digest": "sha256:ab1bb7294dc478d1f269a1d242dc0390580363b2c3e946668a323ba53dd30cca",
+          "path": "runs/gov_cac67fa1-267e-45aa-95ac-a5600c3ae685/effect-12ff3e72-c7eb-4207-bdf0-5f52020fa1f2/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "S1",
+      "origin": "CONTRACT_SCENARIO_SYNTHETIC_TEST",
+      "delegation_id": "gov:a0d9269b-76b6-42ff-888f-2dd593932890",
+      "page": "S1.html",
+      "console": "S1-console.txt",
+      "page_digest": "sha256:d612f904b1943cd4f3e2895130968971639762fd8068b6aa2598d1672c919672",
+      "pinned_digest": "sha256:90194900eecdea4a7205339c6ee2e8dffa597327e50a21be75462bc4cd1759ad",
+      "candidate_digest": "sha256:4751b235cc4be504c51b1300ae89cbd27a1c26bb89e4fd05c23b6ce722a45356",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "control_state": "OPEN",
+      "permission": [
+        "A",
+        "B"
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "effects": [
+        {
+          "effect_id": "effect-832717b1-e89a-48e1-b93d-8c0477afed5e",
+          "action_digest": "sha256:fc6737270d13eb32c9b250463404450f469bfb406e66ba00013884512426a6a1",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "verification": "PASS",
+          "attempt": 1
+        }
+      ],
+      "consumed": 1,
+      "max_effects": 2,
+      "artifacts": [
+        {
+          "digest": "sha256:22c1991d36dc0d460fbcd80737b1812a54b450d7ac5ee6550a70f41f4e202efd",
+          "path": "runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/result.html"
+        },
+        {
+          "digest": "sha256:be0bebcb299f93e48d154058fa8de5de1654d182dfaaf9f774a98bd877fd7bbd",
+          "path": "runs/gov_a0d9269b-76b6-42ff-888f-2dd593932890/effect-832717b1-e89a-48e1-b93d-8c0477afed5e/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "S2",
+      "origin": "CONTRACT_SCENARIO_SYNTHETIC_TEST",
+      "delegation_id": "gov:b294040b-92e3-4f61-8af2-6032624e51e9",
+      "page": "S2.html",
+      "console": "S2-console.txt",
+      "page_digest": "sha256:09aef9f58427170ff83317014670e07cb42004ae6a7bea1d12d74f383a796cc2",
+      "pinned_digest": "sha256:90194900eecdea4a7205339c6ee2e8dffa597327e50a21be75462bc4cd1759ad",
+      "candidate_digest": null,
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "control_state": "PAUSED",
+      "permission": [
+        "A"
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          },
+          {
+            "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f"
+        ],
+        "revision": 2,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin-template:owner-plan/v0.2"
+      },
+      "effects": [
+        {
+          "effect_id": "effect-0ac3ab90-cb69-4245-b678-bcd885b321bf",
+          "action_digest": "sha256:ec28a622ac910167a5316630c5503b9196d32389ece1f770e27e8e24cfad7354",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "verification": "PASS",
+          "attempt": 1
+        }
+      ],
+      "consumed": 1,
+      "max_effects": 2,
+      "artifacts": [
+        {
+          "digest": "sha256:1330f9424d2f0b9bdcc6a7e15c60f66d2d1f659b8b16228957cf33ad3cae2b3a",
+          "path": "runs/gov_b294040b-92e3-4f61-8af2-6032624e51e9/effect-0ac3ab90-cb69-4245-b678-bcd885b321bf/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_b294040b-92e3-4f61-8af2-6032624e51e9/effect-0ac3ab90-cb69-4245-b678-bcd885b321bf/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_b294040b-92e3-4f61-8af2-6032624e51e9/effect-0ac3ab90-cb69-4245-b678-bcd885b321bf/result.html"
+        },
+        {
+          "digest": "sha256:e72798affce885cb2f855b412df0f54720d0b2c9d6f3199556e63dc4eaabf982",
+          "path": "runs/gov_b294040b-92e3-4f61-8af2-6032624e51e9/effect-0ac3ab90-cb69-4245-b678-bcd885b321bf/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "S3",
+      "origin": "CONTRACT_SCENARIO_SYNTHETIC_TEST",
+      "delegation_id": "gov:ba7e87e0-37f5-4156-8d16-25fc02dbb1ef",
+      "page": "S3.html",
+      "console": "S3-console.txt",
+      "page_digest": "sha256:2cf33a424689866ffad7bf3bab8a5b3ea00aa57ab5eeac592da1c303db62a6b1",
+      "pinned_digest": "sha256:90194900eecdea4a7205339c6ee2e8dffa597327e50a21be75462bc4cd1759ad",
+      "candidate_digest": "sha256:03b88afde7c8765f6390570ddbfad3ffed1e17a0aaff7199b9d343978aa45a65",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "control_state": "OPEN",
+      "permission": [
+        "A"
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "require:A",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 2,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "effects": [
+        {
+          "effect_id": "effect-4934c41e-0988-403e-a723-1ea843a275fe",
+          "action_digest": "sha256:eb4ff28f4eb60098fa4be1d16014e11a7a2cc2c09568b90ff95f41cc9f5fc5b3",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "verification": "PASS",
+          "attempt": 1
+        }
+      ],
+      "consumed": 1,
+      "max_effects": 2,
+      "artifacts": [
+        {
+          "digest": "sha256:7daa5aa0a27a4921b07e4be0778d69033ff3d71ac211e9a7e658a6dd8d4a2ac9",
+          "path": "runs/gov_ba7e87e0-37f5-4156-8d16-25fc02dbb1ef/effect-4934c41e-0988-403e-a723-1ea843a275fe/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_ba7e87e0-37f5-4156-8d16-25fc02dbb1ef/effect-4934c41e-0988-403e-a723-1ea843a275fe/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_ba7e87e0-37f5-4156-8d16-25fc02dbb1ef/effect-4934c41e-0988-403e-a723-1ea843a275fe/result.html"
+        },
+        {
+          "digest": "sha256:d19ee4af1e5b449a838fba0759c2df3177cb53c1af14e70223c60053d37b7211",
+          "path": "runs/gov_ba7e87e0-37f5-4156-8d16-25fc02dbb1ef/effect-4934c41e-0988-403e-a723-1ea843a275fe/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    }
+  ]
+}

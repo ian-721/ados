@@ -1,0 +1,13 @@
+{
+  "schema_version": "governance-software-check/v0.1",
+  "effect_id": "effect-6283183c-f9dd-4830-89ac-8104e026af6b",
+  "attempt": 1,
+  "verifier": "independent-node-tests/v1",
+  "status": "PASS",
+  "exit_code": 0,
+  "stdout": "PASS: positive, negative, zero\n",
+  "stderr": "",
+  "test_digest": "sha256:00068a14315a4fc80d2365559d29a1c20d7ecac32a4f769672b26e7b2e0d11fd",
+  "candidate_digest": "sha256:5b63136552577a64d788dc3cd4552739d0d60f9e1adb63ec4dfb6932d56fc75d",
+  "baseline_commit": "c08a432eb09560b68e5a82f0fce2734a4d104368"
+}

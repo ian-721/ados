@@ -1,0 +1,17 @@
+{
+  "schema_version": "governance-worker-receipt/v0.1",
+  "effect_id": "effect-6283183c-f9dd-4830-89ac-8104e026af6b",
+  "attempt": 1,
+  "profile_id": "local-code-repair/v0.1",
+  "input_digest": "sha256:75cfacb7faac086c50b23ac4b29a709eb8680999e6756f620ca76d42aba07cab",
+  "method": "fixed-addition-patch/v1",
+  "resource": "src/add.mjs",
+  "output_identity": "sha256:449ad337a1484895b9956dc892ccf622460b21ec504f85b43dcbd9ca8d3b13df",
+  "artifacts": [
+    {
+      "path": "fixture/src/add.mjs",
+      "digest": "sha256:5b63136552577a64d788dc3cd4552739d0d60f9e1adb63ec4dfb6932d56fc75d",
+      "kind": "software-candidate"
+    }
+  ]
+}

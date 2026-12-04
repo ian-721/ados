@@ -1,0 +1,22 @@
+Validated code: 696999188f137c096ff962485c29139c7da5abf3
+Command: npm.cmd run verify:governance
+Exit: 0
+# tests 278
+# pass 278
+# fail 0
+# skipped 0
+# tests 1
+# pass 1
+# fail 0
+# skipped 0
+# tests 1
+# pass 1
+# fail 0
+# skipped 0
+# tests 20
+# pass 20
+# fail 0
+# skipped 0
+PASS_CONTRACTS (PASS)
+9 vendored contract/schema snapshots verified against the pinned manifest.
+SYNTHETIC_CONTROL: 10 real bounded scenarios verified; OWNER_ACCEPTANCE_PENDING

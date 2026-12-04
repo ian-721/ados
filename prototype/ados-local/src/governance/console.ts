@@ -1,10 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { userInfo } from "node:os";
 import { createInterface } from "node:readline";
-import { GovernanceCoordinator, readGovernanceStatus } from "../coordinator/governance.js";
-import { SIGNAL_PROFILE, SOFTWARE_PROFILE } from "../profiles/governance-profiles.js";
+import { GovernanceCoordinator, readGovernanceRecordStatus, safeGovernanceName, type GovernanceTestHost } from "../coordinator/governance.js";
+import { SIGNAL_PROFILE, SOFTWARE_PROFILE, planProfile, profileFixturePath } from "../profiles/governance-profiles.js";
 import { governanceCardDigest, type GovernanceRecord, type GovernanceReceipt, type GovernanceDecisionAction, type GovernanceRestriction } from "./storage-types.js";
 import { buildGovernanceView, renderGovernanceConsole, terminalSafeText } from "./view.js";
+import { execFile } from 'node:child_process';
+import { resolve, join } from 'node:path';
+import type { Readable, Writable } from 'node:stream';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { sha256Text } from '../canonical/index.js';
+import type { AnyGovernanceRecord } from './version-dispatcher.js';
+import { governanceDecisionDigestV2, type GovernanceReceiptV2, type GovernanceDecisionV2, type GovernanceRecordV2 } from './v2-types.js';
+import { buildGovernanceV2View, renderGovernanceV2Console, renderGovernanceV2Brief } from './v2-view.js';
+import { assertCurrentV2Preview, displayedV2DecisionIsCurrent, makeOwnerReceiptV2, parseResourceSelection, prepareConsoleDecisionV2, renderConsoleDecisionV2, renderApprovalV2 } from './console-v2.js';
 
 export function requireOwnerChannel(): void {
   if (process.stdin.isTTY !== true || process.stdout.isTTY !== true) throw new Error("OWNER_CHANNEL_REQUIRED:请在本地交互终端运行 npm run governance；管道、环境变量或自动 yes 均不能批准。");
@@ -45,145 +55,337 @@ export function ownerRestorableRecords(records: readonly GovernanceRecord[]): Go
   return records.filter(record => !record.seed.synthetic);
 }
 
-/** Only the existing CLI dispatches this entry. No synthetic controller or approval bypass is exposed. */
+function assertConsoleBinding(record: AnyGovernanceRecord, packageRoot: string): void {
+  const binding = record.seed.inputs.implementation as { node_version: string; node_digest: string; lock_digest: string; modules: Record<string, string>; trusted_modules?: Record<string, string> };
+  const base = new URL('../coordinator/governance.js', import.meta.url);
+  if (binding.node_version !== process.version || binding.node_digest !== sha256Text(readFileSync(process.execPath)) ||
+      binding.lock_digest !== sha256Text(readFileSync(join(packageRoot, 'package-lock.json'))) ||
+      Object.entries({ ...binding.modules, ...binding.trusted_modules }).some(([path, digest]) => sha256Text(readFileSync(fileURLToPath(new URL(path, base)))) !== digest)) {
+    throw new Error('SCOPE_MISMATCH:pinned implementation 不匹配；已保留旧任务，未获取写 lease。请用原固定构建处理；本构建可创建新任务。');
+  }
+}
+
+/** Open only the exact report produced for the current coordinator, never input text. */
+export async function openGovernanceReport(coordinator: GovernanceCoordinator, opener = openLocalFile): Promise<string> {
+  const expected = resolve(coordinator.runtimeRoot, 'views', `${safeGovernanceName(coordinator.currentRecord().delegation_id)}.html`);
+  const actual = resolve(coordinator.report());
+  if (actual !== expected) throw new Error('INVALID_REPORT_PATH');
+  try { await opener(actual); }
+  catch (error) { throw new Error(`成果页打开失败：${error instanceof Error ? error.message : String(error)}；完整路径：${actual}`); }
+  return actual;
+}
+
+function openLocalFile(path: string): Promise<void> {
+  return new Promise((done, fail) => {
+    // The path is data on stdin, not PowerShell code; no shell or user URL is evaluated.
+    if (process.platform === 'win32') {
+      const child = execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '$p=[Console]::In.ReadToEnd(); Start-Process -FilePath $p -ErrorAction Stop'],
+        { windowsHide: true, timeout: 10000 }, error => error ? fail(error) : done());
+      child.stdin?.on('error', fail);
+      child.stdin?.end(path);
+    } else execFile(process.platform === 'darwin' ? 'open' : 'xdg-open', [path], { timeout: 10000 }, error => error ? fail(error) : done());
+  });
+}
+
+interface ConsoleTestHost extends GovernanceTestHost {
+  readonly onCoordinator?: (coordinator: GovernanceCoordinator) => void;
+  readonly openReport?: (path: string) => Promise<void>;
+}
+interface ConsoleSessionOptions {
+  readonly packageRoot?: string;
+  readonly input: Readable;
+  readonly output: Writable;
+  /** Explicit isolated test host, never supplied by governanceMain, argv or environment. */
+  readonly testHost?: ConsoleTestHost;
+  readonly runtimeRoot?: string;
+  readonly openId?: string;
+}
+
+/** One input stream and one coordinator at a time. Production always checks the real TTY. */
+export async function governanceConsoleSession(options: ConsoleSessionOptions): Promise<void> {
+  if (!options.testHost) requireOwnerChannel();
+  const packageRoot = options.packageRoot ?? process.cwd();
+  const terminal = createInterface({ input: options.input, output: options.output, terminal: options.input === process.stdin && process.stdin.isTTY === true, historySize: 0 });
+  const lines: string[] = [];
+  let ended = false, wake: (() => void) | undefined;
+  let coordinator: GovernanceCoordinator | undefined;
+  const taskHosts = new Set<GovernanceCoordinator>();
+  const closing = new Map<GovernanceCoordinator, Promise<void>>();
+  let signalEnd!: () => void;
+  const ending = new Promise<void>(done => { signalEnd = done; });
+  const output = (text: string): void => { options.output.write(text); };
+  const onLine = (line: string): void => { if (!ended) { lines.push(line); wake?.(); } };
+  const onEnd = (): void => {
+    if (ended) return;
+    ended = true; lines.length = 0; signalEnd(); wake?.();
+    // Start closing the captured host now, even while an external opener is pending.
+    if (coordinator) void closeHost(coordinator).catch(errorText);
+  };
+  const onInterrupt = (): void => { lines.length = 0; onEnd(); terminal.close(); };
+  terminal.on('line', onLine); terminal.on('close', onEnd); terminal.on('SIGINT', onInterrupt);
+  if (options.input === process.stdin) process.on('SIGINT', onInterrupt);
+  const EXIT = Symbol('exit'), BACK = Symbol('back');
+  const read = async (prompt: string): Promise<string> => {
+    output(prompt);
+    while (!lines.length && !ended) await new Promise<void>(done => { wake = done; });
+    wake = undefined;
+    if (ended || !lines.length) throw EXIT;
+    const line = lines.shift()!.trim();
+    if (['q', 'quit', 'exit'].includes(line)) throw EXIT;
+    if (['back', 'menu', '返回'].includes(line)) throw BACK;
+    return line;
+  };
+  const errorText = (error: unknown): void => output(`操作未完成：${terminalSafeText(error instanceof Error ? error.message : String(error))}\n`);
+  const isInputError = (error: unknown): boolean => error instanceof Error && /^(INVALID_INPUT|SCOPE_MISMATCH):/.test(error.message);
+  const select = async (label: string, available: readonly string[], defaults: readonly string[], empty = false): Promise<readonly string[]> => {
+    while (true) {
+      output(`${label}：${available.map((item, index) => `${index + 1}=${item}`).join('，')}${empty ? '；-=空计划' : ''}。可输入序号或精确资源；逗号分隔。\n`);
+      const answer = await read(`ADOS 配置 · ${label} [回车=${defaults.join(',') || '-'}；back 返回；q 退出]> `);
+      const tokens = answer.split(',').map(item => item.trim());
+      const mapped = tokens.every(item => /^[1-9]\d*$/.test(item)) ? tokens.map(item => available[Number(item) - 1] ?? item).join(',') : answer;
+      try { return parseResourceSelection(mapped || defaults.join(',') || '-', available, empty); }
+      catch (error) { if (!isInputError(error)) throw error; errorText(error); }
+    }
+  };
+  type Selection = { permissionResources: readonly string[]; requirementResources: readonly string[]; planResources: readonly string[] };
+  const advanced = async (profile: string, defaults?: Selection): Promise<Selection> => {
+    const resources = planProfile(profile, profileFixturePath(packageRoot)).resources;
+    const permissionResources = await select('许可', resources, defaults?.permissionResources ?? resources);
+    const requirementResources = await select('必交要求', resources, defaults?.requirementResources ?? resources);
+    const planResources = await select('计划', resources, defaults?.planResources ?? requirementResources, true);
+    return { permissionResources, requirementResources, planResources };
+  };
+  const receiptV2 = (record: GovernanceRecordV2, decision: GovernanceDecisionV2, reason: string): GovernanceReceiptV2 => {
+    if (!options.testHost) return makeOwnerReceiptV2(record, decision, reason);
+    if (!record.seed.synthetic) throw new Error('OWNER_CHANNEL_REQUIRED:测试通道不能控制真实任务');
+    return { schema_version: 'governance-receipt/v0.2', receipt_id: `synthetic-console:${randomUUID()}`, delegation_id: record.delegation_id,
+      actor_id: record.seed.owner_actor_id, controller_id: 'synthetic-test-controller/v0.1', authn_method: 'synthetic',
+      decision, decision_digest: governanceDecisionDigestV2(decision), issued_at: options.testHost.now?.() ?? new Date().toISOString(), reason: `SYNTHETIC_CONTROL ${reason}` };
+  };
+  const closeHost = (host: GovernanceCoordinator): Promise<void> => {
+    const existing = closing.get(host);
+    if (existing) return existing;
+    const stopped = (async () => {
+      try {
+        if (taskHosts.has(host)) {
+          let record: AnyGovernanceRecord | undefined;
+          try { record = host.currentRecord(); }
+          catch (error) { if (!(error instanceof Error && error.message === 'INVALID_INPUT:no delegation open')) throw error; }
+          // close() already pauses unfinished work. An unaccepted candidate must
+          // retain the same leave-task consequence, using the existing control API.
+          if (record?.control_state === 'OPEN' && record.grant !== null && record.candidate !== null) {
+            const reason = 'Leave task: pause new admission; not acceptance';
+            if (record.schema_version === 'governance-delegation/v0.2') {
+              await host.controlV2(receiptV2(record, prepareConsoleDecisionV2(record, 'pause', ''), reason));
+            } else await host.control(options.testHost ? {
+              receipt_id: `synthetic-console:${randomUUID()}`, delegation_id: record.delegation_id, action: 'PAUSE',
+              actor_id: record.seed.owner_actor_id, controller_id: 'synthetic-test-controller/v0.1', authn_method: 'synthetic',
+              candidate_digest: governanceCardDigest(record), expected_revision: record.revision,
+              issued_at: options.testHost.now?.() ?? new Date().toISOString(), reason,
+            } : makeOwnerReceipt(record, 'PAUSE', reason));
+          }
+        }
+      } finally { await host.close(); }
+    })();
+    closing.set(host, stopped);
+    return stopped;
+  };
+  const createHost = (): GovernanceCoordinator => {
+    const host = new GovernanceCoordinator({ packageRoot, ...(options.testHost ? { testHost: options.testHost, runtimeRoot: options.runtimeRoot } : {}) });
+    options.testHost?.onCoordinator?.(host); return host;
+  };
+  let initialId = options.openId;
+  let next = 'menu';
+  try {
+    while (!ended) {
+      try {
+        if (!coordinator) coordinator = createHost();
+        let profile: string | undefined, selection: Selection | undefined;
+        if (next === 'selected') { next = 'menu'; }
+        else if (initialId) { const id = initialId; initialId = undefined; assertConsoleBinding(readGovernanceRecordStatus(packageRoot, id, coordinator.runtimeRoot), packageRoot); taskHosts.add(coordinator); await coordinator.openRecord(id); }
+        else {
+          let choice = next === 'list' ? '3' : '';
+          next = 'menu';
+          while (!['1', '2', '3', '4', '5'].includes(choice)) {
+            output('\nADOS 主菜单\n1  信号演示：选择要交付的拟合结果\n2  软件演示：固定加法修复\n3  已有任务（仅观察，不自动恢复）\n4  历史 v0.1 信号模板\n5  历史 v0.1 软件模板\nq  退出整个程序\n');
+            choice = await read('ADOS 主菜单> ');
+            if (/^npm(?:\.cmd)? run governance$/.test(choice)) output('你已在 ADOS 内。任务中输入 menu 返回主菜单；q 才退出到 PowerShell。\n');
+            else if (!['1', '2', '3', '4', '5'].includes(choice)) output('请选择显示的 1–5 或 q；尚未创建任务。\n');
+          }
+          if (choice === '3') {
+            const records = coordinator.listRecords().filter(record => record.seed.synthetic === Boolean(options.testHost));
+            if (!records.length) { output('尚无可打开的任务；返回主菜单。\n'); continue; }
+            output('任务列表（打开只观察；旧构建绑定不匹配时保留旧任务，使用对应原构建）\n');
+            records.forEach((record, index) => output(`${index + 1}  ${record.schema_version === 'governance-delegation/v0.2' ? terminalSafeText(buildGovernanceV2View(record).delivery_title) : terminalSafeText(record.seed.goal)} · ${record.control_state} · ${record.acceptance}\n`));
+            let index = -1;
+            while (index < 0 || index >= records.length) { const value = await read('ADOS 任务列表 · 序号／back／q> '); index = /^[1-9]\d*$/.test(value) ? Number(value) - 1 : -1; if (index < 0 || index >= records.length) output('无此序号，请按上方列表选择；没有打开或控制任务。\n'); }
+            const record = records[index]!, current = coordinator.listRecords().find(item => item.delegation_id === record.delegation_id);
+            if (!current || current.last_event_hash !== record.last_event_hash) { output('任务列表已变化，请重新选择。\n'); next = 'list'; continue; }
+            assertConsoleBinding(record, packageRoot);
+            taskHosts.add(coordinator);
+            await coordinator.openRecord(record.delegation_id);
+          } else if (choice === '4' || choice === '5') coordinator.create(choice === '4' ? SIGNAL_PROFILE : SOFTWARE_PROFILE);
+          else {
+            profile = choice === '1' ? SIGNAL_PROFILE : SOFTWARE_PROFILE;
+            if (choice === '1') {
+              let value = '';
+              while (!['1', '2', '3', 'a'].includes(value)) { output('交付目标：1 仅 A；2 仅 B；3 A 和 B；a 高级：分别配置许可／要求／计划\n'); value = await read('ADOS 新信号任务 · 目标（无默认批准；back／q）> '); if (!['1', '2', '3', 'a'].includes(value)) output('请选择 1、2、3 或 a。\n'); }
+              if (value === 'a') selection = await advanced(profile);
+              else { const resources = value === '1' ? ['A'] : value === '2' ? ['B'] : ['A', 'B']; selection = { permissionResources: [...resources], requirementResources: [...resources], planResources: [...resources] }; }
+            } else selection = { permissionResources: ['src/add.mjs'], requirementResources: ['src/add.mjs'], planResources: ['src/add.mjs'] };
+            coordinator.createV2(profile, selection);
+          }
+        }
+        // All callbacks capture this task host, never a mutable coordinator for the next task.
+        const host = coordinator;
+        taskHosts.add(host);
+        let live = true, driving: Promise<void> | undefined;
+        const launch = (): void => {
+          if (ended || closing.has(host)) return;
+          if (driving) { output('当前任务仍在观察 worker；没有另启一次执行。\n'); return; }
+          driving = host.start().catch(errorText).finally(() => {
+            driving = undefined;
+            if (live && !ended) {
+              const record = host.currentRecord();
+              if (record.schema_version === 'governance-delegation/v0.2') output(renderGovernanceV2Brief(buildGovernanceV2View(record)));
+              output('状态有更新，按回车显示当前操作；旧序号不会用于新状态。\n');
+              try { host.report(); } catch (error) { errorText(error); }
+            }
+          });
+        };
+        try {
+          let stay = true;
+          while (stay && !ended) {
+            const displayed = host.currentRecord();
+            const v2 = displayed.schema_version === 'governance-delegation/v0.2';
+            const view = v2 ? buildGovernanceV2View(displayed) : null;
+            if (view && displayed.grant === null && displayed.control_state === 'OPEN') output(renderApprovalV2(displayed as GovernanceRecordV2, join(host.runtimeRoot, 'runs')));
+            else output(view ? renderGovernanceV2Brief(view) : renderGovernanceConsole(buildGovernanceView(displayed as GovernanceRecord)));
+            const actions: [string, string][] = [];
+            if (view?.available_actions.includes('approve')) actions.push(['approve', '批准并开始'], ['adjust', '调整／高级设置']);
+            else {
+              actions.push(['report', '查看成果（只读）']);
+              if (view?.available_actions.includes('accept')) actions.push(['accept', '接受本任务成果'], ['reject', '拒绝当前候选']);
+              if (view?.available_actions.includes('resume')) actions.push(['resume', '恢复原许可并重新检查']);
+              if (view?.available_actions.includes('pause')) actions.push(['pause', '暂停新增业务（当前 worker 可完成）']);
+              if (view?.available_actions.includes('continue')) actions.push(['continue', view.effects.some(effect => effect.status === 'INTENT_RECORDED') ? '尝试恢复未派发动作（重新检查）' : '继续当前计划（重新检查）']);
+              if (view?.available_actions.includes('cancel')) actions.push(['edit', '调整要求／许可／计划'], ['cancel', '取消任务并请求终止']);
+            }
+            actions.push(['inspect', '完整详情'], ['new', '新任务（关闭新增业务并等待当前观察）'], ['list', '任务列表（关闭新增业务并等待当前观察）'], ['menu', '返回主菜单（关闭新增业务并等待当前观察）'], ['quit', '退出程序（有序关闭）']);
+            actions.forEach(([_, label], index) => output(`${index + 1} ${label}${index % 2 === 1 || index === actions.length - 1 ? '\n' : '  |  '}`));
+            let input: string;
+            try { input = await read('ADOS 当前任务> '); } catch (error) { if (error === BACK) { stay = false; continue; } throw error; }
+            if (!input) continue;
+            if (/^npm(?:\.cmd)? run governance$/.test(input)) { output('当前已在 ADOS；menu 返回主菜单，new 新任务，q 退出到 PowerShell。\n'); continue; }
+            try {
+              if (/^\d+$/.test(input)) {
+                const index = Number(input) - 1;
+                if (!actions[index]) throw new Error('INVALID_INPUT:请选择本次显示的序号');
+                const current = host.currentRecord();
+                const sameCard = current.schema_version === 'governance-delegation/v0.2' && displayed.schema_version === current.schema_version
+                  ? displayedV2DecisionIsCurrent(displayed, current) : current.schema_version === 'governance-delegation/v0.1' && displayed.schema_version === current.schema_version && displayedDecisionIsCurrent(displayed, current);
+                if (!sameCard || JSON.stringify(current.effects) !== JSON.stringify(displayed.effects)) { output('菜单已过期；请核对刷新后的操作重新选择，未执行旧序号。\n'); continue; }
+                input = actions[index]![0];
+              }
+              if (input === 'quit') throw EXIT;
+              if (['new', 'list', 'menu'].includes(input)) { next = input === 'list' ? 'list' : 'menu'; stay = false; continue; }
+              if (input === 'report' || input === '查看成果') { const path = await Promise.race([openGovernanceReport(host, options.testHost?.openReport), ending.then(() => { throw EXIT; })]); if (ended) throw EXIT; output(`已请求打开只读成果页：${terminalSafeText(path)}\n`); continue; }
+              if (input === 'inspect') { output(view ? renderGovernanceV2Console(buildGovernanceV2View(host.currentV2())) : renderGovernanceConsole(buildGovernanceView(host.current()))); output(`只读成果页：${terminalSafeText(host.report())}\n`); continue; }
+              if (input === 'help') { output('也可输入 change、require、plan、restrict quota；缺参数会引导补充。confirm 只确认当前预览，discard 放弃。\n'); continue; }
+              if (v2) {
+                const current = host.currentV2();
+                if (!displayedV2DecisionIsCurrent(displayed as GovernanceRecordV2, current)) { output('卡片已更新；请核对后重新选择。本次未记录决定。\n'); continue; }
+                if (input === 'adjust') {
+                  if (current.grant !== null || current.control_state !== 'OPEN') throw new Error('AUTHORITY_CLOSED:高级创建仅用于未批准草稿');
+                  selection = await advanced(current.seed.profile_id, { permissionResources: current.current_scope.map(scope => scope.resource), requirementResources: view!.requirements.map(item => item.resource), planResources: view!.plan });
+                  profile = current.seed.profile_id;
+                  live = false; await closeHost(host); if (ended) throw EXIT; coordinator = createHost(); coordinator.createV2(profile, selection); taskHosts.add(coordinator);
+                  output('旧未批准草稿保留；新的独立配置尚未批准。\n');
+                  stay = false; next = 'draft'; continue;
+                }
+                if (input === 'edit') {
+                  output('调整：1 联合改变要求与许可；2 只改要求；3 只改计划；4 收紧额度；5 禁止新增 B 拟合\n');
+                  const option = await read('ADOS 调整 · 序号／back／q> ');
+                  const edits: Record<string, string> = { '1': 'change', '2': 'require', '3': 'plan', '4': 'restrict quota', '5': 'restrict B' };
+                  if (!edits[option]) throw new Error('INVALID_INPUT:请选择显示的调整操作'); input = edits[option]!;
+                }
+                const space = input.indexOf(' '), command = space < 0 ? input : input.slice(0, space);
+                let rest = space < 0 ? '' : input.slice(space + 1).trim();
+                if (command === 'continue') {
+                  if (current.control_state === 'PAUSED') throw new Error('AUTHORITY_CLOSED:任务已暂停；请选择“恢复原许可并重新检查”或 resume，不会自动恢复');
+                  if (rest || current.control_state !== 'OPEN' || current.grant === null) throw new Error('AUTHORITY_CLOSED:continue 需要已批准且 OPEN');
+                  launch(); continue;
+                }
+                if (['change', 'require', 'plan'].includes(command) && !rest) {
+                  const defaults = command === 'plan' ? view!.plan : view!.requirements.map(item => item.resource);
+                  rest = (await select(command === 'plan' ? '计划' : '必交要求', view!.capabilities.map(item => item.resource), defaults, command === 'plan')).join(',') || '-';
+                }
+                if (command === 'restrict' && rest === 'quota') {
+                  while (true) { const value = await read(`ADOS 收紧额度 · 当前 ${current.current_max_effects}，输入 0–${current.current_max_effects}（无默认；back／q）> `); if (/^(0|[1-9]\d*)$/.test(value) && Number(value) <= current.current_max_effects) { rest = `quota ${value}`; break; } output('请输入不高于当前上限的整数；尚未生成决定。\n'); }
+                }
+                if (command === 'reject' && !rest) { rest = await read('ADOS 拒绝原因（不可为空；back／q）> '); }
+                assertCurrentV2Preview(current, host.currentV2());
+                if (command === 'plan') {
+                  const resources = parseResourceSelection(rest, view!.capabilities.map(item => item.resource), true);
+                  const operations = resources.map(resource => current.seed.capabilities.find(item => item.scope.resource === resource)!.operation_ref);
+                  output(`计划：${view!.plan.join(' → ') || '空'} → ${resources.join(' → ') || '空'}；许可、要求和已耗额度不变；不自动启动。\n`);
+                  const confirmation = await read('ADOS 计划预览 · confirm 应用／discard 放弃> ');
+                  if (confirmation === 'confirm') { assertCurrentV2Preview(current, host.currentV2()); host.revisePlan(operations, 'builtin_template:owner-plan/v0.2'); }
+                  else output('预览已放弃，未修改计划。\n');
+                  continue;
+                }
+                const decision = prepareConsoleDecisionV2(current, command, rest);
+                if (['RESTRICT_PERMISSION', 'REVISE_REQUIREMENTS', 'APPLY_CHANGE'].includes(decision.action)) {
+                  output(renderConsoleDecisionV2(current, decision, false) + '\n');
+                  let confirmation = await read('ADOS 变更预览 · confirm／inspect／discard> ');
+                  while (confirmation === 'inspect') { output(renderConsoleDecisionV2(current, decision, true) + '\n'); confirmation = await read('ADOS 变更预览 · confirm／discard> '); }
+                  if (confirmation !== 'confirm') { output('预览已放弃，未记录控制回执。\n'); continue; }
+                  assertCurrentV2Preview(current, host.currentV2());
+                }
+                if ((decision.action === 'ACCEPT' || decision.action === 'REJECT') && !buildGovernanceV2View(host.currentV2()).available_actions.includes('accept')) throw new Error('VERIFICATION_FAILED:当前候选不可验收');
+                await host.controlV2(receiptV2(current, decision, rest || `明确选择 ${command}`));
+                if (ended) throw EXIT;
+                if (decision.action === 'APPROVE' || decision.action === 'RESUME') launch();
+                host.report();
+              } else {
+                // Historical v1 commands keep their original scope/control/receipt semantics.
+                const current = host.current();
+                if (!displayedDecisionIsCurrent(displayed as GovernanceRecord, current)) { output('旧版本卡片已变化，请重新选择。\n'); continue; }
+                const [command, ...parts] = input.split(' '); const rest = parts.join(' ');
+                if (command === 'continue') { if (current.grant === null || current.control_state !== 'OPEN') throw new Error('AUTHORITY_CLOSED:暂停请使用 resume'); launch(); continue; }
+                const action = ({ approve: 'APPROVE', pause: 'PAUSE', resume: 'RESUME', cancel: 'CANCEL', accept: 'ACCEPT', reject: 'REJECT', restrict: 'RESTRICT' } as Record<string, GovernanceDecisionAction>)[command!];
+                if (!action || (action === 'REJECT' && !rest)) throw new Error('INVALID_INPUT:输入 inspect 查看旧版本命令；reject 需要原因');
+                await host.control(makeOwnerReceipt(current, action, rest || `Owner entered ${command}`), action === 'RESTRICT' ? parseConsoleRestriction(current, rest) : undefined);
+                if (ended) throw EXIT;
+                if (['APPROVE', 'RESUME', 'RESTRICT'].includes(action)) launch();
+              }
+            } catch (error) { if (error === EXIT) throw error; if (error === BACK) output('放弃尚未确认的输入／预览，未记录决定。\n'); else errorText(error); }
+          }
+        } finally { live = false; await closeHost(host); await driving; if (coordinator === host) coordinator = undefined; }
+        // A replacement draft is already created; re-enter its task without another create/open.
+        if (next === 'draft') next = 'selected';
+      } catch (error) {
+        if (error === EXIT) break;
+        if (coordinator) { await closeHost(coordinator); coordinator = undefined; }
+        if (error !== BACK) { errorText(error); if (!isInputError(error) && !(error instanceof Error && /pinned implementation/.test(error.message))) throw error; }
+      }
+    }
+  } finally {
+    if (coordinator) await closeHost(coordinator); terminal.off('line', onLine); terminal.off('close', onEnd); terminal.off('SIGINT', onInterrupt);
+    process.off('SIGINT', onInterrupt); terminal.close();
+  }
+}
+
+/** Production entry: no test host, synthetic switch, arbitrary opener or approval bypass. */
 export async function governanceMain(args: readonly string[], packageRoot = process.cwd()): Promise<void> {
-  if (args[0] === "status") {
-    if (args[1] === undefined || args.length > 3 || (args[2] !== undefined && args[2] !== "--json")) throw new Error("INVALID_INPUT:governance status <delegation-id> [--json]");
-    const record = readGovernanceStatus(packageRoot, args[1]);
-    const view = buildGovernanceView(record);
-    process.stdout.write(args[2] === "--json" ? `${JSON.stringify(view, null, 2)}\n` : renderGovernanceConsole(view));
+  if (args[0] === 'status') {
+    if (!args[1] || args.length > 3 || (args[2] !== undefined && args[2] !== '--json')) throw new Error('INVALID_INPUT:governance status <delegation-id> [--json]');
+    const record = readGovernanceRecordStatus(packageRoot, args[1]);
+    const view = record.schema_version === 'governance-delegation/v0.2' ? buildGovernanceV2View(record) : buildGovernanceView(record);
+    process.stdout.write(args[2] === '--json' ? JSON.stringify(view, null, 2) + '\n' : record.schema_version === 'governance-delegation/v0.2' ? renderGovernanceV2Console(buildGovernanceV2View(record)) : renderGovernanceConsole(buildGovernanceView(record)));
     return;
   }
-  if (args.length > 0 && (args[0] !== "open" || args.length !== 2 || args[1] === undefined)) throw new Error("INVALID_INPUT:使用 governance、governance open <delegation-id> 或 governance status <delegation-id> --json。");
-  requireOwnerChannel(); // Before opening any writable store or creating preparation records.
-  const coordinator = new GovernanceCoordinator({ packageRoot });
-  const terminal = createInterface({ input: process.stdin, output: process.stdout, terminal: true, historySize: 0 });
-  let selected = false;
-  let displayedRecord: GovernanceRecord | null = null;
-  let closing = false;
-  let driving: Promise<void> | null = null;
-  let commands = Promise.resolve();
-  let finish!: () => void;
-  const finished = new Promise<void>(resolve => { finish = resolve; });
-  const printError = (error: unknown): void => { process.stdout.write(`\n未执行该操作：${terminalSafeText(error instanceof Error ? error.message : error)}\n`); };
-  const printCurrent = (): void => {
-    if (!selected || closing) return;
-    displayedRecord = coordinator.current();
-    process.stdout.write(renderGovernanceConsole(buildGovernanceView(displayedRecord)));
-    process.stdout.write(`只读结果页：${terminalSafeText(coordinator.report())}\n`);
-  };
-  const prompt = (): void => { if (!closing) { terminal.setPrompt("governance> "); terminal.prompt(); } };
-  const shutdown = async (reason: string): Promise<void> => {
-    if (closing) return;
-    closing = true;
-    try {
-      if (selected) {
-        const record = coordinator.current();
-        if (record.control_state === "OPEN" && record.grant !== null) {
-          displayedRecord = record;
-          process.stdout.write(renderGovernanceConsole(buildGovernanceView(record)));
-          await coordinator.control(makeOwnerReceipt(record, "PAUSE", reason));
-          process.stdout.write("\n已关闭新业务准入；等待当前 worker 完成观察后退出。需要立即终止请在会话中使用 cancel。\n");
-        }
-      }
-      await coordinator.close();
-      if (driving !== null) await driving;
-    } catch (error) { printError(error); }
-    finally { terminal.close(); process.off("SIGINT", onInterrupt); finish(); }
-  };
-  const onInterrupt = (): void => { void shutdown("Owner ended the local console with Ctrl-C; orderly PAUSE"); };
-  const launch = (): void => {
-    const record = coordinator.current();
-    if (driving !== null || record.grant === null || record.control_state !== "OPEN" || record.has_unknown) return;
-    driving = coordinator.start().catch(printError).finally(() => {
-      driving = null;
-      if (!closing) { printCurrent(); prompt(); }
-    });
-  };
-  const handle = async (line: string): Promise<void> => {
-    if (closing) return;
-    const input = line.trim();
-    const space = input.indexOf(" ");
-    const command = (space < 0 ? input : input.slice(0, space)).toLowerCase();
-    const rest = space < 0 ? "" : input.slice(space + 1).trim();
-    if (command === "quit" || command === "exit" || command === "q") { await shutdown("Owner entered quit; orderly PAUSE"); return; }
-    if (command === "inspect" || command === "help" || command === "") { printCurrent(); prompt(); return; }
-    let record = coordinator.current();
-    if (command === "continue") {
-      if (!displayedDecisionIsCurrent(displayedRecord, record)) { printCurrent(); process.stdout.write("当前卡片已更新。请核对后再次输入 continue；尚未启动。\n"); prompt(); return; }
-      if (record.control_state !== "OPEN" || record.grant === null) throw new Error("AUTHORITY_CLOSED:continue 仅继续已批准且 OPEN 的原范围；暂停请使用 resume。");
-      process.stdout.write("继续原许可内的工作；每次效果会重新核查当前范围、输入、期限与未决事实。\n");
-      launch(); prompt(); return;
-    }
-    let action: GovernanceDecisionAction;
-    let restriction: GovernanceRestriction | undefined;
-    if (command === "approve") action = "APPROVE";
-    else if (command === "pause") {
-      if (record.grant === null) throw new Error("OWNER_CHANNEL_REQUIRED:尚未批准，没有正在执行的业务需要暂停；可 restrict 或 cancel。");
-      action = "PAUSE";
-    } else if (command === "resume") action = "RESUME";
-    else if (command === "restrict") { action = "RESTRICT"; restriction = parseConsoleRestriction(record, rest); }
-    else if (command === "cancel") action = "CANCEL";
-    else if (command === "accept") action = "ACCEPT";
-    else if (command === "reject") {
-      if (rest === "") throw new Error("INVALID_INPUT:reject 需要写明拒绝当前候选的原因。");
-      action = "REJECT";
-    } else throw new Error("INVALID_INPUT:未知命令。输入 inspect 查看当前可用动作。");
-    if (action === "PAUSE" || action === "CANCEL") {
-      // A stop request applies immediately to a freshly displayed state; it never expands authority.
-      printCurrent(); record = coordinator.current();
-    } else if (!displayedDecisionIsCurrent(displayedRecord, record)) {
-      printCurrent();
-      process.stdout.write(`当前卡片或候选已更新。请核对后再次输入 ${terminalSafeText(command)}；本次没有记录决定。\n`);
-      prompt(); return;
-    }
-    if ((action === "ACCEPT" || action === "REJECT") && !buildGovernanceView(record).available_actions.includes("accept")) throw new Error("VERIFICATION_FAILED:当前候选尚不可验收。");
-    const reason = action === "RESTRICT" ? `Owner requested ${input}` : rest || `Owner entered ${command} for the displayed current card`;
-    await coordinator.control(makeOwnerReceipt(record, action, reason), restriction);
-    printCurrent();
-    if (action === "APPROVE" || action === "RESUME" || action === "RESTRICT") launch();
-    prompt();
-  };
-  terminal.on("SIGINT", onInterrupt);
-  process.on("SIGINT", onInterrupt);
-  terminal.once("close", () => { void shutdown("Owner closed the local input channel; orderly PAUSE"); });
-  try {
-    if (args[0] === "open") {
-      await coordinator.open(args[1]!);
-      selected = true;
-    } else {
-      process.stdout.write("\nADOS · Governed Local Work v0.1\n新委托先显示实际范围，approve 才会开始真实本地工作。\n1  分析固定合成数据 A/B\n2  一次性 Git fixture 的固定加法修复\n3  恢复已有委托（恢复本身不批准或执行）\nq  退出\n");
-      const question = (label: string): Promise<string> => new Promise(resolveAnswer => {
-        let settled = false;
-        const settle = (answer: string): void => { if (!settled) { settled = true; terminal.off("close", onClose); resolveAnswer(answer); } };
-        const onClose = (): void => settle("q");
-        terminal.once("close", onClose);
-        terminal.question(label, settle);
-      });
-      const choice = (await question("选择 1 / 2 / 3 / q：")).trim();
-      if (closing) return;
-      if (choice === "q" || choice === "quit") { await shutdown("Owner left selection menu"); return; }
-      if (choice === "1" || choice === "2") {
-        coordinator.create(choice === "1" ? SIGNAL_PROFILE : SOFTWARE_PROFILE);
-        selected = true;
-      } else if (choice === "3") {
-        const records = ownerRestorableRecords(coordinator.list());
-        process.stdout.write("仅列出真实 Owner 委托。SYNTHETIC_CONTROL 验证情景只供 status 或 HTML 只读查看，不属于用户委托。\n");
-        for (const record of records) process.stdout.write(`${terminalSafeText(record.delegation_id)}  ${terminalSafeText(record.control_state)}  ${terminalSafeText(record.seed.goal)}\n`);
-        if (records.length === 0) throw new Error("INVALID_INPUT:尚无可恢复的真实 Owner 委托；重新启动后选择 1 或 2。");
-        const id = (await question("输入上述 delegation ID：")).trim();
-        if (closing) return;
-        await coordinator.open(id); selected = true;
-      } else throw new Error("INVALID_INPUT:请选择 1、2、3 或 q。");
-    }
-    printCurrent();
-    process.stdout.write("说明：approve 立即开始真实工作；continue 继续 OPEN 的原许可；pause 等当前步骤结束；cancel 请求终止；quit 有序暂停。\n");
-    terminal.on("line", line => {
-      commands = commands.then(() => handle(line)).catch(error => { printError(error); prompt(); });
-    });
-    prompt();
-    await finished;
-  } finally {
-    if (!closing) await shutdown("Owner console ended; orderly PAUSE");
-  }
+  if (args.length && (args[0] !== 'open' || args.length !== 2)) throw new Error('INVALID_INPUT:使用 governance、governance open <id> 或 governance status <id> --json');
+  requireOwnerChannel();
+  await governanceConsoleSession({ packageRoot, input: process.stdin, output: process.stdout, ...(args[1] ? { openId: args[1] } : {}) });
 }

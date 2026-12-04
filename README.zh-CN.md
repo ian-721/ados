@@ -8,7 +8,7 @@ ADOS 在建设一个通用基座，维持一项人类委托从意图、许可、
 
 这套设计连接委托、授权、执行、恢复、成果，以及经过验证的经验改进，可以作为软件、数据、业务工具及设备工作流的共同基础。各类任务如何表达操作、怎样连接实际系统、如何检查结果，由相应领域规则和适配器承担。不同机构和部署环境还需要各自的身份、凭证和组织策略。
 
-目前仓库提供一个可运行的本地原型 **Governed Local Work v0.1**，通过合成数据分析和一次性代码修复两个固定任务，连接授权检查、任务控制、执行记录、结果验证和成果审阅。真实 Agent、其他领域与外部执行系统的接入，以及自适应委托，都在这条基础上继续设计和验证。
+目前仓库提供已通过 Owner 首阶段体验验收的本地原型 **Governed Proposals v0.2**，同时保留 Governed Local Work v0.1 及其历史语义。合成数据分析和一次性代码修复两个固定任务，将独立的许可、交付要求和计划，通过可追溯的模板提案连接到授权、执行、结果验证与人类验收。Owner 于 2026 年 12 月 4 日接受本地体验并批准 PR #4 合并，详见[首阶段实施报告](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)。真实 Agent、其他领域与外部执行系统的接入，以及自适应委托，仍待继续设计和验证。
 
 **完整架构 v0.3 已于 2026 年 12 月 3 日获 Owner 批准。**[架构正文](docs/ARCHITECTURE.md)记录目标设计，[实施计划](docs/IMPLEMENTATION_PLAN.md)说明实现顺序。这个设计版本不改变现有运行时、任务合同或历史测试结果；更广的能力仍待实现与验证。
 
@@ -107,7 +107,7 @@ flowchart TD
 
 当前许可有效期为 60 分钟，额度按逻辑业务效果次数计算。收紧只缩小范围；恢复沿用原许可。更换输入或方法、扩大范围、许可过期后继续工作，都需要新建委托。成果页是带时间标记的只读快照，实际控制入口在本地终端。
 
-原型运行于受信的本地用户和宿主环境，执行固定程序，尚未隔离同一系统用户下的恶意代码。这条治理入口还未接入业务平台、远程调度器或设备控制系统。它提供有界恢复与去重，不能保证任意外部服务只执行一次。Lean 用于检查小型授权模型的性质，并与 TypeScript 做有限场景对照；实际运行还依赖数据库、进程和领域验证。具体实现与测试范围集中记录在[治理架构](prototype/ados-local/docs/GOVERNANCE_ARCHITECTURE_V0.1.md)和[实施报告](prototype/ados-local/docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)。
+原型运行于受信的本地用户和宿主环境，执行固定程序，尚未隔离同一系统用户下的恶意代码。这条治理入口还未接入业务平台、远程调度器或设备控制系统。它提供有界恢复与去重，不能保证任意外部服务只执行一次。Lean 用于检查小型授权模型的性质，并与 TypeScript 做有限场景对照；实际运行还依赖数据库、进程和领域验证。具体实现与测试范围集中记录在[v0.2 运行接口](prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md)和[首阶段实施报告](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)。
 
 此前的 Owner-first 设计延续到终端和成果页的信息组织：先说明目标、范围和操作后果，再展示待决事项与成果。旧授权模型也已保留。仓库中的编译器、浏览器扩展和 Windows Native Host 源码仍可供后续集成参考，其运行条件见[原型说明](prototype/ados-local/README.md)。
 
@@ -121,9 +121,9 @@ flowchart TD
 npm run governance
 ```
 
-PowerShell 若受脚本执行策略影响，使用 `npm.cmd run governance`。选择任务、阅读委托卡后输入 `approve`，开始卡片所述的本地工作。控制台会给出成果页路径；检查产物后，输入 `accept` 或 `reject <原因>`。
+PowerShell 若受脚本执行策略影响，使用 `npm.cmd run governance`。选择交付目标、阅读委托卡后，明确选择“批准并开始”，才执行卡片所述的本地工作。数字菜单可以打开只读成果页，并在同一会话开始下一任务；检查产物后选择接受或拒绝。`approve`、`accept`、`reject <原因>` 等文字命令继续可用。
 
-运行期间可使用 `pause`、`resume`、`restrict quota N` 和 `cancel`；分析任务还可用 `restrict B` 移除 B。暂停允许当前步骤完成，取消会请求终止当前受控程序。重新打开既有委托时：
+运行期间可使用 `pause`、`resume`、`restrict quota N` 和 `cancel`；v0.2 分析任务的 `restrict B` 禁止新增 B 拟合，但保留已有的 B 交付要求。暂停允许当前步骤完成，取消会请求终止当前受控程序。重新打开既有委托时：
 
 ```bash
 npm run governance -- status <delegation-id> --json
@@ -138,17 +138,17 @@ npm run governance -- open <delegation-id>
 npm run verify:governance
 ```
 
-自动测试中的控制会标记为 `SYNTHETIC_CONTROL`。工具链、实际测试结果和平台差异见[实施报告](prototype/ados-local/docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)。
+自动测试中的控制会标记为 `SYNTHETIC_CONTROL`。工具链、实际测试结果、平台差异及真实 Owner 体验见[首阶段实施报告](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)。
 
-## 接下来的工作
+## 实现进展与接下来的工作
 
 [实施计划](docs/IMPLEMENTATION_PLAN.md)按已批准架构中的依赖关系推进：
 
-1. **拆分任务含义，开放统一提案边界。** 复用现有授权、账本与执行路径，将许可、计划和交付要求分开。固定模板继续明确标识为提案来源，旧记录保留原义。[第一阶段工程合同](docs/contracts/GOVERNED_PROPOSALS_PHASE1.md)限定改动范围和验收要求。
+1. **已完成并通过 Owner 验收：拆分任务含义，开放统一提案边界。** 首阶段复用现有授权、账本与执行路径，将许可、计划和交付要求分开。固定模板继续明确标识为提案来源，旧记录保留原义。[第一阶段工程合同](docs/contracts/GOVERNED_PROPOSALS_PHASE1.md)限定已验收的实现范围。
 2. **接入一个真实数据任务和一个模型提供方。** 使用真实本地输入、可核查的提案来源和独立验证，形成可体验的完整交付链。模型调用须先被相应数据与费用许可覆盖。
 3. **接入一个结构不同的既有 Harness。** 保留它的循环和后端事实，检验相同的委托与交付语义能否复用，并避免重复控制。
 
-这些是待实施工作，不是已交付能力清单，也不自动授予执行许可。自适应建议和经验晋升从真实任务证据中发展，无需先建设预测或记忆平台。
+第 2、3 项仍是待实施工作，须分别授权；首阶段验收不自动启动后续阶段。自适应建议和经验晋升从真实任务证据中发展，无需先建设预测或记忆平台。
 
 每次接入都从具体任务判断价值：今天如何执行，哪里需要人反复协调，怎样检查结果，现有系统已经解决了什么。对照应包括原流程和最简单的修补方案，比较工作质量、人的总耗时、运行成本和控制效果，再决定是否需要共同治理机制。
 

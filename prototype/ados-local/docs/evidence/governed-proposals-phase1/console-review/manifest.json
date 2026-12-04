@@ -1,0 +1,1620 @@
+{
+  "schema_version": "phase1-console-review-evidence/v1",
+  "validated_commit": "22c6192c8f5169f76f0862b5dc96b6e55701f78d",
+  "review_head": "090ba59f731ce9793b8aa2c91c56a6cc7eef6ae8",
+  "control": "SYNTHETIC_CONTROL",
+  "owner_acceptance": "OWNER_ACCEPTANCE_PENDING",
+  "contract": {
+    "sourceCommit": "efb3522dc64942388e84980bfa95344aaafcb532",
+    "base": "aabd4953cf899ee64ed853053e101f3460fa3a90",
+    "bytes": 23107,
+    "sha256": "f6ecb7aae1cce00424bb0adc464055882afa444b4370e629014e97d8f4114725",
+    "blob": "b3fdf0df3a3e536385afca1018856862b348f275"
+  },
+  "implementation": {
+    "base": "5df39ec34ee1395c2d95776537fef577bb7c6569",
+    "contract_digest": "sha256:fb2aed68fe799ba06eb4124f80bae67a4cb871bd88e33ec23b124e2f82503ab2",
+    "lock_digest": "sha256:258b484e5a710a9bd4d343f45913253616601f3a818736db07dc7c840a5e2151",
+    "modules": {
+      "../authority/wire.js": "sha256:50d866dc4440feb68ba7dd15ec21a88483c5a4504ebcf65a1df7e5178096f3d1",
+      "../canonical/index.js": "sha256:5e6cf1264c53f1b83291333325fe49d4c2aceef0a8f60e7a2f4fcfccc5437c56",
+      "../profiles/governance-profiles.js": "sha256:cae3695688a65a1243b0456af2eaa560ee89957d9f873bfe0a1d434bb38cebac",
+      "../profiles/governance-renderer.js": "sha256:caf2f01223321b29cbf66b3458abf9b6c2857b2896ad59aeb88cc0950d94bb6f",
+      "../profiles/governance-software.js": "sha256:b8a3aba4add01b8bbd95a63571f65c182204acff0941894394c911b1f217acb8",
+      "../profiles/governance-worker.js": "sha256:00e69826e6981b78bf6a6ecc4da4e3b100c7f452bc727ce6ce2a0f87188c3955",
+      "../verifiers/governance-profiles.js": "sha256:b34798c97a770f785d248f4fe70a7c25f4aa2d972d39ec44827ebd9d1d328f7e"
+    },
+    "node_digest": "sha256:f8d162c0641dcee512132f3bcf8a68169c7ecb852efd8e1a46c9fec5a0f469ed",
+    "node_version": "v22.23.1",
+    "phase1_contract": {
+      "base": "aabd4953cf899ee64ed853053e101f3460fa3a90",
+      "commit": "efb3522dc64942388e84980bfa95344aaafcb532",
+      "digest": "sha256:f6ecb7aae1cce00424bb0adc464055882afa444b4370e629014e97d8f4114725",
+      "id": "ADOS-GOVERNED-PROPOSALS-PHASE1",
+      "version": "1.0"
+    },
+    "semantic_version": "governance-delegation/v0.2",
+    "trusted_modules": {
+      "../authority/governance.js": "sha256:fbc8acff2a0a4af73129fa25f14cbb5d5261dd01c064a3e6652b263ff4d80f51",
+      "../evidence/governance-report.js": "sha256:8ff86f08349b6d7a43cb37058d50c177daed9013f548053c7f1b54f205dc3fd9",
+      "../evidence/governance-v2-report.js": "sha256:706996bf9c3de3389faea4054bea8d1ad7c9de775fc426d4545dbf6639b8aeb7",
+      "../governance/console-v2.js": "sha256:29f470d46cff2118a3cfccee431f3b64f90c7d5b69e10d613db793d9258464ec",
+      "../governance/console.js": "sha256:176022f6d2a64c22bd278bb9a5ea2b0387740c453d7f347cc8f4337f39f71907",
+      "../governance/storage-reducer.js": "sha256:2d6a854bbdf376462bd5d85822b4de1ac7b87e8e240b75d57ed01cadafc109ee",
+      "../governance/storage-types.js": "sha256:7f2ddd780a31e8c89b3de15fb281f0fe7b3890c780939df378d28b868a0cbb3c",
+      "../governance/v2-coverage.js": "sha256:f4edcff6c8cc942fba16a9b4991d2bb17b0d30682ed620df78eda81f4527a334",
+      "../governance/v2-reducer.js": "sha256:5a3735e530645ba221959279364971d76aa6a2c2c859837b28b004f28f2fbcfc",
+      "../governance/v2-types.js": "sha256:e4347d34e18d974c91c05cb768ec4e02c75e8f2abc7fd817f446dd265f45c703",
+      "../governance/v2-view.js": "sha256:02666826a8f585cfaf278ffd3afc0ca2188e9b9691362ef01af3d61fc787ceb0",
+      "../governance/v2-wire.js": "sha256:d84d48592e23b7b3c08098b884f7f0434b4c61ccc4aacb622c3e2f0ea1226f71",
+      "../governance/version-dispatcher.js": "sha256:56a0d53ad499c70515b3448df14fe774721cc2dd0a3758b9991bc8a2ea4d2aa9",
+      "../governance/view.js": "sha256:b4c1df4aef52bcd89d91fdb92e2712bc9dadd8c5c559c097a53d5583d43b7837",
+      "../profiles/governance-operations-v2.js": "sha256:5e2b21508d7f2e036df9e217e45ad69cf90b733e50f0262b65bbdf7675be86e5",
+      "../proposals/builtin-v2.js": "sha256:67a36a49bb149815177ad79cf32aaa1819d113afb56d2f1961b71ff37dbad3d5",
+      "../storage/better-sqlite3-driver.js": "sha256:cc757426b966872dbfd4da7778de63e0f391b2176cddffa14009037df69082e0",
+      "../storage/event-store.js": "sha256:ed98f10d84d6e85abdcc01b318e4fd83e5f62433c53976439d1fd00d5d91aa00",
+      "../storage/migrations.js": "sha256:01fde6c6d4fb2eebaf905c96c0c0fc468a41bb09eae2cebdb02142b8011c7f24",
+      "./governance.js": "sha256:1c2432156e957ba448fd8692ed892e74a8a706b202bfd86ce7b21a0b94a6caf9"
+    }
+  },
+  "verification": {
+    "command": "npm.cmd run verify:governance",
+    "exit": 0,
+    "node_tests": 285,
+    "failed": 0,
+    "skipped": 0,
+    "new_console_review_tests": 7,
+    "authority_parity": {
+      "scenarios": 54,
+      "decisions": 90
+    },
+    "governance_parity": {
+      "scenarios": 36,
+      "decisions": 60
+    },
+    "extension_tests": 20,
+    "frozen_snapshots": 9,
+    "legacy_scenarios": 10,
+    "log_digest": "sha256:d5dca42478cf24167da02462a86c2c92d4894461d81c7b81c1c13efe890feb8b",
+    "log_path": ".ados-local/phase1-evidence/console-review/verify-governance.log"
+  },
+  "history_preservation": {
+    "original_event_count": 2911,
+    "original_events_digest": "112ad9e7d194abb56dca79e89affdf0d52848e9c57ef769d7a5bab133b95382c",
+    "original_events_unchanged": true,
+    "original_record_count": 33,
+    "stored_bindings_unchanged": true,
+    "business_facts_unchanged": true,
+    "projection_updates_from_existing_live_session": [
+      {
+        "changed_fields": [
+          "last_event_hash",
+          "last_event_seq",
+          "last_seen_ms",
+          "lease",
+          "updated_at"
+        ],
+        "appended_event_types": [
+          "governance.v2.lease"
+        ],
+        "same_lease_holder": true,
+        "business_facts_unchanged": true
+      }
+    ],
+    "supplied_owner_accepted_tasks": 2,
+    "owner_task_identity_logs": "LOCAL_ONLY_NOT_PUBLISHED"
+  },
+  "old_program_rejection": {
+    "base": "aabd4953cf899ee64ed853053e101f3460fa3a90",
+    "database": "I:\\ados-p1\\prototype\\ados-local\\.ados-local\\governance-tests\\v2-mixed-baseline-zOvSaP\\state.sqlite",
+    "old_program_exit": 42,
+    "stdout": "GOVERNANCE_EVENT_INVALID\n",
+    "stderr": "",
+    "ledger_before": "94b92f1c0653d6e536c02d10e891dd37c7fa8ecef9670a729a5875edac46df35",
+    "ledger_after": "94b92f1c0653d6e536c02d10e891dd37c7fa8ecef9670a729a5875edac46df35",
+    "passed": true
+  },
+  "s3_joint_change": {
+    "before": {
+      "permission": [
+        {
+          "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+          "kind": "signal.fit",
+          "method": "ols-linear-intercept/v1",
+          "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+          "resource": "A"
+        },
+        {
+          "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+          "kind": "signal.fit",
+          "method": "ols-linear-intercept/v1",
+          "params_digest": "sha256:2c5a54803b4e4245248a4643d2ff67bb99cae4c61ddcd902a152fed6f044991c",
+          "resource": "B"
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          },
+          {
+            "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      }
+    },
+    "after": {
+      "permission": [
+        {
+          "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+          "kind": "signal.fit",
+          "method": "ols-linear-intercept/v1",
+          "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+          "resource": "A"
+        }
+      ],
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "require:A",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 2,
+        "schema_version": "governance-requirements/v0.2"
+      }
+    },
+    "prior_restrict_count": 0,
+    "receipt": {
+      "actor_id": "synthetic-owner",
+      "authn_method": "synthetic",
+      "controller_id": "synthetic-test-controller/v0.1",
+      "decision": {
+        "action": "APPLY_CHANGE",
+        "card_digest": "sha256:a51358828e22117e0e27cf6dcf914391186bf87d6da26d2db04114c25fe53362",
+        "expected_revision": 2,
+        "payload": {
+          "permission": {
+            "allowed_actions": [
+              {
+                "input_digest": "sha256:073a722826f2b6af5661993afd85b6d5e8d20e73b7783a8b34fdf2247f3cf017",
+                "kind": "signal.fit",
+                "method": "ols-linear-intercept/v1",
+                "params_digest": "sha256:8d201b0fe24a1c2008305153b7ad79e40644b6cedceec052448746a78b8769b3",
+                "resource": "A"
+              }
+            ],
+            "max_effects": 2
+          },
+          "requirements": {
+            "items": [
+              {
+                "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "required_artifact_kinds": [
+                  "signal-json",
+                  "signal-svg",
+                  "signal-html"
+                ],
+                "requirement_id": "require:A",
+                "verifier_ref": "normal-equations-and-residuals/v1"
+              }
+            ],
+            "revision": 2,
+            "schema_version": "governance-requirements/v0.2"
+          }
+        }
+      },
+      "decision_digest": "sha256:5eb2757883becfc9713ab19350c04ee388ba0619c63971c48077dd4fe3fb8479",
+      "delegation_id": "gov:1aaa098d-8afb-492c-9b02-48e0ef52270a",
+      "issued_at": "2026-12-03T11:45:52.962Z",
+      "reason": "SYNTHETIC_CONTROL Phase 1 regression, never Owner acceptance",
+      "receipt_id": "synthetic:fb7e7ec5-d9af-49ca-81a1-1b613afc1f30",
+      "schema_version": "governance-receipt/v0.2"
+    },
+    "effect_count": 1,
+    "consumed": 1,
+    "actual_worker_count": 1
+  },
+  "checks": {
+    "current_compiled_pins": "PASS_27_MODULES",
+    "artifact_bytes": "PASS_28_FILES",
+    "local_html_links": "PASS_35_LINKS",
+    "opener_pending_shutdown": "PASS_EOF_AND_SIGINT_CLOSED_BEFORE_OPENER_RELEASE_A_OBSERVED_B_NOT_DISPATCHED_LEASE_RELEASED",
+    "intent_menu_recovery": "PASS_OPEN_CONTINUE_AND_PAUSED_REOPEN_RESUME_SAME_EFFECT_QUOTA_WORKER",
+    "browser_visual": "NOT_RUN",
+    "actual_os_opener": "NOT_RUN_CONTROLLED_WAITING_TEST_OPENER",
+    "screenshots": "NOT_OBTAINED",
+    "linux": "NOT_RUN",
+    "owner_acceptance": "OWNER_ACCEPTANCE_PENDING"
+  },
+  "results": [
+    {
+      "scenario": "exit-eof",
+      "delegation_id": "gov:7c59879e-fff6-4b90-9ba2-006f8284f90a",
+      "control_state": "PAUSED",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "consumed": 1,
+      "max_effects": 2,
+      "has_unknown": false,
+      "worker_count": 1,
+      "lease": {
+        "live": false,
+        "fencing_token": 1
+      },
+      "candidate_digest": null,
+      "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+      "permission": [
+        "A",
+        "B"
+      ],
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          },
+          {
+            "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "source_ids": [
+        "proposal:22eafedc-647d-41ff-9c4a-0f65dc287285"
+      ],
+      "effects": [
+        {
+          "effect_id": "effect-ebbe51f8-af1d-4292-8502-eca5b9346622",
+          "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "action_digest": "sha256:691032e9297c7134306eb66443697b3736cc59ab6e57512cfd340da27aa58a8d",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "reservation": "CONSUMED",
+          "attempt": 1,
+          "cancel_status": "NONE",
+          "backend_identity": "node-child:coordinator-015d1e1d-ec3c-4c18-b5a3-bed4de6a4325:17404:effect-ebbe51f8-af1d-4292-8502-eca5b9346622",
+          "verification_status": "PASS"
+        }
+      ],
+      "page": "exit-eof.html",
+      "console": "exit-eof-console.txt",
+      "page_digest": "sha256:184dd394a6d41a09b2ed5b8db00969724f5ca2d26452fd6d485f2a5625241a37",
+      "console_digest": "sha256:c33afd06b27de329687b1329fd7baad0d9f8d7d651e4a688103f80eb2e292548",
+      "artifacts": [
+        {
+          "digest": "sha256:40584eca586f360cdc09d4eda5fba750e26964b6b61b5a815714bf7736eafa08",
+          "path": "runs/gov_7c59879e-fff6-4b90-9ba2-006f8284f90a/effect-ebbe51f8-af1d-4292-8502-eca5b9346622/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_7c59879e-fff6-4b90-9ba2-006f8284f90a/effect-ebbe51f8-af1d-4292-8502-eca5b9346622/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_7c59879e-fff6-4b90-9ba2-006f8284f90a/effect-ebbe51f8-af1d-4292-8502-eca5b9346622/result.html"
+        },
+        {
+          "digest": "sha256:5a14d57c63c218b88932755a39ed6d30cfe0fb212b81005c2de751ab3e732fcb",
+          "path": "runs/gov_7c59879e-fff6-4b90-9ba2-006f8284f90a/effect-ebbe51f8-af1d-4292-8502-eca5b9346622/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "exit-sigint",
+      "delegation_id": "gov:72f345ce-4b3a-4a99-9108-a59d58b58968",
+      "control_state": "PAUSED",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "consumed": 1,
+      "max_effects": 2,
+      "has_unknown": false,
+      "worker_count": 1,
+      "lease": {
+        "live": false,
+        "fencing_token": 1
+      },
+      "candidate_digest": null,
+      "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+      "permission": [
+        "A",
+        "B"
+      ],
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          },
+          {
+            "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "source_ids": [
+        "proposal:c0922ef8-4624-4b10-a8d5-6684b4123b25"
+      ],
+      "effects": [
+        {
+          "effect_id": "effect-b154da89-8315-451f-84c0-dceb94a6fb13",
+          "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "action_digest": "sha256:337844c14f322b17919dfb49c4d4d5c64eb2812513991c03630d14d87190b17d",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "reservation": "CONSUMED",
+          "attempt": 1,
+          "cancel_status": "NONE",
+          "backend_identity": "node-child:coordinator-d76d2fa3-cf98-4c6c-ad4e-3057ff894234:22824:effect-b154da89-8315-451f-84c0-dceb94a6fb13",
+          "verification_status": "PASS"
+        }
+      ],
+      "page": "exit-sigint.html",
+      "console": "exit-sigint-console.txt",
+      "page_digest": "sha256:42d7081e120ac4ccbaac4a44634940d1145fa5cec4d66b756a0844753a6b6fd1",
+      "console_digest": "sha256:85e28ef8e143dec33e7f12753226a5d372b84491847bb6bec3a8782ac0dc1b9d",
+      "artifacts": [
+        {
+          "digest": "sha256:0dcbbb371c4e0aa5b71748cadd389aed4e778f15c1d289e396c1842e44fff3dc",
+          "path": "runs/gov_72f345ce-4b3a-4a99-9108-a59d58b58968/effect-b154da89-8315-451f-84c0-dceb94a6fb13/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_72f345ce-4b3a-4a99-9108-a59d58b58968/effect-b154da89-8315-451f-84c0-dceb94a6fb13/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_72f345ce-4b3a-4a99-9108-a59d58b58968/effect-b154da89-8315-451f-84c0-dceb94a6fb13/result.html"
+        },
+        {
+          "digest": "sha256:d965683c6979ba7f6dc0f08bf1624936329cc726e2b5798f05377b987e3d876a",
+          "path": "runs/gov_72f345ce-4b3a-4a99-9108-a59d58b58968/effect-b154da89-8315-451f-84c0-dceb94a6fb13/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "intent-menu-open",
+      "delegation_id": "gov:0164b7be-e030-4af4-911a-e738aa5db296",
+      "control_state": "OPEN",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "consumed": 1,
+      "max_effects": 2,
+      "has_unknown": false,
+      "worker_count": 1,
+      "lease": {
+        "live": true,
+        "fencing_token": 1
+      },
+      "candidate_digest": "sha256:0c6ebc95807d7a093883955265e2e96b51cbd0ac18c28ee005a351d85c534c00",
+      "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+      "permission": [
+        "A"
+      ],
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "source_ids": [
+        "proposal:4967a47a-3230-42e6-8fa0-aadf6e606e91"
+      ],
+      "effects": [
+        {
+          "effect_id": "effect-57bacfa0-8086-4500-a34d-be5ee74be03c",
+          "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "action_digest": "sha256:05af07cdfb472a657f417910aafedf9d99c44ee4b33afca1e9cb9470c901eccf",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "reservation": "CONSUMED",
+          "attempt": 1,
+          "cancel_status": "NONE",
+          "backend_identity": "node-child:coordinator-de659e6c-3a7c-47ad-bae0-7c4ca7d14a84:28692:effect-57bacfa0-8086-4500-a34d-be5ee74be03c",
+          "verification_status": "PASS"
+        }
+      ],
+      "page": "intent-menu-open.html",
+      "console": "intent-menu-open-console.txt",
+      "page_digest": "sha256:92af15e4f147b1c6492f2e73afdb689300e4554e161b0ef37367028e7d145b24",
+      "console_digest": "sha256:6ce493fe283b2a3741abe603c46072074964f4cb219bf19d1e21a30b13354a6c",
+      "artifacts": [
+        {
+          "digest": "sha256:2df9fa97cc8214ef245ee29be70f9ae5340800616f5f4b80ca5c41141eea6b95",
+          "path": "runs/gov_0164b7be-e030-4af4-911a-e738aa5db296/effect-57bacfa0-8086-4500-a34d-be5ee74be03c/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_0164b7be-e030-4af4-911a-e738aa5db296/effect-57bacfa0-8086-4500-a34d-be5ee74be03c/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_0164b7be-e030-4af4-911a-e738aa5db296/effect-57bacfa0-8086-4500-a34d-be5ee74be03c/result.html"
+        },
+        {
+          "digest": "sha256:e16178645cbb16e7e6d4c4589a348376202f30e0f4e31d8bf9ad8cb91c099b8a",
+          "path": "runs/gov_0164b7be-e030-4af4-911a-e738aa5db296/effect-57bacfa0-8086-4500-a34d-be5ee74be03c/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "intent-menu-reopen",
+      "delegation_id": "gov:d23185e2-e0b4-4c96-ab8b-73a748e8ff2b",
+      "control_state": "OPEN",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "consumed": 1,
+      "max_effects": 2,
+      "has_unknown": false,
+      "worker_count": 1,
+      "lease": {
+        "live": true,
+        "fencing_token": 2
+      },
+      "candidate_digest": "sha256:2f4d0544090aa8315cff61da6ff80e8a1057070e88faa16fb0e2cad0949694bc",
+      "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+      "permission": [
+        "A"
+      ],
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "source_ids": [
+        "proposal:609ec826-0588-4376-8053-0fafb8738bc1"
+      ],
+      "effects": [
+        {
+          "effect_id": "effect-e3d8cbb2-f4e8-478b-ba4f-eefe07c36cca",
+          "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "action_digest": "sha256:1fd2e7edcad0f84da2141ab907c1dda48e0e93fa12d0c0db089b69922ca42911",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "reservation": "CONSUMED",
+          "attempt": 1,
+          "cancel_status": "NONE",
+          "backend_identity": "node-child:coordinator-22122f17-84d0-4f80-97f0-b31e5b526386:29248:effect-e3d8cbb2-f4e8-478b-ba4f-eefe07c36cca",
+          "verification_status": "PASS"
+        }
+      ],
+      "page": "intent-menu-reopen.html",
+      "console": "intent-menu-reopen-console.txt",
+      "page_digest": "sha256:d847ad7fcd30edd02646fcb71e8dbf16d87261f86d7b5ccaeb7515949b24b0b9",
+      "console_digest": "sha256:ed9fb30cf9dde7bc72578558881191f5fdcd8f7774916673a38d1a549486616f",
+      "artifacts": [
+        {
+          "digest": "sha256:ea38ff83aec00cc2e7a2586133eaa4e6079e124df651224c0f065251a63cfcaa",
+          "path": "runs/gov_d23185e2-e0b4-4c96-ab8b-73a748e8ff2b/effect-e3d8cbb2-f4e8-478b-ba4f-eefe07c36cca/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_d23185e2-e0b4-4c96-ab8b-73a748e8ff2b/effect-e3d8cbb2-f4e8-478b-ba4f-eefe07c36cca/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_d23185e2-e0b4-4c96-ab8b-73a748e8ff2b/effect-e3d8cbb2-f4e8-478b-ba4f-eefe07c36cca/result.html"
+        },
+        {
+          "digest": "sha256:9c7ae85f1f332f65419b9e84164eaa180d3857c9900ded61d10aa7502ab72495",
+          "path": "runs/gov_d23185e2-e0b4-4c96-ab8b-73a748e8ff2b/effect-e3d8cbb2-f4e8-478b-ba4f-eefe07c36cca/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "S1",
+      "delegation_id": "gov:686fbcb8-fe06-4b85-aa68-cc5586c96fd8",
+      "control_state": "OPEN",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "consumed": 1,
+      "max_effects": 2,
+      "has_unknown": false,
+      "worker_count": 1,
+      "lease": {
+        "live": false,
+        "fencing_token": 1
+      },
+      "candidate_digest": "sha256:c03391e0e86de9857e72e7ae543ff933a89660c2aeb7e25fc5b5eca7dd25b4e0",
+      "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+      "permission": [
+        "A",
+        "B"
+      ],
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "source_ids": [
+        "proposal:42c62356-abf1-4f1d-96cf-c053059bf32d"
+      ],
+      "effects": [
+        {
+          "effect_id": "effect-497c18db-5d29-4787-8855-aed3b78ad3c5",
+          "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "action_digest": "sha256:fb4f84965a7ac8c2c9f4922e08598cf3df95cef2c7760bc4225e561229e2668e",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "reservation": "CONSUMED",
+          "attempt": 1,
+          "cancel_status": "NONE",
+          "backend_identity": "node-child:coordinator-ba4a02e1-d01c-40f2-8d87-67cff1720fe2:23528:effect-497c18db-5d29-4787-8855-aed3b78ad3c5",
+          "verification_status": "PASS"
+        }
+      ],
+      "page": "S1.html",
+      "console": "S1-console.txt",
+      "page_digest": "sha256:ebf8f2246b6d70ec8f8037cc50748980a66aa5fb2cfe8b0ab14d55906d9fcac7",
+      "console_digest": "sha256:69f28078b606198f4ab4374aade978f59190445b288cc7b8a7381d95a9c759e5",
+      "artifacts": [
+        {
+          "digest": "sha256:e704f730e062964b54f0271a0c5921e6f8797f3bdca3ec757b66611c9b425f78",
+          "path": "runs/gov_686fbcb8-fe06-4b85-aa68-cc5586c96fd8/effect-497c18db-5d29-4787-8855-aed3b78ad3c5/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_686fbcb8-fe06-4b85-aa68-cc5586c96fd8/effect-497c18db-5d29-4787-8855-aed3b78ad3c5/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_686fbcb8-fe06-4b85-aa68-cc5586c96fd8/effect-497c18db-5d29-4787-8855-aed3b78ad3c5/result.html"
+        },
+        {
+          "digest": "sha256:a6810768f96af83d94db51abe3fa81403d180d5bd18f7a4ca4fa6bcc57644d7c",
+          "path": "runs/gov_686fbcb8-fe06-4b85-aa68-cc5586c96fd8/effect-497c18db-5d29-4787-8855-aed3b78ad3c5/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "S2",
+      "delegation_id": "gov:eb1681eb-24a9-4f84-82fa-ca0b0493ebad",
+      "control_state": "PAUSED",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "consumed": 1,
+      "max_effects": 2,
+      "has_unknown": false,
+      "worker_count": 1,
+      "lease": {
+        "live": false,
+        "fencing_token": 1
+      },
+      "candidate_digest": null,
+      "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+      "permission": [
+        "A"
+      ],
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f"
+        ],
+        "revision": 2,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin-template:owner-plan/v0.2"
+      },
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          },
+          {
+            "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "requirement:operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "source_ids": [
+        "proposal:43b3d315-940a-48a6-892e-bd6ceb7a985d",
+        "proposal:a23087c7-ab16-453f-8924-a97feab26805"
+      ],
+      "effects": [
+        {
+          "effect_id": "effect-abe5e54c-b935-4130-b917-63b5d3f51de8",
+          "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "action_digest": "sha256:74804712638742d53ff7d6e142b31807b90b405a86efe88298004b5bdd98f438",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "reservation": "CONSUMED",
+          "attempt": 1,
+          "cancel_status": "NONE",
+          "backend_identity": "node-child:coordinator-ec2e1ad4-6308-43dc-84db-794df28410ec:19324:effect-abe5e54c-b935-4130-b917-63b5d3f51de8",
+          "verification_status": "PASS"
+        }
+      ],
+      "page": "S2.html",
+      "console": "S2-console.txt",
+      "page_digest": "sha256:4b3d84ac4f49a5ffb223a1346651d6ae9a53a790d964dd8f2bc76df1ad862be3",
+      "console_digest": "sha256:72cc66e05543e8e916b4327a421637a0f817af364646b4edff472c09b237e936",
+      "artifacts": [
+        {
+          "digest": "sha256:ffd16562699a52731eb65fd3ad9b0ec2e911251d34f83551379199fea5d67fb2",
+          "path": "runs/gov_eb1681eb-24a9-4f84-82fa-ca0b0493ebad/effect-abe5e54c-b935-4130-b917-63b5d3f51de8/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_eb1681eb-24a9-4f84-82fa-ca0b0493ebad/effect-abe5e54c-b935-4130-b917-63b5d3f51de8/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_eb1681eb-24a9-4f84-82fa-ca0b0493ebad/effect-abe5e54c-b935-4130-b917-63b5d3f51de8/result.html"
+        },
+        {
+          "digest": "sha256:0dd2b6aed13a95d0af6926f9e6d8b885845e4c5f324a882732b102d8b3054820",
+          "path": "runs/gov_eb1681eb-24a9-4f84-82fa-ca0b0493ebad/effect-abe5e54c-b935-4130-b917-63b5d3f51de8/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    },
+    {
+      "scenario": "S3",
+      "delegation_id": "gov:1aaa098d-8afb-492c-9b02-48e0ef52270a",
+      "control_state": "OPEN",
+      "acceptance": "OWNER_ACCEPTANCE_PENDING",
+      "consumed": 1,
+      "max_effects": 2,
+      "has_unknown": false,
+      "worker_count": 1,
+      "lease": {
+        "live": false,
+        "fencing_token": 1
+      },
+      "candidate_digest": "sha256:9ed07e9ef97ecb63dd72b6d7f6deee32600914862bd6938c80756e81efd1c392",
+      "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+      "permission": [
+        "A"
+      ],
+      "plan": {
+        "operation_refs": [
+          "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+        ],
+        "revision": 1,
+        "schema_version": "governance-plan/v0.2",
+        "source_ref": "builtin_template:fixed-profile/v0.2"
+      },
+      "requirements": {
+        "items": [
+          {
+            "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "required_artifact_kinds": [
+              "signal-json",
+              "signal-svg",
+              "signal-html"
+            ],
+            "requirement_id": "require:A",
+            "verifier_ref": "normal-equations-and-residuals/v1"
+          }
+        ],
+        "revision": 2,
+        "schema_version": "governance-requirements/v0.2"
+      },
+      "source_ids": [
+        "proposal:4e5a84c5-9dc6-4ec6-860b-6947f2e9c9bb"
+      ],
+      "effects": [
+        {
+          "effect_id": "effect-55007330-59bf-4058-a78d-59c77ae2563d",
+          "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+          "action_digest": "sha256:2dddf97621ad7af9e3c778858c1519b55b2b615967dbc627686f94dee1fc9455",
+          "resource": "A",
+          "status": "SUCCEEDED",
+          "reservation": "CONSUMED",
+          "attempt": 1,
+          "cancel_status": "NONE",
+          "backend_identity": "node-child:coordinator-f9b17e23-d7d1-4a53-9ea9-eeab523cdd97:8752:effect-55007330-59bf-4058-a78d-59c77ae2563d",
+          "verification_status": "PASS"
+        }
+      ],
+      "page": "S3.html",
+      "console": "S3-console.txt",
+      "page_digest": "sha256:a0066a178fceffd49707c298d073158c28f317a5515bbbae75b5321bedefe763",
+      "console_digest": "sha256:f0faf43b89d3ab1abeb2570301cd12505d95e9223527786c5c70d7a8b86bcd8c",
+      "artifacts": [
+        {
+          "digest": "sha256:36716f415e4137b103cea75ce1f538add0b463e91f0bae3ed3efe1aeb7cc944d",
+          "path": "runs/gov_1aaa098d-8afb-492c-9b02-48e0ef52270a/effect-55007330-59bf-4058-a78d-59c77ae2563d/result.json"
+        },
+        {
+          "digest": "sha256:cd2d8a363d4d6d7a9c8b77b2e7d0f10279ba14abc765129fe01958b41b7dc953",
+          "path": "runs/gov_1aaa098d-8afb-492c-9b02-48e0ef52270a/effect-55007330-59bf-4058-a78d-59c77ae2563d/chart.svg"
+        },
+        {
+          "digest": "sha256:b036a18c6dd441d27d7304be25979d628ae88eca0c88482fa6535872fef810b7",
+          "path": "runs/gov_1aaa098d-8afb-492c-9b02-48e0ef52270a/effect-55007330-59bf-4058-a78d-59c77ae2563d/result.html"
+        },
+        {
+          "digest": "sha256:3176006e5d00d8c664fbe3088c249b3ae4708bd2c6c8a8c1f0511a95b3404a79",
+          "path": "runs/gov_1aaa098d-8afb-492c-9b02-48e0ef52270a/effect-55007330-59bf-4058-a78d-59c77ae2563d/receipt.json"
+        }
+      ],
+      "local_links_verified": 5,
+      "values": {
+        "n": 5,
+        "a": 2,
+        "b": 1,
+        "SSE": 0
+      }
+    }
+  ],
+  "exits": [
+    {
+      "case": "exit-eof",
+      "interrupt_delivery": "actual stdin EOF",
+      "before": {
+        "delegation_id": "gov:7c59879e-fff6-4b90-9ba2-006f8284f90a",
+        "control_state": "OPEN",
+        "acceptance": "OWNER_ACCEPTANCE_PENDING",
+        "consumed": 1,
+        "max_effects": 2,
+        "has_unknown": false,
+        "worker_count": 1,
+        "lease": {
+          "live": true,
+          "fencing_token": 1
+        },
+        "candidate_digest": null,
+        "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+        "permission": [
+          "A",
+          "B"
+        ],
+        "plan": {
+          "operation_refs": [
+            "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f"
+          ],
+          "revision": 1,
+          "schema_version": "governance-plan/v0.2",
+          "source_ref": "builtin_template:fixed-profile/v0.2"
+        },
+        "requirements": {
+          "items": [
+            {
+              "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "required_artifact_kinds": [
+                "signal-json",
+                "signal-svg",
+                "signal-html"
+              ],
+              "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "verifier_ref": "normal-equations-and-residuals/v1"
+            },
+            {
+              "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+              "required_artifact_kinds": [
+                "signal-json",
+                "signal-svg",
+                "signal-html"
+              ],
+              "requirement_id": "requirement:operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+              "verifier_ref": "normal-equations-and-residuals/v1"
+            }
+          ],
+          "revision": 1,
+          "schema_version": "governance-requirements/v0.2"
+        },
+        "source_ids": [
+          "proposal:22eafedc-647d-41ff-9c4a-0f65dc287285"
+        ],
+        "effects": [
+          {
+            "effect_id": "effect-ebbe51f8-af1d-4292-8502-eca5b9346622",
+            "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "action_digest": "sha256:691032e9297c7134306eb66443697b3736cc59ab6e57512cfd340da27aa58a8d",
+            "resource": "A",
+            "status": "RUNNING",
+            "reservation": "CONSUMED",
+            "attempt": 1,
+            "cancel_status": "NONE",
+            "backend_identity": "node-child:coordinator-015d1e1d-ec3c-4c18-b5a3-bed4de6a4325:17404:effect-ebbe51f8-af1d-4292-8502-eca5b9346622",
+            "verification_status": "NOT_CHECKED"
+          }
+        ]
+      },
+      "after": {
+        "delegation_id": "gov:7c59879e-fff6-4b90-9ba2-006f8284f90a",
+        "control_state": "PAUSED",
+        "acceptance": "OWNER_ACCEPTANCE_PENDING",
+        "consumed": 1,
+        "max_effects": 2,
+        "has_unknown": false,
+        "worker_count": 1,
+        "lease": {
+          "live": false,
+          "fencing_token": 1
+        },
+        "candidate_digest": null,
+        "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+        "permission": [
+          "A",
+          "B"
+        ],
+        "plan": {
+          "operation_refs": [
+            "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f"
+          ],
+          "revision": 1,
+          "schema_version": "governance-plan/v0.2",
+          "source_ref": "builtin_template:fixed-profile/v0.2"
+        },
+        "requirements": {
+          "items": [
+            {
+              "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "required_artifact_kinds": [
+                "signal-json",
+                "signal-svg",
+                "signal-html"
+              ],
+              "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "verifier_ref": "normal-equations-and-residuals/v1"
+            },
+            {
+              "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+              "required_artifact_kinds": [
+                "signal-json",
+                "signal-svg",
+                "signal-html"
+              ],
+              "requirement_id": "requirement:operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+              "verifier_ref": "normal-equations-and-residuals/v1"
+            }
+          ],
+          "revision": 1,
+          "schema_version": "governance-requirements/v0.2"
+        },
+        "source_ids": [
+          "proposal:22eafedc-647d-41ff-9c4a-0f65dc287285"
+        ],
+        "effects": [
+          {
+            "effect_id": "effect-ebbe51f8-af1d-4292-8502-eca5b9346622",
+            "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "action_digest": "sha256:691032e9297c7134306eb66443697b3736cc59ab6e57512cfd340da27aa58a8d",
+            "resource": "A",
+            "status": "SUCCEEDED",
+            "reservation": "CONSUMED",
+            "attempt": 1,
+            "cancel_status": "NONE",
+            "backend_identity": "node-child:coordinator-015d1e1d-ec3c-4c18-b5a3-bed4de6a4325:17404:effect-ebbe51f8-af1d-4292-8502-eca5b9346622",
+            "verification_status": "PASS"
+          }
+        ]
+      },
+      "closed_before_opener_release": true,
+      "close_calls_before_repeat": 1,
+      "business_B_dispatched": false,
+      "worker_count": 1,
+      "transcript": {
+        "file": "exit-eof-session.txt",
+        "digest": "sha256:566b2c4a7da8a307cbe80797e8d656beed56f2804a7dbf09b5584372d01bcdc2",
+        "source_digest": "sha256:a8f068aa10e15e040207087003b00c6433986ad6f89d17b6f15eaee75504af67",
+        "actual_input_stream": true,
+        "control": "SYNTHETIC_CONTROL",
+        "transformation": "NORMALIZE_LINE_ENDINGS_AND_REMOVE_TRAILING_SPACES_ONLY"
+      },
+      "page": "exit-eof.html"
+    },
+    {
+      "case": "exit-sigint",
+      "interrupt_delivery": "isolated child process.emit(SIGINT), duplicate signal; registered production handler",
+      "before": {
+        "delegation_id": "gov:72f345ce-4b3a-4a99-9108-a59d58b58968",
+        "control_state": "OPEN",
+        "acceptance": "OWNER_ACCEPTANCE_PENDING",
+        "consumed": 1,
+        "max_effects": 2,
+        "has_unknown": false,
+        "worker_count": 1,
+        "lease": {
+          "live": true,
+          "fencing_token": 1
+        },
+        "candidate_digest": null,
+        "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+        "permission": [
+          "A",
+          "B"
+        ],
+        "plan": {
+          "operation_refs": [
+            "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f"
+          ],
+          "revision": 1,
+          "schema_version": "governance-plan/v0.2",
+          "source_ref": "builtin_template:fixed-profile/v0.2"
+        },
+        "requirements": {
+          "items": [
+            {
+              "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "required_artifact_kinds": [
+                "signal-json",
+                "signal-svg",
+                "signal-html"
+              ],
+              "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "verifier_ref": "normal-equations-and-residuals/v1"
+            },
+            {
+              "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+              "required_artifact_kinds": [
+                "signal-json",
+                "signal-svg",
+                "signal-html"
+              ],
+              "requirement_id": "requirement:operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+              "verifier_ref": "normal-equations-and-residuals/v1"
+            }
+          ],
+          "revision": 1,
+          "schema_version": "governance-requirements/v0.2"
+        },
+        "source_ids": [
+          "proposal:c0922ef8-4624-4b10-a8d5-6684b4123b25"
+        ],
+        "effects": [
+          {
+            "effect_id": "effect-b154da89-8315-451f-84c0-dceb94a6fb13",
+            "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "action_digest": "sha256:337844c14f322b17919dfb49c4d4d5c64eb2812513991c03630d14d87190b17d",
+            "resource": "A",
+            "status": "RUNNING",
+            "reservation": "CONSUMED",
+            "attempt": 1,
+            "cancel_status": "NONE",
+            "backend_identity": "node-child:coordinator-d76d2fa3-cf98-4c6c-ad4e-3057ff894234:22824:effect-b154da89-8315-451f-84c0-dceb94a6fb13",
+            "verification_status": "NOT_CHECKED"
+          }
+        ]
+      },
+      "after": {
+        "delegation_id": "gov:72f345ce-4b3a-4a99-9108-a59d58b58968",
+        "control_state": "PAUSED",
+        "acceptance": "OWNER_ACCEPTANCE_PENDING",
+        "consumed": 1,
+        "max_effects": 2,
+        "has_unknown": false,
+        "worker_count": 1,
+        "lease": {
+          "live": false,
+          "fencing_token": 1
+        },
+        "candidate_digest": null,
+        "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+        "permission": [
+          "A",
+          "B"
+        ],
+        "plan": {
+          "operation_refs": [
+            "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f"
+          ],
+          "revision": 1,
+          "schema_version": "governance-plan/v0.2",
+          "source_ref": "builtin_template:fixed-profile/v0.2"
+        },
+        "requirements": {
+          "items": [
+            {
+              "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "required_artifact_kinds": [
+                "signal-json",
+                "signal-svg",
+                "signal-html"
+              ],
+              "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "verifier_ref": "normal-equations-and-residuals/v1"
+            },
+            {
+              "operation_ref": "operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+              "required_artifact_kinds": [
+                "signal-json",
+                "signal-svg",
+                "signal-html"
+              ],
+              "requirement_id": "requirement:operation:sha256:2617e55cb39f89f9a16b2d90b9509537f067e7fe7621855c9eda5756efb5a06f",
+              "verifier_ref": "normal-equations-and-residuals/v1"
+            }
+          ],
+          "revision": 1,
+          "schema_version": "governance-requirements/v0.2"
+        },
+        "source_ids": [
+          "proposal:c0922ef8-4624-4b10-a8d5-6684b4123b25"
+        ],
+        "effects": [
+          {
+            "effect_id": "effect-b154da89-8315-451f-84c0-dceb94a6fb13",
+            "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+            "action_digest": "sha256:337844c14f322b17919dfb49c4d4d5c64eb2812513991c03630d14d87190b17d",
+            "resource": "A",
+            "status": "SUCCEEDED",
+            "reservation": "CONSUMED",
+            "attempt": 1,
+            "cancel_status": "NONE",
+            "backend_identity": "node-child:coordinator-d76d2fa3-cf98-4c6c-ad4e-3057ff894234:22824:effect-b154da89-8315-451f-84c0-dceb94a6fb13",
+            "verification_status": "PASS"
+          }
+        ]
+      },
+      "closed_before_opener_release": true,
+      "close_calls_before_repeat": 1,
+      "business_B_dispatched": false,
+      "worker_count": 1,
+      "transcript": {
+        "file": "exit-sigint-session.txt",
+        "digest": "sha256:99ef2ab75b38af089bac99a82a8adeafee7f3d9a89b3ca7b4b3d0ee4411b6ace",
+        "source_digest": "sha256:71f7e4e9ce8292d23ff293498a5fa3043a68cec94400ede1aa67248d754ec6c4",
+        "actual_input_stream": true,
+        "control": "SYNTHETIC_CONTROL",
+        "transformation": "NORMALIZE_LINE_ENDINGS_AND_REMOVE_TRAILING_SPACES_ONLY"
+      },
+      "page": "exit-sigint.html"
+    }
+  ],
+  "recovery": [
+    {
+      "case": "intent-menu-open",
+      "snapshots": {
+        "pending": {
+          "delegation_id": "gov:0164b7be-e030-4af4-911a-e738aa5db296",
+          "control_state": "OPEN",
+          "acceptance": "OWNER_ACCEPTANCE_PENDING",
+          "consumed": 1,
+          "max_effects": 2,
+          "has_unknown": false,
+          "worker_count": 0,
+          "lease": {
+            "live": true,
+            "fencing_token": 1
+          },
+          "candidate_digest": null,
+          "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+          "permission": [
+            "A"
+          ],
+          "plan": {
+            "operation_refs": [
+              "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+            ],
+            "revision": 1,
+            "schema_version": "governance-plan/v0.2",
+            "source_ref": "builtin_template:fixed-profile/v0.2"
+          },
+          "requirements": {
+            "items": [
+              {
+                "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "required_artifact_kinds": [
+                  "signal-json",
+                  "signal-svg",
+                  "signal-html"
+                ],
+                "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "verifier_ref": "normal-equations-and-residuals/v1"
+              }
+            ],
+            "revision": 1,
+            "schema_version": "governance-requirements/v0.2"
+          },
+          "source_ids": [
+            "proposal:4967a47a-3230-42e6-8fa0-aadf6e606e91"
+          ],
+          "effects": [
+            {
+              "effect_id": "effect-57bacfa0-8086-4500-a34d-be5ee74be03c",
+              "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "action_digest": "sha256:05af07cdfb472a657f417910aafedf9d99c44ee4b33afca1e9cb9470c901eccf",
+              "resource": "A",
+              "status": "INTENT_RECORDED",
+              "reservation": "RESERVED",
+              "attempt": 1,
+              "cancel_status": "NONE",
+              "backend_identity": null,
+              "verification_status": "NOT_CHECKED"
+            }
+          ]
+        },
+        "completed": {
+          "delegation_id": "gov:0164b7be-e030-4af4-911a-e738aa5db296",
+          "control_state": "OPEN",
+          "acceptance": "OWNER_ACCEPTANCE_PENDING",
+          "consumed": 1,
+          "max_effects": 2,
+          "has_unknown": false,
+          "worker_count": 1,
+          "lease": {
+            "live": true,
+            "fencing_token": 1
+          },
+          "candidate_digest": "sha256:0c6ebc95807d7a093883955265e2e96b51cbd0ac18c28ee005a351d85c534c00",
+          "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+          "permission": [
+            "A"
+          ],
+          "plan": {
+            "operation_refs": [
+              "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+            ],
+            "revision": 1,
+            "schema_version": "governance-plan/v0.2",
+            "source_ref": "builtin_template:fixed-profile/v0.2"
+          },
+          "requirements": {
+            "items": [
+              {
+                "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "required_artifact_kinds": [
+                  "signal-json",
+                  "signal-svg",
+                  "signal-html"
+                ],
+                "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "verifier_ref": "normal-equations-and-residuals/v1"
+              }
+            ],
+            "revision": 1,
+            "schema_version": "governance-requirements/v0.2"
+          },
+          "source_ids": [
+            "proposal:4967a47a-3230-42e6-8fa0-aadf6e606e91"
+          ],
+          "effects": [
+            {
+              "effect_id": "effect-57bacfa0-8086-4500-a34d-be5ee74be03c",
+              "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "action_digest": "sha256:05af07cdfb472a657f417910aafedf9d99c44ee4b33afca1e9cb9470c901eccf",
+              "resource": "A",
+              "status": "SUCCEEDED",
+              "reservation": "CONSUMED",
+              "attempt": 1,
+              "cancel_status": "NONE",
+              "backend_identity": "node-child:coordinator-de659e6c-3a7c-47ad-bae0-7c4ca7d14a84:28692:effect-57bacfa0-8086-4500-a34d-be5ee74be03c",
+              "verification_status": "PASS"
+            }
+          ]
+        }
+      },
+      "transcript": {
+        "file": "intent-menu-open-session.txt",
+        "digest": "sha256:fff531c63f87c9a153a7a75cfd0e82a7e1bcc5df0f8ddd233b67215b87a386c8",
+        "source_digest": "sha256:c41d20aa4d469e8b75e84a131d4b65dff155eba179749e15cac454cd72657189",
+        "actual_input_stream": true,
+        "control": "SYNTHETIC_CONTROL",
+        "transformation": "NORMALIZE_LINE_ENDINGS_AND_REMOVE_TRAILING_SPACES_ONLY"
+      },
+      "page": "intent-menu-open.html",
+      "operation": "DISPLAYED_NUMBERED_CONTINUE"
+    },
+    {
+      "case": "intent-menu-reopen",
+      "snapshots": {
+        "pending": {
+          "delegation_id": "gov:d23185e2-e0b4-4c96-ab8b-73a748e8ff2b",
+          "control_state": "OPEN",
+          "acceptance": "OWNER_ACCEPTANCE_PENDING",
+          "consumed": 1,
+          "max_effects": 2,
+          "has_unknown": false,
+          "worker_count": 0,
+          "lease": {
+            "live": true,
+            "fencing_token": 1
+          },
+          "candidate_digest": null,
+          "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+          "permission": [
+            "A"
+          ],
+          "plan": {
+            "operation_refs": [
+              "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+            ],
+            "revision": 1,
+            "schema_version": "governance-plan/v0.2",
+            "source_ref": "builtin_template:fixed-profile/v0.2"
+          },
+          "requirements": {
+            "items": [
+              {
+                "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "required_artifact_kinds": [
+                  "signal-json",
+                  "signal-svg",
+                  "signal-html"
+                ],
+                "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "verifier_ref": "normal-equations-and-residuals/v1"
+              }
+            ],
+            "revision": 1,
+            "schema_version": "governance-requirements/v0.2"
+          },
+          "source_ids": [
+            "proposal:609ec826-0588-4376-8053-0fafb8738bc1"
+          ],
+          "effects": [
+            {
+              "effect_id": "effect-e3d8cbb2-f4e8-478b-ba4f-eefe07c36cca",
+              "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "action_digest": "sha256:1fd2e7edcad0f84da2141ab907c1dda48e0e93fa12d0c0db089b69922ca42911",
+              "resource": "A",
+              "status": "INTENT_RECORDED",
+              "reservation": "RESERVED",
+              "attempt": 1,
+              "cancel_status": "NONE",
+              "backend_identity": null,
+              "verification_status": "NOT_CHECKED"
+            }
+          ]
+        },
+        "paused": {
+          "delegation_id": "gov:d23185e2-e0b4-4c96-ab8b-73a748e8ff2b",
+          "control_state": "PAUSED",
+          "acceptance": "OWNER_ACCEPTANCE_PENDING",
+          "consumed": 1,
+          "max_effects": 2,
+          "has_unknown": false,
+          "worker_count": 0,
+          "lease": {
+            "live": true,
+            "fencing_token": 1
+          },
+          "candidate_digest": null,
+          "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+          "permission": [
+            "A"
+          ],
+          "plan": {
+            "operation_refs": [
+              "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+            ],
+            "revision": 1,
+            "schema_version": "governance-plan/v0.2",
+            "source_ref": "builtin_template:fixed-profile/v0.2"
+          },
+          "requirements": {
+            "items": [
+              {
+                "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "required_artifact_kinds": [
+                  "signal-json",
+                  "signal-svg",
+                  "signal-html"
+                ],
+                "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "verifier_ref": "normal-equations-and-residuals/v1"
+              }
+            ],
+            "revision": 1,
+            "schema_version": "governance-requirements/v0.2"
+          },
+          "source_ids": [
+            "proposal:609ec826-0588-4376-8053-0fafb8738bc1"
+          ],
+          "effects": [
+            {
+              "effect_id": "effect-e3d8cbb2-f4e8-478b-ba4f-eefe07c36cca",
+              "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "action_digest": "sha256:1fd2e7edcad0f84da2141ab907c1dda48e0e93fa12d0c0db089b69922ca42911",
+              "resource": "A",
+              "status": "INTENT_RECORDED",
+              "reservation": "RESERVED",
+              "attempt": 1,
+              "cancel_status": "NONE",
+              "backend_identity": null,
+              "verification_status": "NOT_CHECKED"
+            }
+          ]
+        },
+        "opened": {
+          "delegation_id": "gov:d23185e2-e0b4-4c96-ab8b-73a748e8ff2b",
+          "control_state": "PAUSED",
+          "acceptance": "OWNER_ACCEPTANCE_PENDING",
+          "consumed": 1,
+          "max_effects": 2,
+          "has_unknown": false,
+          "worker_count": 0,
+          "lease": {
+            "live": true,
+            "fencing_token": 2
+          },
+          "candidate_digest": null,
+          "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+          "permission": [
+            "A"
+          ],
+          "plan": {
+            "operation_refs": [
+              "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+            ],
+            "revision": 1,
+            "schema_version": "governance-plan/v0.2",
+            "source_ref": "builtin_template:fixed-profile/v0.2"
+          },
+          "requirements": {
+            "items": [
+              {
+                "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "required_artifact_kinds": [
+                  "signal-json",
+                  "signal-svg",
+                  "signal-html"
+                ],
+                "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "verifier_ref": "normal-equations-and-residuals/v1"
+              }
+            ],
+            "revision": 1,
+            "schema_version": "governance-requirements/v0.2"
+          },
+          "source_ids": [
+            "proposal:609ec826-0588-4376-8053-0fafb8738bc1"
+          ],
+          "effects": [
+            {
+              "effect_id": "effect-e3d8cbb2-f4e8-478b-ba4f-eefe07c36cca",
+              "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "action_digest": "sha256:1fd2e7edcad0f84da2141ab907c1dda48e0e93fa12d0c0db089b69922ca42911",
+              "resource": "A",
+              "status": "INTENT_RECORDED",
+              "reservation": "RESERVED",
+              "attempt": 1,
+              "cancel_status": "NONE",
+              "backend_identity": null,
+              "verification_status": "NOT_CHECKED"
+            }
+          ]
+        },
+        "completed": {
+          "delegation_id": "gov:d23185e2-e0b4-4c96-ab8b-73a748e8ff2b",
+          "control_state": "OPEN",
+          "acceptance": "OWNER_ACCEPTANCE_PENDING",
+          "consumed": 1,
+          "max_effects": 2,
+          "has_unknown": false,
+          "worker_count": 1,
+          "lease": {
+            "live": true,
+            "fencing_token": 2
+          },
+          "candidate_digest": "sha256:2f4d0544090aa8315cff61da6ff80e8a1057070e88faa16fb0e2cad0949694bc",
+          "pinned_digest": "sha256:426d8757de00fbbe85134c6e2e8f0204c50caa2592b1e1132992612640474b8f",
+          "permission": [
+            "A"
+          ],
+          "plan": {
+            "operation_refs": [
+              "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab"
+            ],
+            "revision": 1,
+            "schema_version": "governance-plan/v0.2",
+            "source_ref": "builtin_template:fixed-profile/v0.2"
+          },
+          "requirements": {
+            "items": [
+              {
+                "operation_ref": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "required_artifact_kinds": [
+                  "signal-json",
+                  "signal-svg",
+                  "signal-html"
+                ],
+                "requirement_id": "requirement:operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+                "verifier_ref": "normal-equations-and-residuals/v1"
+              }
+            ],
+            "revision": 1,
+            "schema_version": "governance-requirements/v0.2"
+          },
+          "source_ids": [
+            "proposal:609ec826-0588-4376-8053-0fafb8738bc1"
+          ],
+          "effects": [
+            {
+              "effect_id": "effect-e3d8cbb2-f4e8-478b-ba4f-eefe07c36cca",
+              "logical_key": "operation:sha256:14ba713e7983c600622d2557ea00edc22a2ac693a4ba96c70858f332df6ecbab",
+              "action_digest": "sha256:1fd2e7edcad0f84da2141ab907c1dda48e0e93fa12d0c0db089b69922ca42911",
+              "resource": "A",
+              "status": "SUCCEEDED",
+              "reservation": "CONSUMED",
+              "attempt": 1,
+              "cancel_status": "NONE",
+              "backend_identity": "node-child:coordinator-22122f17-84d0-4f80-97f0-b31e5b526386:29248:effect-e3d8cbb2-f4e8-478b-ba4f-eefe07c36cca",
+              "verification_status": "PASS"
+            }
+          ]
+        }
+      },
+      "transcript": {
+        "file": "intent-menu-reopen-session.txt",
+        "digest": "sha256:6c48ccda65beddcb689cebbea1d5470636e0d454be34eb282fad709aa1027f96",
+        "source_digest": "sha256:b443fd668cde374c2a74b554c5a9f1527a5e225a200285b24a5b3614ed8136bc",
+        "actual_input_stream": true,
+        "control": "SYNTHETIC_CONTROL",
+        "transformation": "NORMALIZE_LINE_ENDINGS_AND_REMOVE_TRAILING_SPACES_ONLY"
+      },
+      "page": "intent-menu-reopen.html",
+      "operation": "DISPLAYED_NUMBERED_RESUME"
+    }
+  ]
+}
