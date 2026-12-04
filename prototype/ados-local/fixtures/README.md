@@ -1,7 +1,7 @@
 # Synthetic fixtures
 
-Core record fixtures are constructed by `src/contracts/fixture-data.ts`; browser parser inputs are under `browser-extension/fixtures/` and `test/fixtures/`.
+Record fixtures are constructed by `src/contracts/fixture-data.ts`. Browser parser inputs are in `browser-extension/fixtures/` and `test/fixtures/`.
 
-`public-bindings.json` contains synthetic input records and derived default bindings. The public-binding tests reconstruct their request, card, candidate and project digests. It is not real approval or provider evidence; no device identity, signed token, credential or database is included.
+`public-bindings.json` supplies synthetic input records and their derived bindings. Tests reconstruct the request, card, candidate and project digests. The records use fixture identities and contain no credentials, device secrets, signed tokens or real approvals.
 
-`public-native-host-manifest.json` is the exact expected installation fixture, not observed Windows registration evidence. The README explains the fixed layout and unverified integration boundaries.
+`public-native-host-manifest.json` defines the fixed Windows installation fixture. Its path and registration requirements are documented in the [prototype README](../README.md#windows-and-live-provider-setup).

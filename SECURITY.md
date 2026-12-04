@@ -1,13 +1,21 @@
-# Security and trust boundaries
+# Security
 
-ADOS is a research project. The root Objective & Evidence Kit is an **offline record validator, not a sandbox, access-control service or authenticated approval system**.
+ADOS contains an offline record validator and a separate local execution prototype. Their trust boundaries differ.
 
-The separate [ADOS Local prototype](prototype/ados-local/README.md) includes execution and storage code. Its offline validation and unverified live-integration boundaries are documented separately; the limitations below describe the root record validator.
+## Objective & Evidence Kit
 
-It checks the form and selected consistency properties of supplied records. It does not authenticate approval/acceptance references, verify Git objects remotely, execute listed checks, inspect artifacts, discover undeclared changes or observe real external effects. A declared `PASS` is not independently verified; a declared `FAIL` can still be a valid record.
+The root Python kit checks the structure and selected consistency rules of records supplied to it. Approval references, Git identities, check results and artifact descriptions are declarations in those records; their authenticity and external effects must be checked by the calling system.
 
-Path checks are simple text matching, not filesystem containment or safe path resolution. Schema support is limited to the shipped schemas' needs. Input parsing is not hardened for an exposed service or arbitrary hostile input. Keep inputs bounded and do not expose this CLI as an internet-facing trust service.
+Path rules use textual matching. They do not resolve symlinks or enforce filesystem containment. The schema implementation covers the shipped schemas, and input parsing is intended for bounded local files. This CLI is not designed as a public validation service.
 
-A production integration would need protected authorization, least-privilege tools, authenticated state, independent verification and safe recovery of side effects. Passing this test suite does not establish those properties.
+## Local governance runtime
 
-Do not include API keys, tokens, private URLs, personal conversations or real customer data in issues or examples. For ordinary validator defects, open an issue with a minimal synthetic record and the observed behavior. For a concern involving sensitive material, contact the maintainer through the public profile links in the README before disclosing details; do not post the material publicly. No security-response SLA or production support is promised.
+The [ADOS Local prototype](prototype/ados-local/README.md) places authorization checks in its execution path. It uses a local Owner terminal, transactional admission, a durable event store, restricted worker requests and independent artifact checks.
+
+Its trust boundary is the local OS user and the trusted host process. It does not isolate malicious code running under the same user account. Process interruption and uncertain effects are handled conservatively; external process termination requires an observed result. See the [runtime threat model](prototype/ados-local/docs/THREAT_MODEL.md) for the exact assumptions and controls.
+
+## Report a problem
+
+For a reproducible defect, open an issue with a minimal synthetic example and the observed behavior. If the report contains credentials, private data or exploit details that should remain private, contact the maintainer through the public profile links in the [README](README.md) before sharing the material.
+
+The project has no security-response SLA or production-support commitment.

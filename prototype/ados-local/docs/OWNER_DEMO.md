@@ -1,8 +1,14 @@
-# Observed offline demonstration
+# Walking-skeleton demonstration
 
-This output was reproduced by the revised clean candidate checkout using Node 22.23.1 and `fast-uri@3.1.9` on Linux. It executes real local SQLite transitions and separate verifier processes with a fake executor. The T4 acceptance is explicitly simulated; this candidate and every real delivery remain subject to Owner acceptance. No Codex provider, Windows registration or GitHub write was run.
+This saved output comes from the public candidate review on Linux with Node 22.23.1 and `fast-uri@3.1.9`. The demonstration uses a fake executor, real SQLite transitions and separate verifier processes. It exercises T4 acceptance with an explicitly simulated Owner record.
 
-Command: `node dist/src/cli/index.js walking-skeleton`
+To run the retained demonstration after building the project:
+
+```bash
+node dist/src/cli/index.js walking-skeleton
+```
+
+## Recorded output
 
 ```text
 PASS_CONTRACT_WALKING_SKELETON (PASS)
@@ -22,4 +28,4 @@ This candidate awaits Owner review; synthetic DONE does not accept any real Obje
 Structured evidence: .ados-local/evidence/walking-skeleton.json
 ```
 
-The complete synthetic JSON receipt is in [walking-skeleton.json](../review/evidence/walking-skeleton.json). Contract verification, forged-approval rejection and cancellation receipts are recorded alongside it. See [the review report](../review/OWNER_REVIEW.md) for exact test coverage and limitations.
+The complete receipt is in [walking-skeleton.json](../review/evidence/walking-skeleton.json). The [historical review](../review/OWNER_REVIEW.md) records its test environment and coverage, including contract checks, forged-approval rejection and cancellation. Current governance behavior and Owner experience are documented in the [Phase 1 report](GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md).

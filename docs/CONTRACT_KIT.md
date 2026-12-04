@@ -1,20 +1,20 @@
 # Objective & Evidence Kit
 
-[Home](../README.md) · [Design](DESIGN.md) · [Security limits](../SECURITY.md)
+[Home](../README.md) · [Design](DESIGN.md) · [Security](../SECURITY.md)
 
-## What it does
+## Records and checks
 
-This is an offline record-validation library and CLI. It checks two supplied documents and selected lifecycle rules:
+The kit is a Python library and CLI for validating two supplied records and their lifecycle relationships.
 
-- An **Objective** records one outcome, scope, authorization, exact rule/Harness references, quality requirements, acceptance and stop conditions.
-- **Evidence** records one candidate's declared changes, checks, reviewable artifact, publication identity and acceptance state.
-- **Binding** checks that the two records refer to the same task, rules, authorization and status, and checks declared paths against supported scope entries.
+- An **Objective** records an outcome, scope, authorization, exact rule and harness references, quality requirements, acceptance and stop conditions.
+- **Evidence** records a candidate's declared changes, checks, reviewable artifact, publication identity and acceptance state.
+- **Binding validation** checks that the records refer to the same task, rules, authorization and status, and checks declared paths against the supported scope entries.
 
-The schemas are [Objective Record v0.2](../contracts/schemas/objective-record-v0.2.schema.json) and [Evidence Manifest v0.1](../contracts/schemas/evidence-manifest-v0.1.schema.json). The Python implementation supports the subset of JSON Schema used by these files; it is not a general Draft 2020-12 implementation.
+The schemas are [Objective Record v0.2](../contracts/schemas/objective-record-v0.2.schema.json) and [Evidence Manifest v0.1](../contracts/schemas/evidence-manifest-v0.1.schema.json). The implementation covers the JSON Schema features used by these files.
 
 ## Run it
 
-Python 3.10+ is the intended baseline. Publication testing used Python 3.13.5 on Linux. There are no third-party runtime dependencies.
+The intended baseline is Python 3.10 or later, with no third-party runtime dependencies. Publication testing used Python 3.13.5 on Linux.
 
 From the repository root:
 
@@ -27,21 +27,21 @@ python tools/ados.py validate-transition BEFORE.json AFTER.json
 python -m unittest discover -s tests -v
 ```
 
-`BEFORE.json` and `AFTER.json` are your own Objective records; they are not bundled filenames. All included records are fictional. Example Git references have the correct shape but are not resolvable project provenance. `local://` values are illustrative identifiers, not files created by the demo.
+Replace `BEFORE.json` and `AFTER.json` with your Objective records. The included examples are fictional: their Git references illustrate the required format, and their `local://` values are identifiers rather than files created by the demo.
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | The selected validation found no errors, or all demo expectations were met |
-| `1` | The supplied records violated a checked rule |
-| `2` | A file could not be read, JSON could not be parsed, or CLI usage was invalid |
+| `0` | Validation found no errors, or every demo case produced its expected outcome. |
+| `1` | The supplied records violated a checked rule. |
+| `2` | File access, JSON parsing or CLI usage failed. |
 
-A reported error has a stable code and a field path, for example:
+Errors include a stable code and field path:
 
 ```text
 ERROR [E_REF_NOT_IMMUTABLE] $.contract_ref: reference must use owner/repository@<40-hex-commit>, optionally followed by #path; branches and short SHAs are forbidden
 ```
 
-## Python use
+## Python API
 
 ```python
 import json
@@ -56,18 +56,12 @@ for error in errors:
     print(error.render())
 ```
 
-This snippet prints nothing for the bundled valid pair. It does not run a task or grant permission.
+The valid example pair produces no output.
 
-## Selected checks
+## Validation rules
 
-A pin must use `owner/repository@<40-character-commit>#optional/path`. An unapproved authorization escalation is rejected. Frozen-reference changes need a matching migration record. `DONE` and recorded acceptance need references. Evidence must bind to the Objective and reconcile one candidate identity. Declared patch-byte totals must agree, and temporary execution activation must have a declared restoration state.
+A reference must use `owner/repository@<40-character-commit>#optional/path`. The kit checks authorization escalation, migration records for changed frozen references, required references for `DONE` and acceptance, candidate identity, declared patch-byte totals and restoration of temporary execution activation. Binding checks reconcile Evidence with its Objective.
 
-Each statement concerns the supplied record. A reference's presence is not authenticity; a full-length SHA is not a repository lookup; arithmetic consistency is not measurement of a real patch; and declared restoration is not process inspection.
+These checks operate on the supplied declarations. An integration must obtain authentic decisions, inspect the actual artifacts and acquire execution observations separately. A recorded failed check can be a valid piece of evidence; validation assesses its representation and relationships, not whether the work succeeded.
 
-## Use it as one component, not a security boundary
-
-An integration would need authenticated decisions, independently acquired evidence, trusted state storage, real tool/process controls and verified side-effect handling. This release does not provide them. Do not place the validator in front of an agent and assume it prevents unauthorized execution.
-
-Scope checks operate on simple textual entries and declared paths. They are not safe path resolution, symlink handling, filesystem confinement or comprehensive natural-language scope interpretation. JSON parsing and schema checks are intended for bounded local inputs, not an untrusted public validation service.
-
-See [SECURITY.md](../SECURITY.md) for the trust model and [DEMO.md](DEMO.md) for a real run of the included demonstration.
+Scope rules use textual paths rather than filesystem resolution or containment. Parsing is designed for bounded local records, and schema support is limited to the shipped schemas. See [SECURITY.md](../SECURITY.md) for these assumptions and [DEMO.md](DEMO.md) for the captured demonstration.

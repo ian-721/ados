@@ -1,18 +1,26 @@
 # Governed proposals v0.2: wire and semantic contract
 
-This describes the Phase 1 implementation interfaces. It is not an execution report or Owner acceptance record. The controlling engineering contract is `ADOS-GOVERNED-PROPOSALS-PHASE1`, version `1.0`, from `efb3522dc64942388e84980bfa95344aaafcb532`. Its raw Git blob SHA-256 is `f6ecb7aae1cce00424bb0adc464055882afa444b4370e629014e97d8f4114725`; the execution base is `aabd4953cf899ee64ed853053e101f3460fa3a90`.
+This document specifies the implemented v0.2 objects, transactions and control behavior. The [Phase 1 contract](../../../docs/contracts/GOVERNED_PROPOSALS_PHASE1.en.md) is `ADOS-GOVERNED-PROPOSALS-PHASE1`, version `1.0`, from `efb3522dc64942388e84980bfa95344aaafcb532`. Its source SHA-256 is `f6ecb7aae1cce00424bb0adc464055882afa444b4370e629014e97d8f4114725`; the execution base is `aabd4953cf899ee64ed853053e101f3460fa3a90`. Validation and acceptance are recorded in the [implementation report](GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md).
 
 ## Versions and trusted boundaries
 
 The existing `governance-action/v0.1` nine-field wire, pure authority engine, finite workers, profile definitions and independent verifiers retain their original meaning. New delegations opt into `governance-delegation/v0.2`. A version dispatcher selects the v1 or v2 reducer by the exact event namespace and rejects a mismatch with the record version. There is no fallback for an unknown namespace or object version.
 
-Both versions use the same EventStore, SQLite event chain, JSON projections, transactions and lease/fencing mechanism. `governance-v1` / `governance-store/v0.1` remain physical store markers; they are not a declaration that all contained events have v1 semantics. No migration or old record rewrite is introduced.
+Both versions use the same EventStore, SQLite event chain, JSON projections, transactions and lease/fencing mechanism. `governance-v1` / `governance-store/v0.1` identify the physical store format; each event's version determines its semantics. Existing records retain their original bytes and interpretation.
 
-The trusted local host constructs identities, timestamps and actions. Source payloads cannot supply Owner identity, grants, approvals, execution keys, shell commands, file paths or arbitrary parameters. This remains the existing trusted-host/same-OS-user prototype boundary, not an isolation mechanism against malicious same-user programs. Only `builtin_template` and test-isolated `synthetic_test` sources are supported. A real-model adapter is explicitly unsupported.
+The trusted local host constructs identities, timestamps and actions. Source payloads select a fixed operation; they cannot supply Owner identity, grants, approvals, execution keys, shell commands, file paths or arbitrary parameters. The deployment assumes a trusted host and OS user. v0.2 accepts `builtin_template` and isolated `synthetic_test` sources. See the [threat model](THREAT_MODEL.md) for deployment assumptions and [implementation plan](../../../docs/IMPLEMENTATION_PLAN.en.md) for model integration.
 
 ## Exact object shapes
 
-The executable definitions are [`v2-types.ts`](../src/governance/v2-types.ts) and [`v2-wire.ts`](../src/governance/v2-wire.ts). Every listed object rejects extra or missing keys. Raw JSON first passes the unchanged duplicate-key and Unicode validator, including escaped duplicate keys. A proposer payload has a maximum of **16,384 UTF-8 bytes**, measured before parsing. The seed, requirement, plan, source and receipt object parsers additionally cap the full serialized object at 256 KiB. Identifier/text fields are bounded to 4,096 UTF-8 bytes unless a smaller dedicated bound applies; collections in requirements, plans and permissions have at most 32 entries. Revisions are positive safe integers; quotas are nonnegative safe integers. Timestamps use valid ISO UTC milliseconds with an exact calendar roundtrip, and digests are lowercase `sha256:` plus 64 hexadecimal characters.
+The executable definitions are [`v2-types.ts`](../src/governance/v2-types.ts) and [`v2-wire.ts`](../src/governance/v2-wire.ts). Objects reject extra or missing keys. Raw JSON passes the existing duplicate-key and Unicode validator, including escaped duplicate keys.
+
+- Proposal payloads: at most **16,384 UTF-8 bytes**, measured before parsing.
+- Seed, requirement, plan, source and receipt objects: at most 256 KiB serialized.
+- Identifier/text fields: at most 4,096 UTF-8 bytes unless a smaller field limit applies.
+- Requirements, plan and permission collections: at most 32 entries.
+- Revisions: positive safe integers. Quotas: nonnegative safe integers.
+- Timestamps: ISO UTC milliseconds with an exact calendar roundtrip.
+- Digests: lowercase `sha256:` followed by 64 hexadecimal characters.
 
 | Object | Exact fields |
 | --- | --- |
@@ -28,7 +36,7 @@ The executable definitions are [`v2-types.ts`](../src/governance/v2-types.ts) an
 | Requirement coverage | `requirement_id`, `operation_ref`, `verifier_ref`, `effect_id`, `status`, `artifacts`, `reason` |
 | `governance-candidate/v0.2` | `schema_version`, `requirements_revision`, `requirements_digest`, `pinned_digest`, `profile_digest`, `input_digest`, `coverage`, `effect_ids`, `artifacts`, `summary`, `digest` |
 
-The v2 seed contains `schema_version`, `delegation_id`, `goal`, `profile_id`, `profile_version`, `profile_digest`, `execution_profile`, `pinned_digest`, `trust_profile`, `subject`, `owner_actor_id`, `inputs`, `output_requirements`, `capabilities`, `requirements`, `plan`, `proposed_scope`, `max_effects`, `scenario` and `synthetic`. Its `inputs` contains `input_path`, `input_digest`, `method`, `implementation`, `setup_description` and `verification_description`. The implementation object contains compiled-module/Node/lockfile and fixed-contract pins produced by the Coordinator. It is not proposer input.
+The v2 seed contains `schema_version`, `delegation_id`, `goal`, `profile_id`, `profile_version`, `profile_digest`, `execution_profile`, `pinned_digest`, `trust_profile`, `subject`, `owner_actor_id`, `inputs`, `output_requirements`, `capabilities`, `requirements`, `plan`, `proposed_scope`, `max_effects`, `scenario` and `synthetic`. Its `inputs` contains `input_path`, `input_digest`, `method`, `implementation`, `setup_description` and `verification_description`. The Coordinator constructs the implementation pins for compiled modules, Node, the lockfile and the fixed contract.
 
 Requirements are nonempty and have unique requirement IDs and operation references. Their verifier and required artifact kinds must match the fixed operation definition. A plan is an ordered, nonduplicated operation-reference list and may be empty. Changing a plan does not change requirements or permission. Requirements can remain present when current permission cannot satisfy them.
 
@@ -46,7 +54,7 @@ The v2 implementation binding retains the original execution-module, Node and lo
 
 ## Source submission and replay
 
-The business entrance is `GovernanceCoordinator.submitProposal(sourceRecordId)`. `recordProposal(rawPayload, sourceKind, proposerRef)` is the trusted intake helper; it derives the delegation, subject, plan revision, digest and timestamp. The template helper creates the same immutable source shape. It never invokes a worker.
+Business actions enter through `GovernanceCoordinator.submitProposal(sourceRecordId)`. The trusted intake helper, `recordProposal(rawPayload, sourceKind, proposerRef)`, derives the delegation, subject, plan revision, digest and timestamp. The template helper saves the same immutable source shape; worker dispatch belongs to the Coordinator after admission.
 
 Inside the existing write transaction, submission proceeds in this order:
 
@@ -72,7 +80,7 @@ Admission can commit before first dispatch is possible, for example while anothe
 
 All controls require the trusted Owner channel, current overall revision/card digest and a fresh receipt. Exact duplicate receipts are read-only recognition; changed reuse is rejected. Production controls require the real local TTY identity path. Synthetic receipts have a separate controller and are valid only for synthetic test records.
 
-Plan revisions and Owner decisions advance the overall revision. Requirements and plans have their own revisions; source, effect, observation and candidate events do not pretend to revise either semantic object. A permission change can cancel unsent work or create in-flight disposition obligations, but it never deletes history or refunds consumed effects. Removing a requirement alone does not cancel work. PAUSE/RESUME, plan changes and additional sources do not undo an Owner rejection. An explicit requirements revision establishes a new delivery object.
+Plan revisions and Owner decisions advance the overall revision. Requirements and plans also have independent revisions, unchanged by source, effect, observation and candidate events. Permission changes can cancel unsent work or create in-flight disposition obligations while preserving history and consumed allowance. Removing a requirement alone leaves lawful work running. An explicit requirements revision establishes a new delivery object; PAUSE/RESUME, plan changes and additional sources preserve an existing Owner rejection.
 
 ## Candidate coverage and acceptance
 
@@ -80,7 +88,7 @@ Coverage uses current requirements and exact operation identities, successful le
 
 All attempts and failures remain in the candidate evidence summary, separately from the subset used for coverage. A candidate is not available with missing requirements, active work, UNKNOWN, unresolved cancellation obligations, cancellation, rejection or an already accepted terminal state. Wider unused permission never schedules additional work; only plan proposals drive execution.
 
-Before acceptance, the Coordinator checks the pinned implementation and rereads the actual artifacts using the original independent verifier. Altered inputs, bytes or verification evidence cannot retain a stale green candidate. The receipt must still match the current card, candidate digest and requirements revision. Test receipts and test artifacts do not constitute real Owner acceptance.
+Before acceptance, the Coordinator checks the pinned implementation and rereads the artifacts using the independent verifier. Changed inputs, artifact bytes or verification evidence invalidate the earlier candidate. The receipt must match the current card, candidate digest and requirements revision. Synthetic test receipts and real Owner receipts remain separate.
 
 ## Event envelope and errors
 
@@ -111,4 +119,4 @@ Each `governance.v2.*` event has exact envelope fields `schema_version = governa
 | `GOVERNANCE_EVENT_INVALID`, `GOVERNANCE_CANDIDATE_INVALID` | Replay/transition invariants or derived candidate contents do not match. |
 | `AUTHORITY_CLOSED`, `SCOPE_MISMATCH`, `BUDGET_EXCEEDED`, `EFFECT_KEY_CONFLICT`, `EFFECT_UNKNOWN`, `CLOCK_UNTRUSTED`, `LEASE_FENCED`, `VERIFICATION_FAILED` | Retained execution, quota, uncertainty, fencing and verification safeguards. |
 
-Errors can include a diagnostic suffix after `:`. Rejection may be a returned admission result or a thrown validation error; neither authorizes dispatch. The sole authoritative implementation report records the actual tests, environments, artifacts and outstanding Owner experience. This interface description makes no additional test or deployment claims.
+Errors can include a diagnostic suffix after `:`. A rejected admission result or thrown validation error stops dispatch. The [implementation report](GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md) records the tested builds, environments, artifacts and Owner acceptance.
