@@ -1,6 +1,8 @@
 # ADOS 阶段 2 唯一实施报告
 
-日期：2026-12-04（Asia/Shanghai）。状态：**OWNER_ACCEPTANCE_PENDING**。
+初次交付：2026-12-04；修复更新：2026-12-07（Asia/Shanghai）。状态：**OWNER_ACCEPTANCE_PENDING**。
+
+**2026-12-07 审查修复更新：**已复现并修复独立审查的 F1/F2/F3，修复代码与完整验证提交为 `3b2f1cbbdb87eab967f108d6225c88551271252c`，本轮详情见第 12 节。第 1—11 节保留 12 月 4 日的实现、调用和验证历史；当时的测试遗漏了本次反例，不能据其 PASS 推导旧候选已满足所有统计核验与恢复要求。原 DeepSeek 任务及其 stored binding 原样保留，本轮没有新增真实模型请求。
 
 ## 1. 交付结论与直接入口
 
@@ -225,3 +227,113 @@ typecheck 通过；不 clean 的 TypeScript 编译前后比较 **110 个 `dist/s
 补充日志 `.ados-local/phase2-evidence/verify-v3-signal.log` 的 SHA-256 为 `f4c96dae374c48c8d315a65e7dcac81d9104be4247d2d4f5b01e5c16f438905d`。这是原 334 项完整门槛之后的 2 项定向回归，不把分开执行的结果冒充为一次 336 项完整运行。
 
 封存前只读回查 live 账本仍为 1 个任务、2 个 SUCCEEDED/model_api 调用、1 个科学 effect、lease.live=false、原候选摘要不变、OWNER_ACCEPTANCE_PENDING。合同与 CSV 摘要再次相符；主工作树和 `I:\ados-p1` 的 HEAD 未变。Git 检查确认相对于 live 代码提交，运行源码、依赖和锁文件无差异。
+
+## 12. 2026-12-07 独立审查修复与重新验证
+
+### 12.1 起点、范围和实际复现
+
+沿用原合同与分支。开始时 `I:\ados-p2` 工作区干净，HEAD 为审查起点 `526e65b6f8f5a1373f37565500ee02e6ec8c3912`；已确认它与本轮提交均为合同 base `c5078830ec0cca1b22b3b84da04ba4a25f487059` 的后代，没有 reset/rebase 或替换基线。
+
+本轮用户提供的审查报告 SHA-256 为 `3a95a7d3e2b542dc202f6cda9b4130c7a1f55ac8baa22ff1848b2ea3dc756cdd`；证据 ZIP SHA-256 为 `8cde7ded073a6327c37e1ca5f187c59a5da7fdccc361f84940b64229799c67ff`。安全解压后，manifest 的 **69 个文件**逐一字节数及摘要匹配。材料是审查证据，实施授权来自本轮用户要求及原合同；没有执行附件中的远端操作或扩展范围。
+
+先使用原编译字节运行附件脚本，三项均在 Windows 本机复现：F1 两个重算 HTML/receipt 的错误统计量获 PASS；F2 实际子进程在来源事务提交后退出，新协调器显式继续报 `PROPOSAL_SOURCE_CONFLICT`；F3 实际 worker 成功，但 verifier 因独立归一化比较而拒绝。Norris 和未改动差拟合控制当时均 PASS。复现写入本轮独立目录，不操作原 live 任务。
+
+修复实现及测试提交：**`3b2f1cbbdb87eab967f108d6225c88551271252c`**。该提交之后仅更新本报告，文档封存 SHA 在交付回复提供。实际改动限于：
+
+- `src/verifiers/calibration.ts`：F1 统计核验和 F3 坐标比较。
+- `src/profiles/calibration/fit.ts`：只调整 SST 的稳定中心化，属于 F1 根因内必要数值修复；没有改动拟合系数、预测和残差计算。
+- `src/coordinator/governance.ts`：F2 复用已有不可变 source。
+- 三个测试文件：新增数值反例及子进程恢复/守卫回归。
+
+没有修改依赖、锁文件、SQL migration、authority、wire/event 语义、输入支持范围、旧七个直接执行模块或 Owner 入口。
+
+### 12.2 F1：独立统计核验
+
+SST 改为先计算 `v-v[0]`，再对小差值中心化。worker 使用原补偿求和；verifier 使用独立 pairwise 与缩放范数，保留独立 QR 求解。这样公共 y 偏置不再形成吞掉真实小变化的绝对容差。
+
+verifier 从 `residuals.csv` 重新计算归一化和原尺度范数、SSE、标准差，采用随统计量尺度变化的舍入界并严格检查零/非零一致。统计相对界使用 `gamma(k)=k*EPS/(1-k*EPS)`，`k=32+2*ceil(log2(n))`；最多一个 subnormal ULP 的舍入补偿仍不能让非零值变为零。它与 QR 算法间的误差预算分开，后者不能代替逐行统计关系。
+
+R² 同时核对独立 QR 结果，以及实际读回残差与独立输入 SST 所决定的比值；分母必须保持正值，没有 `Infinity` 容差放行。原系数/逐行比较的 `1e-12 + 1e-10*scale` 和正交门槛没有整体放宽。
+
+实际结果：
+
+| 输入/改动 | 修复后结果 |
+| --- | --- |
+| 审查原差拟合数据，不改产物 | PASS；R²=0，SSE=`0.012000001985768987`，保留非零逐行残差和标准差 |
+| normalized SST=`1e-13`、R²≈0.99999988，重算 HTML/receipt | FAIL：`independent centered SST` |
+| normalized/raw SSE、标准差为 0，R²=1，保留非零残差并重算 HTML/receipt | FAIL：`residual SSE relation` |
+| 更接近浮点间隔的变化 `1e9` / `999999999.9999999`，不改产物 | PASS，非零统计保留 |
+| 上述近 ULP 输入的 SST 膨胀、SSE 归零两种攻击 | 均 FAIL，且没有写出 `verification.json` PASS 证据 |
+
+近 ULP 控制的稳定 normalized SST 为 `1.4791141972893974e-32`；完整 binary64 预测的残差范数决定 R² 约为 `-0.6666666666666665`。这是可表示预测误差相对极小输入变化的有限精度表现，没有把负值裁成零或包装成好拟合。现有页面并未增加专门解释这个极端案例的文案；本报告明确保留此数值边界。审查原 0.1 变化例及 Norris 的数值保持原值。
+
+### 12.3 F2：source 提交后中断恢复
+
+协调器先查找 `proposal:<call_id>`，存在时复用原记录；仅不存在时创建。原 `created_at`、payload、call/context 关联不变，EventStore 的严格冲突检查及后续当前上下文、许可、输入、期限和末次派发守卫均保留。
+
+直接回归用真实子进程在实际 source 事务提交后退出 93，再由第二个进程接管到期 lease。重开时零新增发送、零 effect、零 worker；收到显式继续后才推进。结果为 **原 source 1 个、原提案 call 不变、effect 1 个、实际 worker 启动/完成各 1 次、离线模型响应总计 2 次（第二次是解释）**，完整候选仍待 Owner 接受。修改同一 source 的时间戳仍报冲突。
+
+另有暂停、取消、输入改变、过期、UNKNOWN 和 lease 替换六项负例，均阻止新增发送/业务执行。所有模型响应与控制均为 synthetic fixture，没有真实网络调用。
+
+完整门槛留下的新委托为 `gov:b7a9bffa-0f16-4da7-9790-d70c24651ea3`，候选摘要 `sha256:000df8386943e546b2911d25cdf31176d95d267f12a368e4d3ee251465c33de7`。从关闭后的只读投影用既有 renderer 生成了 [修复后的离线恢复成果](I:/ados-p2/prototype/ados-local/.ados-local/governance-tests/v3-source-commit-none-ass8lZ/views/gov_b7a9bffa-0f16-4da7-9790-d70c24651ea3.html)，没有追加任务事件或执行。这是真实 worker 加离线模型 fixture，不称为新 DeepSeek live。
+
+### 12.4 F3：统一坐标后比较
+
+独立均值舍入差在原 x 单位下检查，避免除以窄跨度后人为放大。sx 从输入围绕已申报中心重新计算；worker 的 alpha/beta 变换到 oracle 坐标后，继续使用原严格系数、逐行预测、残差和图表检查。没有把合法数据标为不支持。
+
+审查原三点输入及 **全部六种行序**均经实际 worker 和独立 verifier PASS；原输入字节、行序、退化跨度和恶意产物拒绝测试保留。使用附件 80 位 Decimal 脚本再次核对准确 binary64 输入：worker SSE 的绝对误差约 `8.497493830220151e-17`，最大逐行预测误差约 `4.713063527326744e-16`。
+
+### 12.5 本轮命令、平台与完整门槛
+
+Windows / Node `22.23.1` / npm `10.9.8` / TypeScript `6.0.3` / Lean `4.36.0` 保持第 2 节环境。高精度旁证使用已安装 Python `3.13.9`；Windows 默认 GBK 读取附件脚本一度报解码错误，使用 `python -X utf8` 后成功，没有改写附件脚本或把该失败隐藏为通过。
+
+在干净的修复提交 `3b2f1cbbdb87eab967f108d6225c88551271252c` 上执行完整门槛，退出码 **0**：
+
+```powershell
+$env:ADOS_AUTHORITY_LAKE='I:\IAN\idea\ados-governed-local-work-v0.1\prototype\ados-local\.ados-local\toolchains\lean-4.36.0-windows\bin\lake.exe'
+npm.cmd run verify:governance
+```
+
+| 检查 | 本轮实测结果 |
+| --- | --- |
+| typecheck / clean build | PASS |
+| 主测试 | **350/350 PASS，0 失败、0 跳过** |
+| authority Lean parity | 54 场景 / 90 请求决定精确一致 |
+| governance Lean parity | 36 场景 / 60 请求决定与 state/quota/effect 快照精确一致 |
+| 扩展测试 | 20/20 PASS |
+| 冻结合同/schema | 9 份 PASS |
+| bounded synthetic 场景 | 10 个 PASS，保留待 Owner 验收 |
+| 附件 runtime-review-guards | 14 项 PASS：6 未决状态、只读 read/list、7 个旧模块摘要 |
+| 定向数值与恢复测试 | 22/22 PASS，是主门槛的子集，不另加总 |
+
+定向及附件复核命令（均离线）：
+
+```powershell
+.\node_modules\.bin\tsc.cmd
+node --test dist/test/calibration.test.js dist/test/governance-v3-source-recovery.test.js
+node .ados-local/phase2-review-2026-12-07/incoming/scripts/numerical-review-counterexamples.mjs I:\ados-p2\prototype\ados-local I:\ados-p2\prototype\ados-local\.ados-local\phase2-review-2026-12-07\after-numerical
+python -X utf8 .ados-local/phase2-review-2026-12-07/incoming/scripts/numerical-review-decimal.py .ados-local/phase2-review-2026-12-07/after-numerical
+node .ados-local/phase2-review-2026-12-07/incoming/scripts/runtime-review-guards.mjs I:\ados-p2\prototype\ados-local
+```
+
+本轮日志位于 `.ados-local/phase2-review-2026-12-07/`：
+
+| 文件 | SHA-256 |
+| --- | --- |
+| `verify-governance-fixed.log` | `0ef34bb5a5f6e27cce4e6f7ed82e72163e4e9f3dac3903df1336bff69793fd6e` |
+| `fixes-targeted.log` | `6e7f1e7f7e025c1d883dbbd5b0d2d740107e5b4f46aba97260dc312c30467908` |
+| `after-numerical.log` | `e0a82beca87e3256c0dd303dde83fa262162455adf4596823845ad55f7675910` |
+| `runtime-review-guards-fixed.json` | `287fba41747d2abb65a13f615e918428918e475af4884a3c9bee2c03a49dd8c7` |
+| `after-numerical/large-offset-decimal-oracle.json` | `bb56a49ad1f158fa5d2eb2dc3c06a1ec176f63a2ebd23fe7c58bf405b66b87b0` |
+
+P2-01 至 P2-21 相关的离线回归由本轮完整门槛重新覆盖，其中 P2-05/06/07/12/15 增加以上反例；P2-20 的真实 API 证据仍是原运行，P2-21 本轮新产物检查为文件/数值/链接检查，没有重复宣称浏览器视觉、物理按键或 Owner 验收。没有把审查者的 Linux 328+8 结果当成本轮测试结果。
+
+### 12.6 原 live 证据补导出与停止
+
+修复构建前已按字节保存旧 `dist`、原 live 目录和原日志。导出时只对数据库副本使用旧编译版的只读 EventStore 验证事件链、投影和记录一致性，未对原任务 acquire/reconcile/continue/repin。原目录 **18 个文件**的字节摘要与清单一致；合同、CSV、主工作树和 `I:\ados-p1` 的 HEAD 保持原状。
+
+补导出 [修复及原 live 证据包](C:/Users/ian/Downloads/ADOS_PHASE2_FIX_AND_LIVE_EVIDENCE_2026-12-07.zip)：包含两次真实请求/响应及安全元数据、原输入和七项 worker 产物、成果页、原 SQLite 主库、15 条原事件、完整任务投影、旧验证日志、110 个原 module pins 对应的编译源码，以及本轮修复源码与验证产物。没有凭据、鉴权头、环境文件或无关任务。清单提供逐文件字节数及 SHA-256；`verify-evidence.mjs` 可不联网直接回读核验。
+
+已核对原四份 body 的字节数/摘要，原 response ID/model/usage 与记录一致，source→call→action/effect→candidate→解释关联及七项产物摘要一致。旧 `dist/src` 的 110 个 pins 全部匹配。**这是提供可复核原始材料，不声称审查者已核验或提供方签署了这些证据，也不是原任务使用了修复构建。**
+
+本轮新真实模型请求 **0**；既有开发累计仍为 **2/8**，原任务 **2/4**。本轮新构建使用新的离线委托；Owner 正式体验仍可按第 1 节从产品 CLI 新建任务并明确批准。工程修复已验证，最终接受保持 **OWNER_ACCEPTANCE_PENDING**。未 push、建 PR、合并或发布；不从回归通过推导远端授权或 Owner 接受。
