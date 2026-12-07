@@ -16,6 +16,25 @@ function pairwise(values: readonly number[], start = 0, end = values.length): nu
   const middle = start + Math.floor((end - start) / 2);
   return pairwise(values, start, middle) + pairwise(values, middle, end);
 }
+function roundoff(operations: number): number { return operations * Number.EPSILON / (1 - operations * Number.EPSILON); }
+/** Scaling prevents the norm calculation itself from losing small squared terms. */
+function norm(values: readonly number[]): number {
+  const scale = Math.max(...values.map(Math.abs));
+  return scale === 0 ? 0 : scale * Math.sqrt(pairwise(values.map(value => (value / scale) ** 2)));
+}
+/** Two reductions have at most 15 leaf additions and log2(n) tree additions each. */
+function statisticsRoundoff(n: number): number { return roundoff(32 + 2 * Math.ceil(Math.log2(n))); }
+function sameStatistic(actual: number, expected: number, n: number): boolean {
+  // One subnormal ulp covers final rounding, but never permits a nonzero norm to become zero.
+  return finite(actual) && finite(expected) && actual >= 0 && expected >= 0 && (actual === 0) === (expected === 0)
+    && Math.abs(actual - expected) <= statisticsRoundoff(n) * Math.max(actual, expected) + Number.MIN_VALUE;
+}
+function ratioError(numerator: number, numeratorError: number, denominator: number, denominatorError: number): number {
+  const lower = denominator - denominatorError;
+  check(lower > 0, 'independent R2 denominator');
+  return numeratorError / lower + (numerator / denominator) * (denominatorError / lower)
+    + roundoff(4) * (1 + Math.abs(numerator / denominator));
+}
 /** Independent CSV parse: no worker parser or fit routine is used by this oracle. */
 function oracleInput(bytes: Uint8Array): { rows: readonly CalibrationPoint[]; summary: CalibrationInputSummary } {
   check(bytes.length <= 1048576, 'input byte limit');
@@ -52,6 +71,10 @@ function qrOracle(rows: readonly CalibrationPoint[]) {
   const sy = Math.max(...rows.map(row => Math.abs(row.y))) || 1;
   const u = rows.map(row => (row.x - mx) / sx), v = rows.map(row => row.y / sy);
   check(v.every((value, i) => Number.isFinite(value) && (rows[i]!.y === 0 || value !== 0)), 'scaled y faithful');
+  // Center the response before projecting it. Subtracting an input anchor first avoids
+  // cancellation of a large common y offset in both the QR solve and the SST oracle.
+  const differences = v.map(value => value - v[0]!), meanDifference = pairwise(differences) / n;
+  const centered = differences.map(value => value - meanDifference);
   const r00 = Math.sqrt(n), q0 = 1 / r00;
   let r01 = pairwise(u.map(value => q0 * value));
   let second = u.map(value => value - q0 * r01);
@@ -61,11 +84,12 @@ function qrOracle(rows: readonly CalibrationPoint[]) {
   const r11 = Math.sqrt(pairwise(second.map(value => value * value)));
   check(Number.isFinite(r11) && r11 > 0, 'QR rank');
   const q1 = second.map(value => value / r11);
-  const z0 = pairwise(v.map(value => q0 * value)), z1 = pairwise(v.map((value, i) => q1[i]! * value));
-  const beta = z1 / r11, alpha = (z0 - r01 * beta) / r00;
-  const residuals = v.map((value, i) => value - (alpha + beta * u[i]!));
-  const meanV = pairwise(v) / n;
-  return { mx, sx, sy, alpha, beta, u, v, SSE: pairwise(residuals.map(value => value * value)), SST: pairwise(v.map(value => (value - meanV) ** 2)) };
+  const z0 = pairwise(centered.map(value => q0 * value)), z1 = pairwise(centered.map((value, i) => q1[i]! * value));
+  const beta = z1 / r11, centeredAlpha = (z0 - r01 * beta) / r00;
+  const alpha = v[0]! + (meanDifference + centeredAlpha);
+  const residuals = centered.map((value, i) => value - (centeredAlpha + beta * u[i]!));
+  const residualNorm = norm(residuals), variationNorm = norm(centered);
+  return { mx, sx, sy, alpha, beta, u, v, residualNorm, variationNorm, SSE: residualNorm ** 2, SST: variationNorm ** 2 };
 }
 function parseAnalysis(text: string, request: CalibrationWorkerRequest): CalibrationAnalysis {
   const raw = exactObject(parseStrictJson(text), ['schema_version', 'effect_id', 'attempt', 'input_digest', 'metadata_digest', 'method', 'n', 'intercept', 'slope', 'SSE', 'residual_standard_deviation', 'R2', 'R2_status', 'normalized', 'metadata', 'summary', 'warnings']);
@@ -85,12 +109,22 @@ function verifyScience(request: CalibrationWorkerRequest): Record<string, string
   const analysis = parseAnalysis(readFileSync(withinOutput(request.output_dir, 'analysis.json'), 'utf8'), request);
   const a = analysis.normalized;
   check(analysis.n === rows.length && hashCanonical(analysis.summary as unknown as JsonValue) === hashCanonical(summary as unknown as JsonValue), 'row count and data summary');
-  check(a.sx > 0 && a.sy > 0 && near((a.mx - oracle.mx) / oracle.sx, 0) && near(a.sx / oracle.sx, 1) && near(a.sy / oracle.sy, 1), 'independently derived normalization');
-  check(near(a.alpha, oracle.alpha) && near(a.beta, oracle.beta), 'independent QR coefficients');
-  check(a.SSE >= 0 && a.SST >= 0 && near(a.SSE, oracle.SSE) && near(a.SST, oracle.SST), 'independent QR sums of squares');
+  const n = rows.length, depth = Math.ceil(Math.log2(n));
+  // The independent pairwise mean and compensated worker mean may round differently.
+  // Bound that difference in x units; scaling it by a narrow span would amplify one ulp.
+  const meanError = roundoff(20 + depth) * (pairwise(rows.map(row => Math.abs(row.x))) / n) + Number.MIN_VALUE;
+  check(a.sx > 0 && a.sy === oracle.sy && Math.abs(a.mx - oracle.mx) <= meanError
+    && a.sx === Math.max(...rows.map(row => Math.abs(row.x - a.mx))), 'independently derived normalization');
+  const alphaInOracle = (a.sy / oracle.sy) * (a.alpha + a.beta * (oracle.mx - a.mx) / a.sx);
+  const betaInOracle = (a.sy / oracle.sy) * a.beta * oracle.sx / a.sx;
+  check(near(alphaInOracle, oracle.alpha) && near(betaInOracle, oracle.beta), 'independent QR coefficients');
   const constantY = rows.every(row => row.y === rows[0]!.y);
   check(JSON.stringify(analysis.warnings) === JSON.stringify(calibrationWarnings(summary, constantY)), 'fixed scientific warnings and data issues');
-  check(constantY ? analysis.R2 === null && analysis.R2_status === 'not_defined_constant_y' : a.SST > 0 && analysis.R2 !== null && analysis.R2_status === 'defined' && near(analysis.R2, 1 - a.SSE / a.SST), 'R2 semantics');
+  // Both statistics center the small input differences, so their error is relative
+  // to actual variation; a common y offset must not create an absolute error floor.
+  const sstError = statisticsRoundoff(n) * oracle.SST;
+  check(sameStatistic(a.SST, oracle.SST, n), 'independent centered SST');
+  check(constantY ? analysis.R2 === null && analysis.R2_status === 'not_defined_constant_y' : oracle.SST > 0 && analysis.R2 !== null && analysis.R2_status === 'defined' && analysis.R2 === 1 - a.SSE / a.SST, 'R2 semantics');
   const rawSlope = a.sy * a.beta / a.sx, rawIntercept = a.sy * a.alpha - rawSlope * a.mx;
   check(Number.isFinite(rawSlope) && (a.beta === 0 || rawSlope !== 0) && analysis.slope === rawSlope && analysis.intercept === rawIntercept, 'raw coefficient conversion');
   const rootSSE = Math.sqrt(a.SSE) * a.sy, expectedSSE = rootSSE * rootSSE, expectedDeviation = rootSSE / Math.sqrt(rows.length - 2);
@@ -109,7 +143,24 @@ function verifyScience(request: CalibrationWorkerRequest): Record<string, string
   });
   const normalizedResiduals = actual.map(row => row.residual / oracle.sy);
   check(Math.abs(pairwise(normalizedResiduals) / rows.length) <= 1e-10 && Math.abs(pairwise(normalizedResiduals.map((value, i) => value * oracle.u[i]!)) / rows.length) <= 1e-10, 'mean residual orthogonality');
-  check(near(pairwise(normalizedResiduals.map(value => value * value)), a.SSE), 'residual SSE relation');
+  const actualNorm = norm(normalizedResiduals), actualSSE = actualNorm ** 2;
+  const rawNorm = norm(actual.map(row => row.residual)), rawSSE = rawNorm ** 2, rawDeviation = rawNorm / Math.sqrt(n - 2);
+  check((actualNorm === 0 || actualSSE > 0) && sameStatistic(a.SSE, actualSSE, n), 'residual SSE relation');
+  check((rawNorm === 0 || rawSSE > 0 && rawDeviation > 0) && sameStatistic(analysis.SSE, rawSSE, n)
+    && sameStatistic(analysis.residual_standard_deviation, rawDeviation, n), 'independent original-scale residual statistics');
+  // Four reduction paths (up to 15 leaf + log2(n) additions) and projections are
+  // bounded at the centered-response scale. Recovering/evaluating the worker's
+  // full prediction additionally rounds the mean, intercept and row arithmetic.
+  // These algorithm budgets never weaken the arithmetic consistency checks.
+  const qrNormError = roundoff(64 + 4 * depth) * oracle.variationNorm + roundoff(8) * norm(oracle.v);
+  check(Math.abs(actualNorm - oracle.residualNorm) <= qrNormError, 'independent QR residual norm');
+  if (!constantY) {
+    const qrSSEError = 2 * oracle.residualNorm * qrNormError + qrNormError ** 2 + statisticsRoundoff(n) * oracle.SSE;
+    check(Math.abs(analysis.R2! - (1 - oracle.SSE / oracle.SST)) <= ratioError(oracle.SSE, qrSSEError, oracle.SST, sstError), 'independent QR R2');
+    // Also use the read-back residuals and independent input SST. This much tighter
+    // check prevents the QR comparison budget from excusing inconsistent statistics.
+    check(Math.abs(analysis.R2! - (1 - actualSSE / oracle.SST)) <= ratioError(actualSSE, statisticsRoundoff(n) * actualSSE + Number.MIN_VALUE, oracle.SST, sstError), 'independent residual and input R2');
+  }
   check(residualText === renderCalibrationResiduals(actual), 'canonical residual artifact');
   check(readFileSync(withinOutput(request.output_dir, 'fit.svg'), 'utf8') === renderCalibrationSvg(analysis, actual, 'fit'), 'actual fit SVG point and line coordinates');
   check(readFileSync(withinOutput(request.output_dir, 'residuals.svg'), 'utf8') === renderCalibrationSvg(analysis, actual, 'residuals'), 'actual residual SVG coordinates');

@@ -7,6 +7,7 @@ import { sha256Text } from '../src/canonical/index.js';
 import { artifactIdentity, type GovernanceArtifact } from '../src/profiles/governance-profiles.js';
 import { localProcessEnvironment } from '../src/profiles/governance-software.js';
 import { CALIBRATION_PROFILE, CALIBRATION_METHOD, CALIBRATION_RESOURCE, DEFAULT_CALIBRATION_METADATA, calibrationOperation, calibrationWorkerEntryPath, parseCalibrationCsv, parseCalibrationWorkerRequest, prepareCalibrationInput, validateBoundCalibrationInput, type CalibrationAnalysis, type CalibrationReceipt, type CalibrationWorkerRequest } from '../src/profiles/calibration/index.js';
+import { renderCalibrationHtml } from '../src/profiles/calibration/renderer.js';
 import { verifyCalibration } from '../src/verifiers/calibration.js';
 
 function fixture() {
@@ -99,6 +100,90 @@ test('P2-04/P2-05/P2-06: same actual worker handles other data, constant and tin
       if (csv.includes('1e-100')) assert.ok(actual.SSE > 0 && actual.SSE < 1e-195);
       if (csv.includes(',7\n') || csv.includes('1e-300') || csv.includes('x,y\n0,0')) { assert.equal(actual.R2, null); assert.equal(actual.R2_status, 'not_defined_constant_y'); }
       if (csv.includes('0,1\n1,-1')) assert.ok(actual.R2! < .01, 'poor fit remains an honest scientific result');
+    } finally { temp.cleanup(); }
+  }
+});
+
+const offsetPoorFit = 'x,y\n0,1000000000\n1,999999999.9\n2,1000000000\n3,999999999.9\n4,1000000000\n';
+const nearUlpPoorFit = 'x,y\n0,1000000000\n1,999999999.9999999\n2,1000000000\n3,999999999.9999999\n4,1000000000\n';
+test('F1: a large response offset with an honest poor fit keeps nonzero SSE and R2 near zero', () => {
+  const temp = fixture();
+  try {
+    const request = makeRequest(temp.root, offsetPoorFit), execution = execute(request);
+    assert.equal(execution.status, 0, execution.stderr);
+    const actual = analysis(request), result = verifyCalibration(request);
+    assert.equal(result.status, 'PASS', result.reason);
+    assert.ok(Math.abs(actual.R2!) < 1e-12);
+    assert.ok(Math.abs(actual.SSE - 0.012000001985768987) < 1e-15);
+    assert.ok(actual.normalized.SSE > 0 && actual.normalized.SSE < 1e-19);
+    assert.ok(actual.residual_standard_deviation > 0);
+    const residuals = readFileSync(join(request.output_dir, 'residuals.csv'), 'utf8').trim().split('\n').slice(1).map(line => Number(line.split(',')[4]));
+    assert.ok(residuals.every(value => value !== 0));
+    assert.ok(Math.abs(residuals.reduce((total, value) => total + value * value, 0) - actual.SSE) < 1e-15);
+  } finally { temp.cleanup(); }
+});
+
+test('F1: one-ulp response variation remains supported with nonzero residual statistics', () => {
+  const temp = fixture();
+  try {
+    const request = makeRequest(temp.root, nearUlpPoorFit), execution = execute(request);
+    assert.equal(execution.status, 0, execution.stderr);
+    const actual = analysis(request), result = verifyCalibration(request);
+    assert.equal(result.status, 'PASS', result.reason);
+    assert.ok(actual.SSE > 0 && actual.normalized.SSE > 0 && actual.normalized.SST > 0 && actual.residual_standard_deviation > 0);
+    const values = [1, 999999999.9999999 / 1e9, 1, 999999999.9999999 / 1e9, 1];
+    const differences = values.map(value => value - values[0]!);
+    const mean = differences.reduce((total, value) => total + value, 0) / values.length;
+    const independentlyCenteredSST = differences.reduce((total, value) => total + (value - mean) ** 2, 0);
+    const residuals = readFileSync(join(request.output_dir, 'residuals.csv'), 'utf8').trim().split('\n').slice(1).map(line => Number(line.split(',')[4]));
+    const independentlyReadSSE = residuals.reduce((total, value) => total + (value / 1e9) ** 2, 0);
+    assert.ok(Math.abs(actual.R2! - (1 - independentlyReadSSE / independentlyCenteredSST)) < 1e-12);
+    assert.ok(actual.R2! < 0, 'finite-precision predictions honestly have more SSE than the centered response variation');
+  } finally { temp.cleanup(); }
+});
+
+for (const input of [{ name: '0.1 response variation', csv: offsetPoorFit, inflatedSST: 1e-13 }, { name: 'one-ulp response variation', csv: nearUlpPoorFit, inflatedSST: 1e-29 }]) for (const attack of ['inflated SST', 'zero SSE'] as const) {
+  test(`F1: ${attack} with ${input.name} is rejected on first verification even after HTML and receipt are rehashed`, () => {
+    const temp = fixture();
+    try {
+      const request = makeRequest(temp.root, input.csv), execution = execute(request);
+      assert.equal(execution.status, 0, execution.stderr);
+      const original = analysis(request);
+      const preserved = ['residuals.csv', 'fit.svg', 'residuals.svg'].map(name => [name, readFileSync(join(request.output_dir, name))] as const);
+      const changed: CalibrationAnalysis = attack === 'inflated SST'
+        ? { ...original, normalized: { ...original.normalized, SST: input.inflatedSST }, R2: 1 - original.normalized.SSE / input.inflatedSST }
+        : { ...original, normalized: { ...original.normalized, SSE: 0 }, SSE: 0, residual_standard_deviation: 0, R2: 1 };
+      assert.equal(existsSync(join(request.output_dir, 'verification.json')), false);
+      writeFileSync(join(request.output_dir, 'analysis.json'), JSON.stringify(changed, null, 2) + '\n');
+      writeFileSync(join(request.output_dir, 'report.html'), renderCalibrationHtml(changed));
+      rehash(request, 'analysis.json'); rehash(request, 'report.html');
+      for (const [name, bytes] of preserved) assert.deepEqual(readFileSync(join(request.output_dir, name)), bytes);
+      const result = verifyCalibration(request);
+      assert.equal(result.status, 'FAIL', result.reason);
+      assert.match(result.reason, attack === 'inflated SST' ? /independent centered SST/u : /residual SSE relation/u);
+      assert.equal(existsSync(join(request.output_dir, 'verification.json')), false, 'rejection must not write scientific PASS evidence');
+    } finally { temp.cleanup(); }
+  });
+}
+
+test('F3: asymmetric large x offset and every row permutation pass in common QR coordinates', () => {
+  const points = ['999999999.99,1', '999999999.93,2', '999999999.9,3'];
+  for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    const temp = fixture();
+    try {
+      const csv = 'x,y\n' + order.map(index => points[index]).join('\n') + '\n';
+      const request = makeRequest(temp.root, csv), original = readFileSync(request.input_path), execution = execute(request);
+      assert.equal(execution.status, 0, execution.stderr);
+      const actual = analysis(request), result = verifyCalibration(request);
+      assert.equal(result.status, 'PASS', `${order}: ${result.reason}`);
+      // Independent 80-digit Decimal OLS reference for these exact binary64 input values.
+      assert.ok(Math.abs(actual.SSE - 0.0714289363552469813283040181715883) < 1e-14, `${order}: ${actual.SSE}`);
+      assert.deepEqual(readFileSync(request.input_path), original);
+      const residualRows = readFileSync(join(request.output_dir, 'residuals.csv'), 'utf8').trim().split('\n').slice(1).map(line => line.split(',').map(Number));
+      for (const [i, values] of residualRows.entries()) {
+        assert.equal(values[0], i + 2);
+        assert.deepEqual(values.slice(1, 3), points[order[i]!]!.split(',').map(Number));
+      }
     } finally { temp.cleanup(); }
   }
 });

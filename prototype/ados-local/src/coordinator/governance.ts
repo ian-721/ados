@@ -628,8 +628,11 @@ export class GovernanceCoordinator {
       const call = reusable ?? await this.#modelTurn('proposal');
       if (!call || call.status !== 'SUCCEEDED' || call.response?.result?.kind !== 'propose' || this.#stopping) return;
       const { id, lease } = this.#owned();
-      const source = this.#store.recordGovernanceProposalSourceV3(id, lease, {
-        schema_version: 'governance-proposal-source/v0.3', source_record_id: `proposal:${call.call_id}`, delegation_id: id,
+      const sourceId = `proposal:${call.call_id}`;
+      // A committed source is immutable, including its original creation time.
+      // Recovery still submits that source through the current-context admission checks.
+      const source = this.currentV3().sources.find(item => item.source_record_id === sourceId) ?? this.#store.recordGovernanceProposalSourceV3(id, lease, {
+        schema_version: 'governance-proposal-source/v0.3', source_record_id: sourceId, delegation_id: id,
         authenticated_subject: record.subject, source_kind: call.source_kind, proposer_ref: record.seed.model_policy.binding.providerRef,
         call_id: call.call_id, context: call.context, raw_payload: call.response.text!, raw_payload_digest: call.response.text_digest!, created_at: this.#now() });
       const admitted = await this.submitProposal(source.source_record_id);

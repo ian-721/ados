@@ -30,7 +30,11 @@ export function fitCalibration(request: CalibrationWorkerRequest, points: readon
   const alpha = supported(mv - beta * mu, 'normalized intercept');
   const scaledResiduals = v.map((value, i) => supported(value - (alpha + beta * u[i]!), 'normalized residual'));
   const scaledSSE = supported(sum(scaledResiduals.map(squared)), 'normalized SSE');
-  const scaledSST = supported(sum(v.map(value => squared(value - mv))), 'normalized SST');
+  // Center small response differences, not a rounded mean near a large common offset.
+  // This preserves the observed variation even when it is only one normalized ulp.
+  const responseDifferences = v.map(value => value - v[0]!);
+  const meanDifference = sum(responseDifferences) / n;
+  const scaledSST = supported(sum(responseDifferences.map(value => squared(value - meanDifference))), 'normalized SST');
   const rootSSE = supported(Math.sqrt(scaledSSE) * sy, 'residual scale underflow', scaledSSE !== 0);
   const SSE = supported(rootSSE * rootSSE, 'SSE cannot be faithfully represented', scaledSSE !== 0);
   const residualStandardDeviation = supported(rootSSE / Math.sqrt(n - 2), 'residual standard deviation underflow', scaledSSE !== 0);
