@@ -1,200 +1,156 @@
 # Agentic Delivery OS（ADOS）
 
-*面向 AI 编排、执行治理与可靠任务委托的通用基座。*
+*面向 AI 编排、执行治理与可靠任务委托。*
 
-[English](README.md) · [整体架构](docs/ARCHITECTURE.md) · [运行原型](#运行-governed-local-work) · [实现与验证](docs/STATUS.md)
+[English](README.md) · [整体架构](docs/ARCHITECTURE.md) · [运行原型](#运行-governed-local-work) · [实现状态](docs/STATUS.md)
 
-ADOS 在建设一个通用基座，维持一项人类委托从意图、许可、执行到证据和 Owner 验收的连续性。人确定目标、允许的操作和交付要求；系统保存这些决定，在执行过程中检查每次行动，并将实际结果关联到同一项委托。项目希望减少重复确认、状态追踪和失败后的重新组织，让人把精力留给需要判断的选择。
+ADOS 将一项任务的目标、许可、执行历史和验收成果关联起来。Agent 或工作流提出行动，确定性规则判断哪些行动可以执行，协调器记录实际发生的事，verifier 检查产物是否满足交付要求。委托人负责调整任务范围和接受成果。
 
-这套设计连接委托、授权、执行、恢复、成果，以及经过验证的经验改进，可以作为软件、数据、业务工具及设备工作流的共同基础。各类任务如何表达操作、怎样连接实际系统、如何检查结果，由相应领域规则和适配器承担。不同机构和部署环境还需要各自的身份、凭证和组织策略。
+项目关注持续工作中的一个具体问题：任务变化、中断或某次尝试失败后，总要有人重新弄清哪些操作仍获许可、哪些工作已经完成、还欠哪些成果。ADOS 在工作过程中保存这些事实，让任务能够从已知状态继续。减少这类协调工作，是产品的主要目标之一。
 
-目前仓库提供已通过 Owner 首阶段体验验收的本地原型 **Governed Proposals v0.2**，同时保留 Governed Local Work v0.1 及其历史语义。合成数据分析和一次性代码修复两个固定任务，将独立的许可、交付要求和计划，通过可追溯的模板提案连接到授权、执行、结果验证与人类验收。Owner 于 2026 年 12 月 4 日接受本地体验并批准 PR #4 合并，详见[首阶段实施报告](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)。真实 Agent、其他领域与外部执行系统的接入，以及自适应委托，仍待继续设计和验证。
-
-**完整架构 v0.3 已于 2026 年 12 月 3 日获 Owner 批准。**[架构正文](docs/ARCHITECTURE.md)记录目标设计，[实施计划](docs/IMPLEMENTATION_PLAN.md)说明实现顺序。这个设计版本不改变现有运行时、任务合同或历史测试结果；更广的能力仍待实现与验证。
-
-## 一项委托怎样持续推进
-
-一项委托可能是修改代码、处理一批数据、整理业务记录，或运行一组设备操作。工作往往经过多个步骤：准备输入、选择方案、调用工具、等待结果，再检查交付。期间，人可能收紧范围、暂停工作，执行进程也可能意外退出。
-
-接着推进之前，系统需要弄清哪些操作还允许执行、哪些工作已经发生、哪些结果仍然适用，以及什么事实尚未确认。若这些信息只散落在聊天记录和工具日志里，人就要反复核对并重新解释要求。
-
-ADOS 将这项工作保存为一份有版本的委托。批准范围、后续变更、实际执行和成果验收各有明确记录。每次行动都依据当前许可检查；恢复时先核对已经发生的事实，再决定如何继续。任务范围内的连续工作可以由系统推进，改变范围和接受成果的决定保留给委托人。
-
-例如，取消一次尚未发布的内容修改，与停止已经运行的设备，需要不同的具体操作；两者都需要区分“提出了停止要求”与“确认了停止结果”。共同核心保存这类关系，领域实现说明怎样取得相应事实。
-
-## 架构如何分工
-
-模型或既有工作流负责提出计划与行动。授权核心依据明确规则检查执行者、资源、输入、有效期和额度；协调器将获准行动交给执行工具，并跟踪结果。事务账本保存许可与执行记录，使中断后的工作能够从已知状态继续。
-
-目标架构将四类含义分开：
-
-| 对象 | 回答的问题 |
-| --- | --- |
-| 能力视图 | 当前部署实际支持什么？ |
-| 计划 | Agent 或工作流准备怎样完成目标？ |
-| 有效许可 | 现在允许执行什么？ |
-| 交付要求 | 必须交付哪些结果和证据？ |
-
-获准使用的方法不一定必须执行；改变计划不能扩大权限或豁免交付。Agent 可在已批准的选择范围内调整计划，每次具体行动仍经过检查。当前固定模板仍将其中部分关系绑定在一起；以明确的版本兼容方式拆开这些关系，是第一项实施工作。
-
-领域规则让这些对象具有业务含义。下表说明拟议接入时需要分别处理的内容，而非当前已经支持的领域清单。
-
-| 任务类型 | 领域规则与适配需要说明什么 |
-| --- | --- |
-| 软件与内容工作 | 允许修改的文件、版本和发布范围，以及测试或审阅要求。 |
-| 数据工作 | 输入版本、处理方法、数据外发边界及结果检查。 |
-| 业务工具 | 账号与记录身份、允许写入的字段、金额或次数限制，以及撤销和对账方式。 |
-| 设备与计算作业 | 操作条件、后端作业身份、停止方式、资源计量及设备保护要求。 |
-
-执行适配负责提交、查询、取消和结果回读，按后端实际能力报告状态。个人本地使用、团队协作和远程服务还需要不同的身份与凭证安排。接入时，已有平台的访问权限和组织规则共同限制有效许可；ADOS 保存任务所需的关联，原系统继续提供其业务事实。
-
-设计保留三类适配边界：**入口与决定、认知与行动提案、执行与状态观察**。领域 profile 定义操作含义、参数及依赖，verifier 检查实际成果。这些是逻辑职责，不要求分别部署服务或复制原平台的状态。
-
-```mermaid
-flowchart TD
-    Human["委托人：批准范围、调整任务、验收"] --> Core["授权核心与协调器"]
-    Agent["Agent 或工作流：提出行动"] --> Core
-    Adaptive["自适应委托：准备建议、安排询问"] -.-> Human
-    Core --> Ledger["事务账本：许可与执行记录"]
-    Core --> Domain["领域规则与执行适配"]
-    Domain --> Backend["本地程序、业务系统或设备"]
-    Backend --> Verify["状态观察与成果检查"]
-    Verify --> Core
-```
-
-图中是整体设计的责任分工。当前原型运行本地终端与两个固定执行程序；真实 Agent、外部后端和自适应委托仍是后续接入工作。详细接口与实现状态见[整体架构报告](docs/ARCHITECTURE.md)。
-
-许可可以覆盖一组有界操作，也可以绑定一个具体行动。前者适合连续的数据处理或代码修改；后者适合需要确认完整内容的发送、发布等操作。当前治理原型实现固定模板的范围许可，保留的形式授权示例则演示完整邮件内容的精确批准与模拟发送。
-
-### 与既有系统怎样组合
-
-| 已有环境 | ADOS 拟提供的部分 | 原系统保留的责任 |
-| --- | --- | --- |
-| 模型接口，缺少 Agent 循环 | 在委托、受控执行与交付检查之外，补必要的最小循环。 | 模型服务和领域工具。 |
-| 已有 Agent 或 Harness | 在实际工具或资源边界补缺失的任务语义与检查。 | 规划、上下文、checkpoint 和原生控制。 |
-| 完整业务或科研后端 | 按需补 job 级委托、证据交接或 Owner 接受。 | 内部调度、权限、资源和恢复。 |
-
-这些是目标组合。job 级接入不表示每个内部动作都受 ADOS 控制；只有结果接口时，提供的是观察与核验。原系统已经满足任务需要时，无需增加 ADOS 层。
-
-## 自适应委托：更好地准备人的决定
-
-即使执行边界已经清楚，理解任务、配置权限和处理例外仍会消耗人的注意力。下一步设计是在现有治理机制之上，帮助人准备三类决定：
-
-- **授权建议。** 根据当前任务和明确偏好，整理允许的操作、资源限制及需要单独批准的事项。
-- **介入建议。** 当任务出现重要选择或可能导致返工的分歧时，提前准备选项及其后果。
-- **询问时机。** 将适合一起处理的问题集中呈现，同时及时送达必须处理的决定。
-
-这一设计受到 [Modeling Distinct Human Interaction in Web Agents](https://aclanthology.org/2026.findings-emnlp.2029/) 的启发。该研究预测用户何时会介入网页 Agent 的工作；在 ADOS 中，授权候选和决策安排是有待检验的进一步应用。
-
-预测结果只形成建议。有效许可仍来自明确批准，执行仍经过确定性检查。系统不能因为预测某人“大概率同意”而扩大权限、隐藏必要批准，或将等待超时解释为同意。委托人明确表达的偏好、历史行为和某次任务的有效授权应分别保存；没有回应不能说明无需介入，旧任务的许可也不会自动转移到新任务。
-
-初期可复用现有事件记录和显式偏好，用简单规则准备候选与提醒，再评估是否需要学习模型。评价应覆盖准备、理解、处理例外和返工的总耗时，以及成果质量和控制效果。这部分目前属于架构设计，尚未进入运行时。
-
-## 受治理的经验：采用经过验证的改进
-
-目标架构区分任务事实与证据、Harness 的工作上下文，以及拟复用的经验候选。任务记录留在所属项目；保存一段反思，不会使它自动成为规则或批准。
-
-改进应有真实案例支持，在实际工作中验证，再采用到合适的 profile、Harness、测试、工具或共享规则。跨项目晋升还需要可迁移性的证据。运行中的任务继续使用冻结的合同与实现，只有获批迁移才改变这些依据。这是一项采用责任，通用在线学习或记忆服务尚未实现。
-
-## 当前可以体验什么
-
-| 任务 | 实际执行与交付 |
-| --- | --- |
-| 合成测量 A/B 分析 | 对固定 CSV 进行线性拟合，生成 JSON、SVG 和 HTML；独立检查参数关系与残差。 |
-| 一次性代码修复 | 创建无 remote 的 Git 仓库，执行固定的加法修复，运行独立测试并生成真实 diff。 |
-
-两条路径共用同一授权核心和执行账本。一次批准覆盖当前范围，后续动作逐次检查；运行期间可暂停、收紧、取消和恢复。取消请求与实际退出分别记录，恢复时回读已有产物。符合当前要求的结果形成候选，最后由委托人接受或拒绝。
-
-当前许可有效期为 60 分钟，额度按逻辑业务效果次数计算。收紧只缩小范围；恢复沿用原许可。更换输入或方法、扩大范围、许可过期后继续工作，都需要新建委托。成果页是带时间标记的只读快照，实际控制入口在本地终端。
-
-原型运行于受信的本地用户和宿主环境，执行固定程序，尚未隔离同一系统用户下的恶意代码。这条治理入口还未接入业务平台、远程调度器或设备控制系统。它提供有界恢复与去重，不能保证任意外部服务只执行一次。Lean 用于检查小型授权模型的性质，并与 TypeScript 做有限场景对照；实际运行还依赖数据库、进程和领域验证。具体实现与测试范围集中记录在[v0.2 运行接口](prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md)和[首阶段实施报告](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)。
-
-此前的 Owner-first 设计延续到终端和成果页的信息组织：先说明目标、范围和操作后果，再展示待决事项与成果。旧授权模型也已保留。仓库中的编译器、浏览器扩展和 Windows Native Host 源码仍可供后续集成参考，其运行条件见[原型说明](prototype/ados-local/README.md)。
+**当前可运行版本是 Governed Real Work v0.3。** 本地 CSV 校准任务已接通 DeepSeek 提案、确定性准入、固定分析 worker、独立数值检查和单独的模型解释。[阶段 2 实施报告](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)记录了首个真实 DeepSeek 闭环，候选待 Owner 体验验收。合成数据分析和一次性代码修复两个离线任务继续保留；其阶段 1 实现已通过 Owner 实际体验，并于 2026 年 12 月 4 日通过 [PR #4](https://github.com/ian-721/ados/pull/4) 合并。
 
 ## 运行 Governed Local Work
 
-先按[原型安装说明](prototype/ados-local/README.md#run-the-offline-prototype)准备 Node 22.23.1、npm 10.9.x、Git，以及匹配的官方 `better-sqlite3` 预编译二进制。当前终端入口可以离线运行，普通任务不需要模型 API 或 Lean。
+按[原型安装说明](prototype/ados-local/README.zh-CN.md#运行离线原型)准备 **Node 22.23.1**、**npm 10.9.8**、Git，以及匹配的官方 `better-sqlite3` 预编译二进制。两个模板任务可以离线运行。菜单 **6** 的真实 CSV 校准在调用模型时需要本地配置 `DEEPSEEK_API_KEY`；查看已有成果无需密钥。
 
-在 `prototype/ados-local/` 目录运行：
+在 `prototype/ados-local/` 目录执行：
 
 ```bash
 npm run governance
 ```
 
-PowerShell 若受脚本执行策略影响，使用 `npm.cmd run governance`。选择交付目标、阅读委托卡后，明确选择“批准并开始”，才执行卡片所述的本地工作。数字菜单可以打开只读成果页，并在同一会话开始下一任务；检查产物后选择接受或拒绝。`approve`、`accept`、`reject <原因>` 等文字命令继续可用。
+PowerShell 按脚本执行策略使用 `npm.cmd run governance`。控制台目前使用中文。选择任务，核对拟议范围，再选择“批准并开始”。同一会话可以查看成果、调整任务、接受或拒绝候选，并开始下一项任务。
 
-运行期间可使用 `pause`、`resume`、`restrict quota N` 和 `cancel`；v0.2 分析任务的 `restrict B` 禁止新增 B 拟合，但保留已有的 B 交付要求。暂停允许当前步骤完成，取消会请求终止当前受控程序。重新打开既有委托时：
+| 任务 | 执行与交付 |
+| --- | --- |
+| 合成 A/B 分析 | 对固定测量数据拟合直线，生成 JSON 数值、SVG 图表与 HTML，并独立检查系数和残差。 |
+| 一次性代码修复 | 创建无 remote 的本地 Git 仓库，执行固定的减法改加法修复，运行独立测试并生成实际 diff。 |
+| 真实 CSV 校准 · 菜单 6 | 为所选 `x,y` CSV 建立快照，取得 DeepSeek 提案，执行一次 OLS 拟合，独立核验产物，再由模型解释已验证结果。 |
+
+业务许可从批准起有效 60 分钟；CSV 任务还在卡片上列出模型使用到期时间。每次行动都检查当前许可和剩余额度。`pause` 关闭新增模型发送和业务准入，已准入 worker 可完成；`cancel` 还会请求终止 worker。成果页是带时间的只读快照，接受成果在终端另行决定。
+
+首次体验真实数据任务时，选择 **6**，使用随包附带的公开 NIST Norris CSV，或选择符合格式的本地文件，核对任务与披露卡后批准。正常闭环使用两次模型请求和一次本地分析效果。详见 [CSV 与 DeepSeek 配置](prototype/ados-local/README.zh-CN.md#新建-v03真实-csv-校准与-deepseek)。
+
+查询或重新打开已有任务：
 
 ```bash
 npm run governance -- status <delegation-id> --json
 npm run governance -- open <delegation-id>
 ```
 
-`status` 为只读查询；`open` 核对并展示状态，不自动执行。已获批且开放的任务可用 `continue` 继续，暂停的任务用 `resume`。真实批准要求本地交互终端。
+`status` 读取已保存状态。v0.3 的 `open` 先显示只读历史，明确进入任务操作后才获取租约并重新核验证据，此时仍不启动工作；符合条件的任务通过 `continue` 或 `resume` 推进。旧任务保留原有行为，继续时使用原兼容构建。详见[控制台使用说明](prototype/ados-local/README.zh-CN.md#打开已有委托)。
 
-运行验证套件需另外准备 Lean 4.36.0：
+## 任务中的四个独立对象
+
+| 对象 | 含义 |
+| --- | --- |
+| 能力 | 当前部署能够执行的操作。 |
+| 计划 | 为本任务提出的操作及其顺序。 |
+| 许可 | 当前获准的操作，以及额度和有效期。 |
+| 交付要求 | 任务必须提供的成果与证据。 |
+
+Governed Proposals v0.2 已将这些对象分开。例如，许可可以包含 A、B，而交付要求和计划仅包含 A。完成 A 即可满足任务，无需执行 B。如果 B 仍是必交项，禁止新增 B 操作后，该要求仍会保留，直到委托人修改要求，或已有适用成果覆盖它。
+
+计划可以在已有许可内调整。许可和交付要求的变化各有明确决定与后果记录。已完成工作保留在历史中，复用前检查它是否仍符合当前要求。
+
+## 架构
+
+```mermaid
+flowchart TD
+    Owner["委托人"] --> Intake["请求与决定入口"]
+    Intake --> Coordinator["协调器与事件账本"]
+    Agent["Agent 或工作流"] -->|"行动提案"| Coordinator
+    Coordinator --> Authority["确定性授权核心"]
+    Authority -->|"准入结果"| Coordinator
+    Coordinator -->|"已准入行动"| Execution["领域规则与执行适配器"]
+    Execution --> Backend["工具或后端"]
+    Backend --> Verification["状态观察与成果验证"]
+    Verification --> Coordinator
+    Coordinator --> View["任务与成果视图"]
+    View --> Owner
+```
+
+[整体架构](docs/ARCHITECTURE.md)定义这些职责及接口。架构 v0.3 表示设计版本；运行时 v0.3 增加 CSV 任务与模型调用记录，并保留 v0.1、v0.2 协议。
+
+授权核心检查执行者、资源、输入、方法、有效期和额度。协调器将准入与效果记录一同持久化，跟踪执行、取消及未决结果。事件账本保存决定和观察，用于中断后的恢复。领域 profile 定义操作及成果要求，适配器连接实际工具，verifier 检查输出。
+
+三类接口让外围系统可以替换：
+
+- **请求与决定：**终端、浏览器扩展或工作台提供用户意图和明确决定。
+- **认知与提案：**模型、Agent 或既有工作流提供计划和行动建议。
+- **执行与观察：**本地进程或后端接受获准工作，并报告实际状态。
+
+当前实现由本地协调器管理这些职责，使用终端、SQLite、有限模型接口和固定 worker。
+
+### 与既有系统组合
+
+| 已有系统 | ADOS 接入部分 | 原系统保留的职责 |
+| --- | --- | --- |
+| 模型接口 | 小型执行循环、任务许可与成果检查。 | 模型推理与领域工具。 |
+| Agent 或 Harness | 在工具或资源边界加入任务级授权和交付检查。 | 规划、上下文、checkpoint 和原生控制。 |
+| 业务或科研平台 | 作业级委托、证据交接和验收。 | 内部调度、访问控制、资源和恢复。 |
+
+控制粒度取决于实际接口：单次行动、后端作业或成果检查。每种组合都明确哪些系统保存原始事实，以及 ADOS 能执行哪些决定。
+
+软件任务需要文件和版本边界；数据任务需要输入、方法及外发规则；业务工具需要账号和记录身份；设备工作流需要操作条件与停止语义。这些内容由领域 profile 和后端适配器定义，设备保护由设备控制系统承担。
+
+## 实现进展与下一步
+
+| 工作 | 状态 |
+| --- | --- |
+| 拆分许可、计划和交付要求，保留提案到效果的关联 | 阶段 1 已实现并通过 Owner 验收。 |
+| 真实本地 CSV 分析与模型提案、结果反馈循环 | 已通过通用接口接入 DeepSeek，候选待 Owner 体验。 |
+| 接入既有 Harness | 在本地模型与数据链路验证后推进。 |
+| 自适应委托与经验复用 | 架构设计，结合实际使用逐步实现。 |
+
+已实现的校准任务保留所选输入，计算系数和残差，生成图表，独立核验数值，再将实际结果交给模型解释。接下来的产品检查是 Owner 体验这条完整链路；其它提供方和新前端不属于本次交付。[当前状态](docs/STATUS.md)记录实现进展，[实施计划](docs/IMPLEMENTATION_PLAN.md)保留交付顺序与依赖。
+
+自适应委托关注决定前后的工作：准备授权范围、解释变化、选择合适的询问时机。预测可以帮助准备这些选择，明确决定仍是许可的依据。评估将同时考察人的总投入、结果质量和控制效果。
+
+任务经验可以改进相应 profile、测试、工具或 Harness。在多个项目中也有用的改进，才适合形成共享规则。运行中的任务保留启动时的合同与实现版本，已采用的变化用于后续任务。
+
+## 验证与运行边界
+
+统一验证入口需要在运行依赖之外安装 **Lean 4.36.0**：
 
 ```bash
 npm run verify:governance
 ```
 
-自动测试中的控制会标记为 `SYNTHETIC_CONTROL`。工具链、实际测试结果、平台差异及真实 Owner 体验见[首阶段实施报告](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)。
+它检查 TypeScript、存储与控制行为、保留的协议 fixture，以及 TypeScript/Lean 共享场景。[阶段 2 报告](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)记录真实模型运行、后续审查修复及验证；[首阶段报告](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)保留此前已验收的结果。自动控制场景标记为 `SYNTHETIC_CONTROL`，常规验证使用离线模型 fixture。
 
-## 实现进展与接下来的工作
+原型运行在受信的本地 OS 用户和宿主环境中，执行固定 worker；同一用户下的恶意代码不在其隔离能力内。恢复依据已保存 intent、回执和独立产物检查，无法确定的外部结果保持未决。Lean 覆盖所述授权模型，数据库、进程处理与领域验证分别有对应测试。详见[运行接口](prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md)与[威胁模型](prototype/ados-local/docs/THREAT_MODEL.md)。
 
-[实施计划](docs/IMPLEMENTATION_PLAN.md)按已批准架构中的依赖关系推进：
+## 文档与源码
 
-1. **已完成并通过 Owner 验收：拆分任务含义，开放统一提案边界。** 首阶段复用现有授权、账本与执行路径，将许可、计划和交付要求分开。固定模板继续明确标识为提案来源，旧记录保留原义。[第一阶段工程合同](docs/contracts/GOVERNED_PROPOSALS_PHASE1.md)限定已验收的实现范围。
-2. **接入一个真实数据任务和一个模型提供方。** 使用真实本地输入、可核查的提案来源和独立验证，形成可体验的完整交付链。模型调用须先被相应数据与费用许可覆盖。
-3. **接入一个结构不同的既有 Harness。** 保留它的循环和后端事实，检验相同的委托与交付语义能否复用，并避免重复控制。
+- [整体架构](docs/ARCHITECTURE.md)：对象、职责、接口和组合方式。
+- [实施计划](docs/IMPLEMENTATION_PLAN.md)与[当前状态](docs/STATUS.md)：已完成工作、代码地图和下一项交付。
+- [首阶段合同](docs/contracts/GOVERNED_PROPOSALS_PHASE1.md)与[实施报告](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)：已验收范围及证据。
+- [阶段 2 合同](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md)与[实施报告](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)：CSV／模型范围、实际证据和审查修复。
+- [原型 README](prototype/ados-local/README.zh-CN.md)：安装、命令、兼容性和保留的集成实验。
+- 源码：[授权核心](prototype/ados-local/src/authority/governance.ts)、[协调器](prototype/ados-local/src/coordinator/governance.ts)、[事件账本](prototype/ados-local/src/storage/event-store.ts)、[verifier](prototype/ados-local/src/verifiers/governance-profiles.ts)和 [Lean 模型](prototype/ados-local/formal/authority/Governance.lean)。
 
-第 2、3 项仍是待实施工作，须分别授权；首阶段验收不自动启动后续阶段。自适应建议和经验晋升从真实任务证据中发展，无需先建设预测或记忆平台。
+## Objective & Evidence Kit
 
-每次接入都从具体任务判断价值：今天如何执行，哪里需要人反复协调，怎样检查结果，现有系统已经解决了什么。对照应包括原流程和最简单的修补方案，比较工作质量、人的总耗时、运行成本和控制效果，再决定是否需要共同治理机制。
-
-进一步阅读：
-
-- [已批准的完整架构 v0.3](docs/ARCHITECTURE.md)：模块责任、接口、变化处理、组合方式和证据边界。
-- [实施计划](docs/IMPLEMENTATION_PLAN.md)与[第一阶段工程合同](docs/contracts/GOVERNED_PROPOSALS_PHASE1.md)：代码复用、改动范围与拟议验证。
-- [治理架构](prototype/ados-local/docs/GOVERNANCE_ARCHITECTURE_V0.1.md)：当前事务、状态、控制和恢复语义。
-- [源码入口](prototype/ados-local/src)：[授权核心](prototype/ados-local/src/authority/governance.ts)、[协调器](prototype/ados-local/src/coordinator/governance.ts)、[账本](prototype/ados-local/src/storage/event-store.ts)、[领域验证](prototype/ados-local/src/verifiers/governance-profiles.ts)及 [Lean 模型](prototype/ados-local/formal/authority/Governance.lean)。
-- [当前状态](docs/STATUS.md)与[研究议题](docs/RESEARCH.md)。
-
-## 科研应用与合作探索
-
-AI4Science 是重点探索方向之一。化学、物理、生物等领域的数据分析、科学计算和自主实验，可以沿用共同的委托与授权机制，同时由领域实现处理样品身份、方法、单位、设备条件和科学验证。结果检查与解释仍需相应领域知识，设备保护由实际控制系统承担。
-
-拟议案例包括本地科研数据分析、计算作业，以及向既有自主实验平台委托任务。VASPilot 和科研工作台等公开接口可以作为比较对象；它们与特定机构生产部署的关系仍需由相关团队确认，目前不宣称已完成这些 ADOS 集成。[完整架构](docs/ARCHITECTURE.md)给出跨领域案例和判断接入价值所需的证据。
-
-## 记录校验工具包
-
-仓库同时保留 Objective & Evidence Kit，用于检查目标、授权引用、状态转换和证据记录之间的关系。它是 Python 记录校验工具，与上面的可执行治理原型分别使用。
-
-Python 最低版本为 3.10；公开版本记录的验证环境为 Linux / Python 3.13.5。取得源码后无需额外 Python 依赖或联网：
+仓库同时包含一套 Python 工具，用于检查 Objective 记录、批准引用、状态转换和证据绑定。它支持 **Python 3.10 及以上**，无需额外 Python 依赖；原公开验证环境为 Linux / Python 3.13.5。
 
 ```bash
 git clone https://github.com/ian-721/ados.git
 cd ados
 python tools/ados.py demo
 python -m unittest discover -s tests -v
-```
-
-使用 `python3` 的系统请相应替换命令。演示的预期结果为 `Result: 14/14 expected outcomes`。工具包会检查记录中的批准与验收引用、任务版本和证据绑定；真实身份、产物内容和外部执行仍须由相应系统确认。
-
-```bash
 python tools/ados.py validate-binding examples/objectives/minimal-objective.json examples/evidence/minimal-evidence.json
 ```
 
-[工具包命令与集成说明](docs/CONTRACT_KIT.md) · [演示输出](docs/DEMO.md)
+按系统环境使用 `python3`。演示预期为 `Result: 14/14 expected outcomes`。该工具检查提供的记录，执行系统与 verifier 提供对应身份和产物证据。详见[工具命令](docs/CONTRACT_KIT.md)和[演示输出](docs/DEMO.md)。
 
-## 作者、研究与合作
+## 研究与合作
 
-ADOS 由赵焱阳（Yanyang / Ian Zhao）创建。他是一名独立 AI 研究者与研究工程师，关注智能体评价、持续任务交付和模型之外的系统支持。
+ADOS 由独立 AI 研究者与研究工程师 **Yanyang（Ian）Zhao** 创建。项目属于 WSEOM 研究议程——*What Should Exist Outside the Model?*，研究外部支持、验证与授权机制如何影响 Agent 行为和任务交付。
 
-项目与 WSEOM（What Should Exist Outside the Model?）研究议程相互联系：实际工作提出问题，受控研究检验外部支持、验证和授权机制在什么条件下有效。ADOS 的评估会分别考虑结果质量、证据、资源消耗和人的工作量。
+AI4Science 是应用方向之一，包括本地数据分析、计算作业，以及与既有实验室系统连接的工作流。合作从具体任务、现有系统、成果检查方式和人的协调负担出发，通过与原工作流比较来确定工程优先级。
 
-[GitHub](https://github.com/ian-721) · [LinkedIn](https://www.linkedin.com/in/yanyang-zhao/) · [ORCID](https://orcid.org/0009-0000-7190-4574) · [WSEOM 研究议程](https://doi.org/10.5281/zenodo.22992066)
+[GitHub](https://github.com/ian-721) · [LinkedIn](https://www.linkedin.com/in/yanyang-zhao/) · [ORCID](https://orcid.org/0009-0000-7190-4574) · [WSEOM 议程](https://doi.org/10.5281/zenodo.22992066) · [研究议题](docs/RESEARCH.md) · [参与贡献](CONTRIBUTING.md)
 
-欢迎交流实际工作流、失败案例及可复现的改进。参与方式见 [CONTRIBUTING](CONTRIBUTING.md)。
-
-本仓库的代码和文档采用 [Apache-2.0](LICENSE)，见 [NOTICE](NOTICE)；外链材料保留各自许可。这里是赵焱阳在 `ian-721/ados` 下维护的 ADOS 项目，与其他同名项目没有隶属关系。引用请使用 [CITATION.cff](CITATION.cff) 并记录所用提交，研究议程另行引用。
+代码与文档采用 [Apache-2.0](LICENSE)，说明见 [NOTICE](NOTICE)。外部链接材料保留各自条款。引用本项目请使用 [CITATION.cff](CITATION.cff) 并记录所用提交；研究议程单独引用。

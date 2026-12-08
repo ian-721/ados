@@ -1,153 +1,77 @@
-# Formal authority core v0.1 — offline candidate
+# Formal authority core
 
-This isolated experiment separates Owner grants, Agent requests, current authority,
-authorization decisions and execution results. It does not modify the existing
-coordinator, EventStore, Git/GitHub paths, authentication or real mail services.
-The existing pure `canonicalJson` helper is reused for exact content comparison.
-Status: candidate awaiting Owner acceptance, subject to the checks below.
+The offline authority example separates Owner grants, Agent requests, current permission and execution results. It uses an in-memory mail simulator to make exact-content approval, expiry, revocation and single-use permission observable. The governance runtime extends the same approach to local task actions through a separate policy module.
 
 ## Run
 
-From `prototype/ados-local`, using the repository's unchanged Node 22.23.1,
-npm 10.9.x and locked dependencies:
+From `prototype/ados-local`, with Node **22.23.1**, npm **10.9.x**, the locked dependencies and Lean **4.36.0**:
 
 ```powershell
 npm run verify:authority
 ```
 
-This single entry typechecks and builds TypeScript, checks the Lean project and
-printed axiom dependencies, runs new core tests and the shared-case comparison,
-runs the existing contracts / Slice 2 / lifecycle / Slice 3b offline regressions,
-then runs the offline demo. It fails if Lean is absent; no checks are silently skipped.
-For only the demo: `npm run demo:authority`.
+This command typechecks and builds TypeScript, checks the Lean project and theorem axiom dependencies, compares the executable implementations on shared scenarios, runs the core and retained contracts/SQL lifecycle/Slice 2/Slice 3b regressions, then runs the offline demo. Missing Lean stops verification. Use `npm run demo:authority` for the demo alone.
 
-Lean is pinned to **leanprover/lean4:v4.36.0** in
-[`lean-toolchain`](../../formal/authority/lean-toolchain). No mathlib or third-party
-Lean package is used. The verification test uses `ADOS_AUTHORITY_LAKE` when set,
-otherwise the isolated Windows installation at
-`.ados-local/toolchains/lean-4.36.0-windows/bin/lake.exe`, otherwise `lake` on PATH.
-It checks the exact compiler version. It does not change any global Lean default.
+[`lean-toolchain`](../../formal/authority/lean-toolchain) pins `leanprover/lean4:v4.36.0`; the project uses no mathlib or other third-party Lean packages. The runner selects `ADOS_AUTHORITY_LAKE` when set, otherwise `.ados-local/toolchains/lean-4.36.0-windows/bin/lake.exe` if present, then `lake` on PATH. It checks the exact version and leaves global defaults unchanged.
 
-For reproduction, obtain that exact stable toolchain from the
-[official Lean release](https://github.com/leanprover/lean4/releases/tag/v4.36.0).
-The official Windows archive is `lean-4.36.0-windows.zip`, SHA-256:
-`5af5f955df6cfe37082d71c56c7d47fe620faa9f59e14b917b43976c08dc676b`.
-Unpack under the ignored `.ados-local/toolchains/` directory, or point
-`ADOS_AUTHORITY_LAKE` at an existing compatible `lake`.
-No toolchain binaries or download are committed. Dependencies follow the parent
-README's `npm ci --ignore-scripts` and official SQLite prebuild procedure; never
-substitute a local native compilation.
+Obtain the toolchain from the [official Lean 4.36.0 release](https://github.com/leanprover/lean4/releases/tag/v4.36.0). The Windows archive is `lean-4.36.0-windows.zip`, SHA-256:
 
-## Authority and content semantics
+```text
+5af5f955df6cfe37082d71c56c7d47fe620faa9f59e14b917b43976c08dc676b
+```
 
-The trusted offline host calls `createAuthority(initialNow, executorId)`, retains
-the `owner` capability and passes only `agent` to the simulated Agent. The fixed
-executor identity is checked against the request and grant. Supplying an Owner
-name, approval field, grant object or different actor in an Agent request cannot
-create authority. Bootstrap/control access is an explicit trust assumption, not
-an implemented identity provider or OS security boundary.
+Unpack it under the ignored `.ados-local/toolchains/` directory or set `ADOS_AUTHORITY_LAKE` to an existing matching `lake`. Runtime dependency setup follows the [parent README](../../README.md#run-the-offline-prototype), including `npm ci --ignore-scripts` and the official SQLite prebuild.
 
-Owner `issue` and Agent `execute` accept JSON text, with exact keys and validated
-types; direct objects, unknown operations and extra approval fields fail closed.
-The shared JSON boundary also rejects duplicate keys in every object, including
-equal values and keys equal after escape decoding (such as `op` and `o\u0070`).
-It checks the original text before any business state change. Identical keys in
-separate objects and JSON-like text inside string values remain valid.
-Owner grants have immutable IDs, operation, task, actor, mail and validity interval.
-No ID may be reissued, including after revocation or consumption. A fresh Owner
-decision may issue a distinct ID. Agent checkpoint/restore accepts only
-`{task, paused}`; authority and time never come from a checkpoint. Pause is task
-progress, not revocation, and does not itself change authority.
+## Owner and Agent capabilities
 
-A draft grant carries `mail: null` and permits local in-memory draft generation
-for its bound task/actor. It never permits sending. A send grant carries the full
-mail: `from`, ordered `to/cc/bcc` arrays, `subject`, `body`, and ordered
-`attachments` containing `name/mediaType/bytesHex`. At least one To recipient
-is required. Addresses are opaque nonempty identifiers, not RFC mailbox parsing.
-All strings contain valid Unicode scalar values. No case, whitespace, Unicode,
-recipient-order or MIME normalization occurs. Attachment contents are complete
-bytes represented by lowercase even-length hexadecimal, including empty bytes.
-Comparison uses full canonical JSON equality, not a digest or collision assumption.
+The trusted host calls `createAuthority(initialNow, executorId)`, retains the `owner` capability and passes `agent` to the simulated Agent. Requests and grants bind the host-selected executor identity. The host is responsible for distributing these capabilities and supplying trusted time.
 
-Time uses trusted, monotone nonnegative safe integers, representing milliseconds
-on the host's selected clock, with `notBefore <= now < expiresAt`.
-JSON number tokens use unsigned decimal integer syntax (`0` or `[1-9][0-9]*`);
-fractions, exponents and negative zero are rejected, avoiding cross-parser rounding.
-Tests/demo use a manual clock; the host must advance it before an execution.
-This is not a wall-clock service. Failed/invalid clock updates preserve current
-state. Missing authorization, invalid requests and invalid Owner input deny access.
+Owner `issue` and Agent `execute` accept JSON text with exact keys and validated types. Extra fields, unknown operations and direct object inputs are rejected. The shared parser checks duplicate keys before state changes, including keys equal after escape decoding, such as `op` and `o\u0070`. Matching keys in separate objects and JSON-like strings remain valid.
 
-The private synchronous simulator receives **stored approved mail**, never a new
-Agent-supplied payload. No await, callback or user hook occurs between parsing,
-current-state checking and acceptance. One state assignment records acceptance
-and consumes the send permit. All exposed records are immutable snapshots.
-Revocation before acceptance denies; revocation afterwards does not erase an
-accepted send. Repeated requests and restoring old progress cannot reuse a
-consumed, revoked or expired permission.
+Grants have immutable IDs, operation, task, actor, mail and validity interval. An issued ID remains reserved after revocation or consumption; a later Owner decision uses a new ID. Agent checkpoint/restore contains only `{task, paused}`. Task progress and authorization are separate state, so pausing a task leaves its grant unchanged.
 
-## Formal model and implementation correspondence
+## Exact content and time
 
-[`Authority.lean`](../../formal/authority/Authority.lean) defines a separate
-relational authorization specification (`Authorized/Valid/Covers`), executable
-`allowed`, and Owner issue/revoke, Agent request, progress and clock transitions.
-`allowed_iff` relates the executable function to the independent specification.
+A draft grant has `mail: null` and permits in-memory drafting for its task and actor. A send grant contains the complete message:
 
-- P1: `no_unauthorized_send`, `draft_only_cannot_send`.
-- P2: `exact_send_binding`, `mismatched_send_denied`; full Mail equality includes
-  account, every recipient list and complete attachment content.
-- `trusted_executor_binding` binds the request to the host-selected executor.
-- P3: `revocation_recovery_safety`, `revoked_then_trace_denied` cover arbitrary
-  transition traces, including attempts to reissue an old ID.
-- `single_use` prevents reuse after accepted consumption through arbitrary traces.
-- `expired_recovery_safety` and `expired_grant_stays_invalid` cover expiry across
-  recovery and later transitions; an old issued ID cannot regain validity.
-- `positive_send` checks a successful send by kernel reduction.
+- `from`, ordered `to`, `cc` and `bcc` lists;
+- `subject` and `body`;
+- ordered attachments with `name`, `mediaType` and complete `bytesHex` content.
 
-The model stores revoked/consumed IDs as sets represented by lists; TypeScript
-stores flags on grants. Both preserve IDs and those terminal properties.
-Lean natural-number time is restricted to JavaScript safe integers by its wire
-parser. Progress representation is irrelevant to authorization. The model covers
-authorization and consumption, not the simulator's output log or Node's runtime.
+At least one To recipient is required. Addresses are opaque nonempty identifiers. Strings must contain valid Unicode scalar values. Comparison preserves case, whitespace, Unicode, recipient order and MIME fields, using full canonical JSON equality. Attachment bytes use lowercase, even-length hexadecimal; empty content is valid.
 
-[`Main.lean`](../../formal/authority/Main.lean) independently parses and executes
-the same [shared JSON scenarios](../../test/fixtures/authority/scenarios.json) as
-the actual TypeScript core. [The parity test](../../test/authority-parity.ts)
-compares their actual decision sequences; it contains no duplicated expected
-answer table. [Core tests](../../test/authority.test.ts) separately assert every
-denial leaves the actual private simulator call log unchanged and every accepted
-send contains the previously approved content. Additional tests cover raw malformed
-JSON, hostile objects, frozen snapshots, checkpoint injection and execution ordering.
-Raw-text shared cases also exercise malformed JSON, lone-surrogate rejection,
-valid surrogate pairs and escaped literal backslashes independently in both parsers.
+The trusted clock is a monotone, nonnegative safe integer measured in milliseconds, with `notBefore <= now < expiresAt`. JSON time tokens use unsigned decimal integer syntax: `0` or `[1-9][0-9]*`. Fractions, exponents and negative zero are rejected to keep the wire interpretation consistent. Tests and the demo advance a manual clock; invalid clock updates retain the prior state.
 
-The verifier prints key theorem axiom dependencies. Kernel proof checking and
-finite differential tests are distinct evidence: these cases do **not** establish
-a full refinement/equivalence proof from TypeScript to Lean. Lean's kernel and
-toolchain, the trusted Node host/control endpoint, correct capability distribution
-and trusted monotone time are assumptions. Arbitrary code execution in the host,
-prototype tampering, resource exhaustion, process crashes, persistence, real
-authentication and OS isolation are outside this candidate. There is no real
-email service, durable delivery, real-provider exactly-once claim, or proof of
-the whole ADOS system or general AI safety.
+The private simulator receives the stored approved message. Parsing, current-state checks, acceptance and consumption run synchronously, with one state assignment and no callback between them. Exposed records are immutable snapshots. Revocation before acceptance denies the request; later revocation preserves the already-recorded send. A repeated request or restored checkpoint cannot reuse consumed, revoked or expired permission.
 
-## Governed Local Work extension
+## Formal specification
 
-The original mail model, simulator, 54 shared scenarios and 90 decisions remain a
-compatibility example. `governance.ts` is the separate, domain-neutral pure policy
-used by the Governed Local Work coordinator and its SQLite admission transaction.
-It binds a delegation, execution subject, current revision, exact profile scope,
-host time, logical effect quota and uncertainty. `EXISTING` only recognizes a
-stored logical effect; it is never permission to dispatch the worker again.
+[`Authority.lean`](../../formal/authority/Authority.lean) defines the relational specification `Authorized/Valid/Covers`, the executable predicate `allowed`, and transitions for issuing and revoking grants, Agent requests, progress and time. `allowed_iff` relates the executable predicate to the specification.
 
-`wire.ts` shares only JSON syntax, decoded duplicate-key and Unicode validation.
-The mail core explicitly keeps `integerOnly: true`; scientific profile schemas
-may accept finite negative and fractional numbers. An extra field is still
-rejected by the schema of each boundary.
+| Property | Theorems or check |
+| --- | --- |
+| A send requires permission | `no_unauthorized_send`, `draft_only_cannot_send` |
+| Accepted content matches approved content | `exact_send_binding`, `mismatched_send_denied` |
+| Executor identity matches the trusted host's selection | `trusted_executor_binding` |
+| Revocation survives recovery and later transitions | `revocation_recovery_safety`, `revoked_then_trace_denied` |
+| Accepted permission is used once | `single_use` |
+| Expiry survives recovery and later transitions | `expired_recovery_safety`, `expired_grant_stays_invalid` |
+| A valid send can succeed | `positive_send`, checked by kernel reduction |
 
-`Governance.lean` models finite sequential control/admission semantics, and
-`GovernanceMain.lean` independently executes the shared governance traces. Run
-`npm run verify:governance` for the integrated checks. The actual implementation,
-theorem-to-runtime correspondence, trust assumptions and limits are recorded in
-[the governance architecture](../../docs/GOVERNANCE_ARCHITECTURE_V0.1.md).
-Neither the finite comparison nor these theorems proves all TypeScript code,
-SQLite, process containment or the entire ADOS system correct.
+The Lean model represents revoked and consumed IDs as list-backed sets; TypeScript stores flags on grants. Both retain the ID and terminal status. The wire parser restricts Lean natural-number time to JavaScript's safe integer domain. These properties concern authorization and consumption.
+
+## Implementation comparison
+
+[`Main.lean`](../../formal/authority/Main.lean) independently parses and executes the same [JSON scenarios](../../test/fixtures/authority/scenarios.json) as the TypeScript core. The [parity test](../../test/authority-parity.ts) compares their produced decision sequences. The mail example retains 54 scenarios and 90 decisions.
+
+[Core tests](../../test/authority.test.ts) check the simulator's actual log: denied requests leave it unchanged, and accepted sends contain the stored approved content. They also exercise malformed JSON, hostile objects, immutable snapshots, checkpoint injection and execution ordering. Shared raw-text cases include malformed JSON, lone surrogates, valid surrogate pairs and escaped literal backslashes.
+
+Proof checking establishes the stated Lean properties; finite executable comparison covers the shared scenarios. The model assumes the Lean toolchain, trusted Node host, correct capability distribution and monotone time. Persistence, crash recovery, OS isolation and a real mail transport belong outside this in-memory example. The TypeScript implementation and the broader runtime therefore also require their own tests.
+
+## Governed Local Work policy
+
+`governance.ts` is the domain-neutral pure policy used by the governance coordinator's SQLite admission transaction. It binds the delegation, execution subject, current revision, exact profile scope, trusted time, logical-effect quota and uncertainty. `EXISTING` recognizes a recorded effect; dispatch eligibility is checked separately by the coordinator.
+
+`wire.ts` shares JSON syntax, duplicate-key and Unicode validation. The mail core keeps `integerOnly: true`, while scientific profile schemas may admit finite negative and fractional numbers. Each boundary enforces its own exact schema.
+
+`Governance.lean` models finite sequential control and admission. `GovernanceMain.lean` independently executes the shared governance traces. Run `npm run verify:governance` for the integrated checks; the [runtime architecture](../../docs/GOVERNANCE_ARCHITECTURE_V0.1.md) describes the relationship between the formal policy, storage transitions and process observations.
