@@ -2,14 +2,16 @@
 
 [Home](../README.md) · [Architecture](ARCHITECTURE.en.md) · [Implementation plan](IMPLEMENTATION_PLAN.en.md) · [Reference kit](CONTRACT_KIT.md)
 
-**4 December 2026 (Asia/Shanghai).** Phase 1 has been accepted by the Owner and merged through [PR #4](https://github.com/ian-721/ados/pull/4). The merge commit is [`c5078830ec0cca1b22b3b84da04ba4a25f487059`](https://github.com/ian-721/ados/commit/c5078830ec0cca1b22b3b84da04ba4a25f487059).
+**8 December 2026 (Asia/Shanghai).** Phase 2 implements the finite CSV/DeepSeek path in the existing governance console. The real-model run and subsequent review fixes are documented in the [Phase 2 implementation report](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md). The candidate awaits Owner experience and acceptance.
+
+Phase 1 was accepted by the Owner and merged through [PR #4](https://github.com/ian-721/ados/pull/4) on 4 December. Its merge commit is [`c5078830ec0cca1b22b3b84da04ba4a25f487059`](https://github.com/ian-721/ados/commit/c5078830ec0cca1b22b3b84da04ba4a25f487059).
 
 | Component | Status |
 | --- | --- |
 | Governed Proposals v0.2 | Implemented, reviewed, accepted and merged. |
 | Governed Local Work v0.1 | Retained runtime and history for earlier tasks. |
 | Architecture v0.3 | Approved design, available in [English](ARCHITECTURE.en.md) and [Chinese](ARCHITECTURE.md). |
-| Phase 2: real CSV task and model proposals | Implementation approved; DeepSeek is the first live provider. Implementation and live evidence are pending. |
+| Governed Real Work v0.3: CSV and model proposals | Implemented with DeepSeek; real-run evidence and review fixes recorded; Owner experience pending. |
 | Existing-harness integration | Planned after the real-data/model path. |
 | Objective & Evidence Kit | Published offline Python record validator. |
 
@@ -40,13 +42,20 @@ The Windows suite and independent Linux checks are separate runs. Their full det
 
 Evidence bundles cover [intent recovery](../prototype/ados-local/docs/evidence/governed-proposals-phase1/recovery-fix/manifest.json), [Owner experience changes](../prototype/ados-local/docs/evidence/governed-proposals-phase1/owner-experience/manifest.json) and [console closure/recovery](../prototype/ados-local/docs/evidence/governed-proposals-phase1/console-review/manifest.json). Automated scenarios identify their control channel as `SYNTHETIC_CONTROL`; the actual Owner experience is recorded separately.
 
-## Next implementation: real data and DeepSeek
+## Governed Real Work v0.3: real data and DeepSeek
 
-The approved Phase 2 scope connects a real CSV analysis task to a provider-neutral model interface. DeepSeek will propose a finite operation, receive verified execution results and produce a separate explanation. The current authority, coordinator, event store and verifier path remain the foundation.
+Phase 2 adds menu **6: real measurement calibration** to `npm run governance`. The user selects a local `x,y` CSV and reviews a task card before permitting model calls and analysis. The bundled first input is public NIST Norris calibration data; the same profile accepts other CSV files within its declared format and numerical range.
 
-The first input is the public NIST Norris calibration dataset. The planned profile accepts other CSV files within its declared format and numerical range. Model disclosure, request limits, raw request/response evidence and recovery during a pending call are part of the implementation.
+The implemented path uses the existing authority, coordinator and EventStore:
 
-This work starts from `c5078830ec0cca1b22b3b84da04ba4a25f487059` in a separate local worktree. The first deliverable is one complete DeepSeek path and a reviewable result. Other providers retain the common interface but have no live verification result yet. This page will link the Phase 2 implementation report when those results are available.
+- Task preparation creates a content-bound input snapshot. A narrow application port separates user decisions and read-only inspection from execution.
+- A provider-neutral model interface supplies a bounded DeepSeek adapter. The approved task permits one scientific effect and at most four model-send attempts; normal completion uses a proposal call and an explanation call.
+- A fixed OLS worker preserves all observations. An independent QR verifier checks numerical relationships, residuals, plots and artifact bindings. A complete candidate requires both the verified scientific artifacts and a valid second-turn explanation.
+- Exact request/response evidence, model-call states and proposal-to-effect links share the existing task ledger. Explicit recovery reuses committed sources and completed scientific work. Unresolved sends retain their conservative counts and stop the model loop.
+
+The [Phase 2 implementation report](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) records the original DeepSeek run and the numerical/recovery fixes verified on 7 December. The original live task keeps its stored build and evidence; those fixes were checked with new offline-fixture tasks and real local workers. Existing v1/v2 tasks, acceptance history and bindings are retained. No new SQL migration or dependency upgrade was required.
+
+Use **Node 22.23.1**, **npm 10.9.8** and a locally configured `DEEPSEEK_API_KEY` to execute menu 6. Task preparation, existing-result inspection and the offline template tasks do not call the model. See the [CSV setup](../prototype/ados-local/README.md#new-v03-real-csv-calibration-with-deepseek) and [execution contract](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md). The common interface has offline coverage; another provider has not been verified live. Owner experience of the completed path is the next product check.
 
 ## Retained Governed Local Work v0.1
 
@@ -66,7 +75,7 @@ The [v1 architecture](../prototype/ados-local/docs/GOVERNANCE_ARCHITECTURE_V0.1.
 
 ## Run the verification
 
-Use the [prototype setup](../prototype/ados-local/README.md): Node **22.23.1**, npm **10.9.x**, Git and the matching official `better-sqlite3` prebuilt binary. The integrated verification command also requires **Lean 4.36.0**.
+Use the [prototype setup](../prototype/ados-local/README.md): Node **22.23.1**, npm **10.9.8**, Git and the matching official `better-sqlite3` prebuilt binary. The integrated verification command also requires **Lean 4.36.0**.
 
 From `prototype/ados-local/`:
 
@@ -113,7 +122,7 @@ Cross-host continuity, multi-user authorization, distributed scheduling, general
 | --- | --- |
 | `VERSION` | The public reference-kit package version. |
 | `objective-record/v0.2`, `evidence-manifest/v0.1` | Python kit record schemas. |
-| `governance-delegation/v0.1`, `governance-delegation/v0.2` | Runtime record semantics. |
+| `governance-delegation/v0.1`, `governance-delegation/v0.2`, `governance-delegation/v0.3` | Runtime record semantics. |
 | Architecture v0.3 | The system design revision. |
 | Lean 4.36.0 | The formal toolchain version. |
 | A task's contract, profile and implementation pins | The exact rules and code adopted for that task. |

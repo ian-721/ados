@@ -8,11 +8,11 @@ ADOS keeps a task's goal, permissions, execution history and accepted results co
 
 The project addresses a practical problem in long-running work: after a change, interruption or failed attempt, someone has to reconstruct what is still allowed, what has already happened and what remains to be delivered. ADOS records those facts as work proceeds so the task can continue from an established state. Reducing that coordination work is a central product goal.
 
-**Available now: Governed Proposals v0.2.** Two local tasks—synthetic-data analysis and a disposable code repair—exercise the complete approval, execution, verification and acceptance path. Phase 1 passed Owner experience review and was merged in [PR #4](https://github.com/ian-721/ados/pull/4) on 4 December 2026. The next approved implementation connects a real CSV task to DeepSeek through a provider-neutral interface. That integration is being developed separately; the current executable tasks use explicit template proposals.
+**Available now: Governed Real Work v0.3.** A local CSV calibration task connects DeepSeek proposals, deterministic admission, a fixed analysis worker, independent numerical checks and a separate model explanation. The first real DeepSeek run is recorded in the [Phase 2 implementation report](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md); the candidate awaits Owner experience and acceptance. The offline synthetic-data and disposable code-repair tasks remain available. Their Phase 1 implementation passed Owner experience review and was merged in [PR #4](https://github.com/ian-721/ados/pull/4) on 4 December 2026.
 
 ## Try Governed Local Work
 
-Follow the [prototype setup](prototype/ados-local/README.md#run-the-offline-prototype) for **Node 22.23.1**, **npm 10.9.x**, Git and the matching official `better-sqlite3` prebuilt binary. The two current tasks run offline.
+Follow the [prototype setup](prototype/ados-local/README.md#run-the-offline-prototype) for **Node 22.23.1**, **npm 10.9.8**, Git and the matching official `better-sqlite3` prebuilt binary. The two template tasks run offline. Menu **6**, real CSV calibration, requires a locally configured `DEEPSEEK_API_KEY` for model calls; inspecting existing results requires no key.
 
 From `prototype/ados-local/`:
 
@@ -26,8 +26,11 @@ In PowerShell, use `npm.cmd run governance` when required by the script executio
 | --- | --- |
 | Synthetic A/B analysis | Fit a line to fixed measurement data; produce JSON values, SVG charts and HTML; independently check coefficients and residuals. |
 | Disposable code repair | Create a local Git repository without a remote, apply a fixed subtraction-to-addition repair, run independent tests and produce the actual diff. |
+| Real CSV calibration · menu 6 | Snapshot the selected `x,y` CSV, obtain a DeepSeek proposal, run one OLS fit, independently verify its artifacts and obtain a separate explanation of the verified results. |
 
-One approval covers the displayed scope for 60 minutes. Each action is checked against the remaining permission and logical-effect allowance. `pause` closes new admission while the current worker may finish; `cancel` also requests worker termination. The result page is a timestamped, read-only snapshot. Acceptance is a separate decision in the terminal.
+Business permission lasts 60 minutes from approval; the CSV task also shows its model-use expiry on the card. Each action is checked against the current permission and remaining allowance. `pause` closes new model sends and business admission while an admitted worker may finish; `cancel` also requests worker termination. The result page is a timestamped, read-only snapshot. Acceptance is a separate decision in the terminal.
+
+For the first real-data task, choose **6**, use the bundled public NIST Norris CSV or select a supported local file, review the task and disclosure card, then approve. Normal completion uses two model requests and one local analysis effect. See [CSV and DeepSeek setup](prototype/ados-local/README.md#new-v03-real-csv-calibration-with-deepseek).
 
 Existing tasks can be inspected or reopened:
 
@@ -36,7 +39,7 @@ npm run governance -- status <delegation-id> --json
 npm run governance -- open <delegation-id>
 ```
 
-`status` reads the stored state. `open` reconciles available evidence and displays the task; explicit `continue` or `resume` advances it. See the [console guide](prototype/ados-local/README.md#new-v02-choose-what-to-receive) for task changes, recovery and the differences between v0.1 and v0.2.
+`status` reads the stored state. For v0.3 tasks, `open` first shows read-only history; entering task operations explicitly acquires the lease and rechecks evidence without starting work. `continue` or `resume` advances eligible work. Older tasks retain their original behavior and require their compatible build. See the [console guide](prototype/ados-local/README.md#open-an-existing-delegation).
 
 ## Four separate parts of a task
 
@@ -68,7 +71,7 @@ flowchart TD
     View --> Owner
 ```
 
-The [architecture](docs/ARCHITECTURE.en.md) defines these responsibilities and their interfaces. Architecture v0.3 is the design version; the current runtime protocol is v0.2.
+The [architecture](docs/ARCHITECTURE.en.md) defines these responsibilities and their interfaces. Architecture v0.3 identifies the design. Runtime v0.3 adds CSV tasks and model-call records alongside the retained v0.1 and v0.2 protocols.
 
 The authority core checks the actor, resource, input, method, validity period and allowance. The coordinator combines admission with durable effect records and follows execution through completion, cancellation or an unresolved outcome. The event store preserves decisions and observations for recovery. Domain profiles define operations and result requirements; adapters connect actual tools; verifiers inspect their outputs.
 
@@ -78,7 +81,7 @@ Three interfaces allow the surrounding systems to vary:
 - **Cognition and proposals:** a model, agent or existing workflow supplies a plan or action proposal.
 - **Execution and observations:** a local process or backend accepts permitted work and reports its actual state.
 
-These responsibilities can share one process. The current implementation uses a local terminal, SQLite and fixed workers.
+A local coordinator manages these responsibilities using a terminal, SQLite, a bounded model interface and fixed workers.
 
 ### Working with existing systems
 
@@ -97,11 +100,11 @@ Software work needs file and revision boundaries; data work needs input, method 
 | Work | Status |
 | --- | --- |
 | Separate permissions, plans and delivery requirements; preserve proposal-to-effect history | Implemented and Owner-accepted in Phase 1. |
-| Real local CSV analysis and a real model proposal/feedback loop | Approved for implementation, starting with DeepSeek behind a provider-neutral interface. |
+| Real local CSV analysis and a real model proposal/feedback loop | Implemented with DeepSeek behind a provider-neutral interface; the candidate awaits Owner experience. |
 | Integration with an existing harness | Planned after the local model/data path has been evaluated. |
 | Adaptive delegation and reusable experience | Architectural design, to be developed from actual use. |
 
-The next local task is linear calibration and diagnostics: preserve the selected input, compute coefficients and residuals, produce charts, verify the numerical results independently, and return them to the model for explanation. The core remains separate from the model provider and user interface. See the [implementation plan](docs/IMPLEMENTATION_PLAN.en.md).
+The implemented calibration task preserves the selected input, computes coefficients and residuals, produces charts, verifies the numerical results independently and returns them to the model for explanation. The next product check is Owner experience of that complete path. Other providers and new frontends are not part of this delivery. The [current status](docs/STATUS.md) records implementation progress; the [implementation plan](docs/IMPLEMENTATION_PLAN.en.md) describes the delivery sequence.
 
 Adaptive delegation concerns the work needed around a decision: preparing an authorization scope, explaining a change, and choosing when to ask a question. Predictions can help prepare those choices; explicit decisions still establish permission. Evaluation will measure total human effort, result quality and control together.
 
@@ -115,7 +118,7 @@ The integrated suite requires **Lean 4.36.0** in addition to the runtime depende
 npm run verify:governance
 ```
 
-It checks TypeScript, storage and control behavior, the retained protocol fixtures, and shared TypeScript/Lean scenarios. The [Phase 1 report](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md) records the exact revisions, environments, test results and Owner experience. Automated control scenarios are labelled `SYNTHETIC_CONTROL`.
+It checks TypeScript, storage and control behavior, the retained protocol fixtures, and shared TypeScript/Lean scenarios. The [Phase 2 report](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) records the real model run, subsequent review fixes and their verification. The [Phase 1 report](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md) preserves the earlier accepted result. Automated control scenarios are labelled `SYNTHETIC_CONTROL`; ordinary verification uses offline model fixtures.
 
 The executable prototype assumes a trusted local OS user and host. It runs fixed workers and does not isolate hostile code running under that same user. Recovery uses recorded intents, receipts and independent artifact checks; an uncertain external outcome remains unresolved. Lean covers the stated authority models, while the database, process handling and domain verification have their own tests. Details are in the [runtime interfaces](prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md) and [threat model](prototype/ados-local/docs/THREAT_MODEL.md).
 
@@ -124,6 +127,7 @@ The executable prototype assumes a trusted local OS user and host. It runs fixed
 - [Architecture](docs/ARCHITECTURE.en.md): objects, responsibilities, interfaces and integration modes.
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.en.md) and [current status](docs/STATUS.md): completed work, the code map and the next delivery.
 - [Phase 1 contract](docs/contracts/GOVERNED_PROPOSALS_PHASE1.en.md) and [implementation report](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md): the accepted scope and its evidence.
+- [Phase 2 contract](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md) and [implementation report](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) (Chinese): the CSV/model scope, actual evidence and review fixes.
 - [Prototype README](prototype/ados-local/README.md): installation, commands, compatibility and retained integration experiments.
 - Source: [authority](prototype/ados-local/src/authority/governance.ts), [coordinator](prototype/ados-local/src/coordinator/governance.ts), [event store](prototype/ados-local/src/storage/event-store.ts), [verifiers](prototype/ados-local/src/verifiers/governance-profiles.ts) and [Lean model](prototype/ados-local/formal/authority/Governance.lean).
 

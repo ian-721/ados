@@ -1,10 +1,12 @@
 # ADOS Local
 
-[English](README.md) · [项目介绍](../../README.zh-CN.md) · [整体架构](../../docs/ARCHITECTURE.md) · [当前状态](../../docs/STATUS.md) · [首阶段报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)
+[English](README.md) · [项目介绍](../../README.zh-CN.md) · [整体架构](../../docs/ARCHITECTURE.md) · [当前状态](../../docs/STATUS.md) · [首阶段报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) · [阶段 2 报告](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)
 
-**Governed Proposals v0.2** 将本地任务串联为批准、确定性准入、执行、独立验证和 Owner 验收。许可、交付要求与计划分别记录。持久保存的 `builtin_template` 提案选择操作，协调器将它绑定到具体 action，并在 SQLite 中跟踪执行效果。
+**Governed Real Work v0.3** 将真实 CSV 任务与 DeepSeek 提案接入本地批准、执行、验证和成果验收链路。同一协调器和 SQLite 事件账本记录模型调用、科学效果及候选，通用接口将模型协议与任务控制分开。
 
-阶段 1 已通过 Owner 实际体验，于 2026 年 12 月 4 日通过 [PR #4](https://github.com/ian-721/ados/pull/4) 合并。下一项已批准实现的工作，是通过通用接口接入真实 CSV 任务和 DeepSeek。下文说明当前固定模板运行时；已有 v0.1 委托保持原有语义。
+保留的 **Governed Proposals v0.2** 任务分别记录许可、交付要求与计划。持久保存的 `builtin_template` 提案选择有限操作，协调器将它绑定到具体 action 并跟踪效果。
+
+阶段 1 已通过 Owner 实际体验，于 2026 年 12 月 4 日通过 [PR #4](https://github.com/ian-721/ados/pull/4) 合并。[阶段 2 实施报告](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)记录首个真实 DeepSeek 闭环及后续数值、恢复修复，候选待 Owner 体验验收。已有 v0.1、v0.2 委托保持原有语义和 stored binding。
 
 ## 可运行任务
 
@@ -12,14 +14,15 @@
 | --- | --- | --- |
 | 合成信号分析 | 读取固定 A/B CSV，做含截距的 OLS 线性拟合。 | 独立检查后的 JSON、SVG 和 HTML。最多两个逻辑效果，每个选中资源一次。 |
 | 一次性 Git 修复 | 创建本地 Git fixture，执行固定的减法改加法补丁，运行正数、负数和零值测试。 | 修复文件、实际 diff 和独立测试记录。一个逻辑效果；fixture 无 remote，使用隔离的 Git 配置。 |
+| 真实 CSV 校准 · 菜单 6 | 为所选 CSV 建立快照，取得 DeepSeek 提案，执行固定 OLS 拟合，再将已验证结果交给模型解释。 | 数值 JSON、逐行残差、图表、HTML、执行／验证记录和独立列出的模型解释。一个科学效果，最多四次模型发送尝试。 |
 
-批准授予所示范围 **60 分钟**的许可，后续每次操作仍经过当前准入检查。收紧可以缩小操作范围或降低效果次数上限；恢复沿用原范围、到期时间和已耗额度。额度衡量逻辑业务效果次数，金额与 CPU 使用量另有含义。
+业务许可从批准起有效 **60 分钟**；CSV 任务还在卡片上列出模型使用到期时间。后续每次操作仍经过当前准入检查。收紧可以缩小操作范围或降低效果次数上限；恢复沿用原范围、到期时间和已耗额度。额度衡量逻辑业务效果次数，金额与 CPU 使用量另有含义。
 
-运行时信任本地 OS 用户和宿主。worker 只接收固定请求，不持有 Owner 终端或治理数据库句柄；同一用户下的恶意代码不在这个进程边界的隔离能力内。当前任务使用固定输入与方法，模型、远端系统和通用代码执行需要相应 profile 与绑定。
+运行时信任本地 OS 用户和宿主。worker 只接收固定请求，不持有 Owner 终端或治理数据库句柄；同一用户下的恶意代码不在这个进程边界的隔离能力内。离线模板使用固定输入和方法；校准任务固定本次所选输入快照、方法与模型绑定。
 
 ## 运行离线原型
 
-使用 **Node 22.23.1**、**npm 10.9.x** 和 Git。协调器检查精确 Node 版本。唯一原生 addon 是 **better-sqlite3 12.11.1**，安装其匹配的官方预编译二进制。支持的安装路径使用冻结依赖和预编译文件，不包含本地原生编译。
+使用 **Node 22.23.1**、**npm 10.9.8** 和 Git。协调器检查精确 Node 版本。唯一原生 addon 是 **better-sqlite3 12.11.1**，安装其匹配的官方预编译二进制。支持的安装路径使用冻结依赖和预编译文件，不包含本地原生编译。
 
 在本目录，Linux 执行：
 
@@ -43,7 +46,24 @@ npm.cmd run governance
 
 每条命令成功后再运行下一条。`npm ci --ignore-scripts` 跳过依赖安装钩子，单独运行的 `prebuild-install` 没有编译回退。如果官方预编译文件不可用，停止安装并保留 `package.json`、`package-lock.json` 和 `.node-version`。
 
-使用新检出目录及独立的 `.ados-local/`。其它安装的数据库、设备密钥与批准记录留在原位置。治理命令无需 API key、Lean、浏览器扩展、Native Host 注册或服务器。控制台使用中文，下列命令名称与英文文档一致。
+使用新检出目录及独立的 `.ados-local/`。其它安装的数据库、设备密钥与批准记录留在原位置。离线任务和已有成果查看无需 API key。执行菜单 **6** 需要在本地进程环境中配置 `DEEPSEEK_API_KEY`。普通任务执行不需要 Lean、浏览器扩展、Native Host 注册或服务器。控制台使用中文，下列命令名称与英文文档一致。
+
+### 新建 v0.3：真实 CSV 校准与 DeepSeek
+
+完成上述安装后，继续使用同一个 `npm run governance` 入口，PowerShell 使用 `npm.cmd run governance`。当前配置采用 `deepseek-flash`，端点为 `https://api.deepseek.com/chat/completions`。批准实时任务前，将已有的 `DEEPSEEK_API_KEY` 加载到进程环境中；凭据由 transport 读取，不作为任务说明输入。`DEEPSEEK_MODEL` 和 `DEEPSEEK_BASE_URL` 为可选项，须符合已采用的 [DeepSeek 配置](src/application/model-configuration.ts)。
+
+1. 选择 **6：真实测量数据校准**。输入 CSV 路径，或回车使用随包附带的公开 NIST Norris 数据；输入分析需求，或采用显示的默认值。
+2. 核对任务卡中的数据摘要、OLS 方法、输出目录、模型接收方、外发范围、次数上限和到期时间。准备步骤只建立本地快照，不发送模型请求。
+3. 选择“批准所示任务与模型披露并开始”或输入 `approve`。第一轮模型提出获准操作，ADOS 检查准入、执行一次本地 worker、核验产物，再让模型解释已验证结果。
+4. 用 `report` 查看候选，再明确 `accept` 或 `reject`。查看成果不会新增模型请求，也不代表接受。
+
+该 profile 接受 UTF-8 CSV，表头必须为 `x,y`，包含 3–10,000 个有限数值观测，文件不超过 1 MiB，数值绝对值不超过 1e9。保留全部观测，所选原文件不改写。完整输入与数值规则见[阶段 2 合同](docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md)。
+
+正常闭环使用**两次模型请求和一次科学效果**。每个任务最多四次模型发送尝试，不自动重试或换模型。模型接收用户说明、列含义和单位、格式／范围摘要及已验证结果事实；该上下文不包含完整 CSV 和本地路径。完整候选包含 `analysis.json`、`residuals.csv`、`fit.svg`、`residuals.svg`、`report.html`、执行回执、独立验证记录和单独标识的模型解释。
+
+`pause` 关闭新增模型发送和业务准入；`cancel` 还会请求终止运行中的 worker。解释明确失败后，显式继续会复用成功的 OLS 成果。发送结果为 UNKNOWN 时停止模型循环并保留尝试次数。更换输入或模型需要新任务和重新批准。共用命令为 `approve`、`pause`、`resume`、`continue`、`cancel`、`inspect`、`report`、`accept`、`reject`、`new`、`list`、`menu` 和 `quit`；下文 v0.2 的变更命令适用于模板任务。
+
+[阶段 2 报告](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)分别记录真实 DeepSeek 运行、后续离线审查修复和对应构建。原 live 任务保留 stored binding，新任务使用当前安装构建；其它提供方尚未进行实时验证。
 
 ### 新建 v0.2：选择交付目标
 
@@ -114,9 +134,11 @@ npm run governance -- open <delegation-id>
 
 PowerShell 按需使用 `npm.cmd`。`status` 校验并读取已有库，不作业务变更或迁移。SQLite 只读打开 WAL 数据库时可能创建 WAL／SHM 锁侧文件，账本和投影内容保持不变。
 
-`open` 获取写入租约，核对已有证据并展示任务。推进须明确使用 `continue`（符合条件的 OPEN 任务）或 `resume`（暂停任务）。菜单 **3** 为真实 Owner 任务提供此入口，合成测试记录不进入该列表。
+v0.3 的 `open` 先显示只读历史，不获取写入租约或重新核验产物。选择“进入当前任务操作”后才取得租约并核验证据，此时仍不启动工作。保留的 v0.1/v0.2 `open` 路径在进入时取得租约并核验证据。推进须明确使用 `continue`（符合条件的 OPEN 任务）或 `resume`（暂停任务）。菜单 **3** 为真实 Owner 任务提供这些入口，合成测试记录不进入该列表。
 
 如果准入已经提交，而首次派发受阻或中断，“尝试恢复未派发动作（重新检查）”会在核对当前许可后，尝试派发原 `INTENT_RECORDED` effect，保留原效果身份及预留额度。暂停任务使用“恢复原许可并重新检查”。重开或重复提交提案只认回已有记录；`DISPATCHING`、`RUNNING` 和 `UNKNOWN` 效果不进入首次派发恢复路径。
+
+v0.3 在提案来源已经提交后发生中断，显式继续会复用原 source、模型 call 和时间戳。只缺少解释时，也会复用已完成的科学成果。仅打开任务不会发送模型请求或派发 worker。
 
 许可过期、输入或方法变化需要新建委托。任务还固定实现身份，旧任务应使用原兼容构建继续，不修改其 stored binding。
 
@@ -127,13 +149,15 @@ PowerShell 按需使用 `npm.cmd`。`status` 校验并读取已有库，不作�
 | 路径 | 用途 |
 | --- | --- |
 | `state.sqlite` | 事件、投影、租约与效果身份。 |
+| `inputs/` | v0.3 任务的内容绑定 CSV 快照。 |
+| `model-evidence/` | 确切请求正文、完整响应或已记录的响应前缀。 |
 | `runs/` | 每个任务／效果的 worker 输出、回执与验证产物。 |
 | `views/` | 生成的只读 HTML 快照。 |
 | `scenario-results.json` | 合成场景套件生成的派生索引。 |
 
-物理格式为 `governance-store/v0.1`，由 `0007_governance_v1.sql` 初始化。v0.1/v0.2 记录共用这些表，由显式记录／事件版本决定语义；阶段 1 无 SQL migration。无标记或不属于此格式的数据库以 `STORE_KIND_MISMATCH` 拒绝，首次初始化在标记提交前中断也可能产生该错误。
+物理格式为 `governance-store/v0.1`，由 `0007_governance_v1.sql` 初始化。v0.1/v0.2/v0.3 记录共用这些表，由显式记录／事件版本决定语义；阶段 1、2 均未新增 SQL migration。无标记或不属于此格式的数据库以 `STORE_KIND_MISMATCH` 拒绝，首次初始化在标记提交前中断也可能产生该错误。
 
-当前程序明确分派 v1/v2，拒绝未知版本；旧构建拒绝 v2 事件。恢复旧任务时，保留完整账本和产物，使用兼容备份与原构建。恢复数据库不会撤销外部已经发生的效果。
+当前程序明确分派 v1/v2/v3，拒绝未知版本；旧构建拒绝其不支持的记录版本。恢复旧任务时，保留完整账本和产物，使用兼容备份与原构建。恢复数据库不会撤销外部已经发生的效果。
 
 恢复通过绑定回执和独立产物检查认回已完成效果；缺少或冲突的证据保持未决或失败。SQLite 提交与 OS 进程创建是独立操作，历史 PID 本身不足以确认或终止孤儿 worker。[运行时架构](docs/GOVERNANCE_ARCHITECTURE_V0.1.md)详述这些事务与观察边界。
 
@@ -147,7 +171,7 @@ npm run verify:governance
 
 该入口运行 TypeScript 类型检查和构建、离线 Node 测试、实际执行的 TypeScript/Lean 对照、扩展测试、九份协议快照检查，以及产生真实产物的合成控制场景。普通治理任务不调用 Lean。
 
-[首阶段报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)记录已验证代码、环境、结果、产物与界面检查。更早的 Windows、Linux 检查保留在 [v0.1 报告](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)，各报告标明平台实际执行的项目。
+[阶段 2 报告](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)记录 CSV／模型实现、真实调用证据及审查修复；[首阶段报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)保留原验证版本和已验收体验。更早的 Windows、Linux 检查保留在 [v0.1 报告](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)，各报告标明构建和实际验证范围。常规测试入口使用离线模型 fixture，不产生付费模型调用。
 
 形式证明覆盖所述顺序授权模型，共享可执行场景比较指定的 TypeScript/Lean 行为。存储、进程与科学结果另有测试和检查。取消测试通过标记为 `INJECTED_CHECKPOINT_WAIT` 的暂停点，让短时 worker 的竞态能够被观察。
 
@@ -156,11 +180,14 @@ npm run verify:governance
 | 源码 | 职责 |
 | --- | --- |
 | [授权核心](src/authority/governance.ts)、[wire 解析](src/authority/wire.ts) | 当前许可检查、精确效果识别与严格 JSON 解析。 |
-| [协调器](src/coordinator/governance.ts) | 输入／实现绑定、worker 派发、观察、恢复与候选。 |
-| [EventStore](src/storage/event-store.ts)、[v1 reducer](src/governance/storage-reducer.ts)、[v2 reducer](src/governance/v2-reducer.ts) | 持久事件、事务准入、投影、额度、回执与 fencing。 |
+| [协调器](src/coordinator/governance.ts) | 输入／实现绑定、受控模型调用、worker 派发、观察、恢复与候选。 |
+| [应用端口](src/application/governed-task.ts)、[Owner context](src/application/owner-context.ts) | 任务准备、只读查看，以及绑定身份和版本的决定。 |
+| [模型接口](src/cognition/provider.ts)、[DeepSeek 适配器](src/cognition/providers/deepseek.ts)、[transport](src/cognition/transport.ts) | 受限上下文编码、受控发送、响应证据与严格提案解析。 |
+| [EventStore](src/storage/event-store.ts)、[v1 reducer](src/governance/storage-reducer.ts)、[v2 reducer](src/governance/v2-reducer.ts)、[v3 reducer](src/governance/v3-reducer.ts) | 持久事件、事务准入、投影、额度、回执与 fencing。 |
 | [v2 类型](src/governance/v2-types.ts)、[覆盖](src/governance/v2-coverage.ts)、[版本分派](src/governance/version-dispatcher.ts) | 独立计划、许可与要求语义，按版本重放。 |
 | [控制台](src/governance/console.ts)、[v2 view](src/governance/v2-view.ts)、[v2 报告](src/evidence/governance-v2-report.ts) | Owner 交互与共用成果投影。 |
-| [Profile](src/profiles/governance-profiles.ts)、[worker](src/profiles/governance-worker.ts)、[verifier](src/verifiers/governance-profiles.ts) | 固定任务及产物检查。 |
+| [Profile](src/profiles/governance-profiles.ts)、[worker](src/profiles/governance-worker.ts)、[verifier](src/verifiers/governance-profiles.ts) | 保留的固定任务及产物检查。 |
+| [校准准备](src/compiler/calibration-task.ts)、[profile](src/profiles/calibration/index.ts)、[verifier](src/verifiers/calibration.ts) | CSV 快照、OLS 产物和独立数值验证。 |
 | [Lean 模型](formal/authority/Governance.lean)、[可执行入口](formal/authority/GovernanceMain.lean) | 形式策略与独立执行的共享场景。 |
 | `src/compiler`、`src/capture`、`src/intake` | 早期选中消息采集、模型输出验证、交付卡片与持久接收。 |
 | `src/safety/slice4`、`src/resolver`、早期 coordinator/adapter | 早期身份、范围、项目绑定与 Forge 核对。 |

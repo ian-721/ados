@@ -8,11 +8,11 @@ ADOS 将一项任务的目标、许可、执行历史和验收成果关联起来
 
 项目关注持续工作中的一个具体问题：任务变化、中断或某次尝试失败后，总要有人重新弄清哪些操作仍获许可、哪些工作已经完成、还欠哪些成果。ADOS 在工作过程中保存这些事实，让任务能够从已知状态继续。减少这类协调工作，是产品的主要目标之一。
 
-**当前可运行版本是 Governed Proposals v0.2。** 合成数据分析和一次性代码修复两个本地任务，走通了批准、执行、独立验证和成果验收。阶段 1 已通过 Owner 实际体验，并于 2026 年 12 月 4 日通过 [PR #4](https://github.com/ian-721/ados/pull/4) 合并。下一项已批准实现的工作，是通过通用模型接口将真实 CSV 任务接入 DeepSeek。该功能正在独立开发；当前可执行任务使用明确标识的模板提案。
+**当前可运行版本是 Governed Real Work v0.3。** 本地 CSV 校准任务已接通 DeepSeek 提案、确定性准入、固定分析 worker、独立数值检查和单独的模型解释。[阶段 2 实施报告](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)记录了首个真实 DeepSeek 闭环，候选待 Owner 体验验收。合成数据分析和一次性代码修复两个离线任务继续保留；其阶段 1 实现已通过 Owner 实际体验，并于 2026 年 12 月 4 日通过 [PR #4](https://github.com/ian-721/ados/pull/4) 合并。
 
 ## 运行 Governed Local Work
 
-按[原型安装说明](prototype/ados-local/README.zh-CN.md#运行离线原型)准备 **Node 22.23.1**、**npm 10.9.x**、Git，以及匹配的官方 `better-sqlite3` 预编译二进制。当前两个任务可以离线运行。
+按[原型安装说明](prototype/ados-local/README.zh-CN.md#运行离线原型)准备 **Node 22.23.1**、**npm 10.9.8**、Git，以及匹配的官方 `better-sqlite3` 预编译二进制。两个模板任务可以离线运行。菜单 **6** 的真实 CSV 校准在调用模型时需要本地配置 `DEEPSEEK_API_KEY`；查看已有成果无需密钥。
 
 在 `prototype/ados-local/` 目录执行：
 
@@ -26,8 +26,11 @@ PowerShell 按脚本执行策略使用 `npm.cmd run governance`。控制台目�
 | --- | --- |
 | 合成 A/B 分析 | 对固定测量数据拟合直线，生成 JSON 数值、SVG 图表与 HTML，并独立检查系数和残差。 |
 | 一次性代码修复 | 创建无 remote 的本地 Git 仓库，执行固定的减法改加法修复，运行独立测试并生成实际 diff。 |
+| 真实 CSV 校准 · 菜单 6 | 为所选 `x,y` CSV 建立快照，取得 DeepSeek 提案，执行一次 OLS 拟合，独立核验产物，再由模型解释已验证结果。 |
 
-一次批准覆盖所示范围，有效期为 60 分钟。每次行动都检查剩余许可和逻辑效果额度。`pause` 关闭新增准入，当前 worker 可完成；`cancel` 还会请求终止 worker。成果页是带时间的只读快照，接受成果在终端另行决定。
+业务许可从批准起有效 60 分钟；CSV 任务还在卡片上列出模型使用到期时间。每次行动都检查当前许可和剩余额度。`pause` 关闭新增模型发送和业务准入，已准入 worker 可完成；`cancel` 还会请求终止 worker。成果页是带时间的只读快照，接受成果在终端另行决定。
+
+首次体验真实数据任务时，选择 **6**，使用随包附带的公开 NIST Norris CSV，或选择符合格式的本地文件，核对任务与披露卡后批准。正常闭环使用两次模型请求和一次本地分析效果。详见 [CSV 与 DeepSeek 配置](prototype/ados-local/README.zh-CN.md#新建-v03真实-csv-校准与-deepseek)。
 
 查询或重新打开已有任务：
 
@@ -36,7 +39,7 @@ npm run governance -- status <delegation-id> --json
 npm run governance -- open <delegation-id>
 ```
 
-`status` 读取已保存状态；`open` 核对已有证据并展示任务，明确执行 `continue` 或 `resume` 后才会推进。任务变更、恢复及 v0.1/v0.2 差异见[控制台使用说明](prototype/ados-local/README.zh-CN.md#新建-v02选择交付目标)。
+`status` 读取已保存状态。v0.3 的 `open` 先显示只读历史，明确进入任务操作后才获取租约并重新核验证据，此时仍不启动工作；符合条件的任务通过 `continue` 或 `resume` 推进。旧任务保留原有行为，继续时使用原兼容构建。详见[控制台使用说明](prototype/ados-local/README.zh-CN.md#打开已有委托)。
 
 ## 任务中的四个独立对象
 
@@ -68,7 +71,7 @@ flowchart TD
     View --> Owner
 ```
 
-[整体架构](docs/ARCHITECTURE.md)定义这些职责及接口。v0.3 是架构设计版本，当前运行时协议为 v0.2。
+[整体架构](docs/ARCHITECTURE.md)定义这些职责及接口。架构 v0.3 表示设计版本；运行时 v0.3 增加 CSV 任务与模型调用记录，并保留 v0.1、v0.2 协议。
 
 授权核心检查执行者、资源、输入、方法、有效期和额度。协调器将准入与效果记录一同持久化，跟踪执行、取消及未决结果。事件账本保存决定和观察，用于中断后的恢复。领域 profile 定义操作及成果要求，适配器连接实际工具，verifier 检查输出。
 
@@ -78,7 +81,7 @@ flowchart TD
 - **认知与提案：**模型、Agent 或既有工作流提供计划和行动建议。
 - **执行与观察：**本地进程或后端接受获准工作，并报告实际状态。
 
-这些职责可以由同一进程承担。当前实现使用本地终端、SQLite 和固定 worker。
+当前实现由本地协调器管理这些职责，使用终端、SQLite、有限模型接口和固定 worker。
 
 ### 与既有系统组合
 
@@ -97,11 +100,11 @@ flowchart TD
 | 工作 | 状态 |
 | --- | --- |
 | 拆分许可、计划和交付要求，保留提案到效果的关联 | 阶段 1 已实现并通过 Owner 验收。 |
-| 真实本地 CSV 分析与模型提案、结果反馈循环 | 已批准实现，先通过通用接口接入 DeepSeek。 |
+| 真实本地 CSV 分析与模型提案、结果反馈循环 | 已通过通用接口接入 DeepSeek，候选待 Owner 体验。 |
 | 接入既有 Harness | 在本地模型与数据链路验证后推进。 |
 | 自适应委托与经验复用 | 架构设计，结合实际使用逐步实现。 |
 
-下一个本地任务是线性校准与诊断：保留所选输入，计算系数和残差，生成图表，独立核验数值，再将实际结果交给模型解释。内核继续与模型提供方、用户界面分离。具体依赖与代码落点见[实施计划](docs/IMPLEMENTATION_PLAN.md)。
+已实现的校准任务保留所选输入，计算系数和残差，生成图表，独立核验数值，再将实际结果交给模型解释。接下来的产品检查是 Owner 体验这条完整链路；其它提供方和新前端不属于本次交付。[当前状态](docs/STATUS.md)记录实现进展，[实施计划](docs/IMPLEMENTATION_PLAN.md)保留交付顺序与依赖。
 
 自适应委托关注决定前后的工作：准备授权范围、解释变化、选择合适的询问时机。预测可以帮助准备这些选择，明确决定仍是许可的依据。评估将同时考察人的总投入、结果质量和控制效果。
 
@@ -115,7 +118,7 @@ flowchart TD
 npm run verify:governance
 ```
 
-它检查 TypeScript、存储与控制行为、保留的协议 fixture，以及 TypeScript/Lean 共享场景。[首阶段实施报告](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)记录精确版本、环境、测试结果和 Owner 体验。自动控制场景标记为 `SYNTHETIC_CONTROL`。
+它检查 TypeScript、存储与控制行为、保留的协议 fixture，以及 TypeScript/Lean 共享场景。[阶段 2 报告](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)记录真实模型运行、后续审查修复及验证；[首阶段报告](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)保留此前已验收的结果。自动控制场景标记为 `SYNTHETIC_CONTROL`，常规验证使用离线模型 fixture。
 
 原型运行在受信的本地 OS 用户和宿主环境中，执行固定 worker；同一用户下的恶意代码不在其隔离能力内。恢复依据已保存 intent、回执和独立产物检查，无法确定的外部结果保持未决。Lean 覆盖所述授权模型，数据库、进程处理与领域验证分别有对应测试。详见[运行接口](prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md)与[威胁模型](prototype/ados-local/docs/THREAT_MODEL.md)。
 
@@ -124,6 +127,7 @@ npm run verify:governance
 - [整体架构](docs/ARCHITECTURE.md)：对象、职责、接口和组合方式。
 - [实施计划](docs/IMPLEMENTATION_PLAN.md)与[当前状态](docs/STATUS.md)：已完成工作、代码地图和下一项交付。
 - [首阶段合同](docs/contracts/GOVERNED_PROPOSALS_PHASE1.md)与[实施报告](prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)：已验收范围及证据。
+- [阶段 2 合同](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md)与[实施报告](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)：CSV／模型范围、实际证据和审查修复。
 - [原型 README](prototype/ados-local/README.zh-CN.md)：安装、命令、兼容性和保留的集成实验。
 - 源码：[授权核心](prototype/ados-local/src/authority/governance.ts)、[协调器](prototype/ados-local/src/coordinator/governance.ts)、[事件账本](prototype/ados-local/src/storage/event-store.ts)、[verifier](prototype/ados-local/src/verifiers/governance-profiles.ts)和 [Lean 模型](prototype/ados-local/formal/authority/Governance.lean)。
 

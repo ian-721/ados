@@ -1,10 +1,12 @@
 # ADOS Local
 
-[中文](README.zh-CN.md) · [Project overview](../../README.md) · [Architecture](../../docs/ARCHITECTURE.en.md) · [Current status](../../docs/STATUS.md) · [Phase 1 report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md)
+[中文](README.zh-CN.md) · [Project overview](../../README.md) · [Architecture](../../docs/ARCHITECTURE.en.md) · [Current status](../../docs/STATUS.md) · [Phase 1 report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md) · [Phase 2 report](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)
 
-**Governed Proposals v0.2** runs local tasks through approval, deterministic admission, execution, independent verification and Owner acceptance. Permissions, delivery requirements and plans are separate records. A persisted `builtin_template` proposal selects an operation; the coordinator binds it to an action and tracks the resulting effect in SQLite.
+**Governed Real Work v0.3** adds a real CSV task and DeepSeek proposals to the local approval, execution, verification and acceptance path. The same coordinator and SQLite event store track model calls, the scientific effect and the resulting candidate. A provider-neutral interface keeps the model protocol separate from task control.
 
-Phase 1 passed Owner experience review and was merged in [PR #4](https://github.com/ian-721/ados/pull/4) on 4 December 2026. The approved next implementation adds a real CSV task and DeepSeek through a provider-neutral interface. The instructions below describe the current fixed-template runtime. Existing v0.1 delegations keep their original semantics.
+The retained **Governed Proposals v0.2** tasks keep permissions, delivery requirements and plans separate. Their persisted `builtin_template` proposals select finite operations; the coordinator binds each proposal to an action and tracks its effect.
+
+Phase 1 passed Owner experience review and was merged in [PR #4](https://github.com/ian-721/ados/pull/4) on 4 December 2026. The [Phase 2 implementation report](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) records the first real DeepSeek run and subsequent numerical/recovery fixes. The Phase 2 candidate awaits Owner experience and acceptance. Existing v0.1 and v0.2 delegations retain their original semantics and stored bindings.
 
 ## Available tasks
 
@@ -12,14 +14,15 @@ Phase 1 passed Owner experience review and was merged in [PR #4](https://github.
 | --- | --- | --- |
 | Synthetic signal analysis | Read the fixed A/B CSV and fit an OLS line with intercept. | JSON, SVG and HTML, checked independently. Up to two logical effects, one per selected resource. |
 | Disposable Git repair | Create a local Git fixture, apply a fixed subtraction-to-addition patch and run positive, negative and zero tests. | Repaired source, actual diff and independent test records. One logical effect; the fixture has no remote and uses isolated Git configuration. |
+| Real CSV calibration · menu 6 | Snapshot a selected CSV; obtain a DeepSeek proposal; run a fixed OLS fit and return verified results for explanation. | Numerical JSON, row residuals, plots, HTML, execution/verification records and a separate model explanation. One scientific effect; at most four model-send attempts. |
 
-Approval grants the displayed scope for **60 minutes**. Each subsequent operation passes current admission. Restrictions narrow the permission or lower the remaining effect-count ceiling. Resume uses the original scope, expiry and consumption. The allowance measures logical business effects, rather than money or CPU time.
+Business permission lasts **60 minutes** from approval. The CSV task also has a model-use expiry shown on its card. Each subsequent operation passes current admission. Restrictions narrow the permission or lower the effect-count ceiling. Resume uses the original scope, expiry and consumption. The allowance measures logical business effects, rather than money or CPU time.
 
-The runtime assumes a trusted local OS user and host. Workers receive fixed requests without an Owner terminal or governance database handle. Same-user malicious code is outside this process boundary. The current tasks use fixed inputs and methods; model integration, remote systems and general-purpose code execution require their own profiles and bindings.
+The runtime assumes a trusted local OS user and host. Workers receive fixed requests without an Owner terminal or governance database handle. Same-user malicious code is outside this process boundary. The offline templates use fixed inputs and methods. Calibration fixes the selected input snapshot, method and model binding for each task.
 
 ## Run the offline prototype
 
-Use **Node 22.23.1**, **npm 10.9.x** and Git. The coordinator checks the exact Node version. Install the matching official prebuilt binary for **better-sqlite3 12.11.1**, the only native addon. This setup uses the pinned dependency files and a prebuilt binary; local native compilation is outside the supported installation path.
+Use **Node 22.23.1**, **npm 10.9.8** and Git. The coordinator checks the exact Node version. Install the matching official prebuilt binary for **better-sqlite3 12.11.1**, the only native addon. This setup uses the pinned dependency files and a prebuilt binary; local native compilation is outside the supported installation path.
 
 From this directory on Linux:
 
@@ -43,7 +46,24 @@ npm.cmd run governance
 
 Run each command after the previous one succeeds. `npm ci --ignore-scripts` skips dependency installation hooks; the separate `prebuild-install` command has no compilation fallback. If the official prebuilt binary is unavailable, stop installation and retain `package.json`, `package-lock.json` and `.node-version`.
 
-Use a fresh checkout with its own `.ados-local/` directory. Keep other installations' databases, device keys and approvals in their original locations. The governance command needs no API key, Lean, browser extension, Native Host registration or server. The console uses Chinese labels; the command tokens documented here are unchanged.
+Use a fresh checkout with its own `.ados-local/` directory. Keep other installations' databases, device keys and approvals in their original locations. Offline tasks and existing-result inspection need no API key. Executing menu **6** requires `DEEPSEEK_API_KEY` in the local process environment. Ordinary task execution needs no Lean, browser extension, Native Host registration or server. The console uses Chinese labels; the command tokens documented here are unchanged.
+
+### New v0.3: real CSV calibration with DeepSeek
+
+After the setup above, use the same `npm run governance` command (`npm.cmd run governance` in PowerShell). The installed configuration uses `deepseek-flash` at `https://api.deepseek.com/chat/completions`. Load the existing `DEEPSEEK_API_KEY` into the process environment before approving a live task; it is read by the transport, not supplied in the task description. `DEEPSEEK_MODEL` and `DEEPSEEK_BASE_URL` are optional and must match the adopted [DeepSeek configuration](src/application/model-configuration.ts).
+
+1. Select **6: 真实测量数据校准**. Enter a CSV path or press Enter for the bundled public NIST Norris data. Enter the analysis request or accept the displayed default.
+2. Review the task card: input summary, OLS method, output directory, model recipient, permitted disclosure, attempt limit and expiry. Preparation creates a local snapshot and sends nothing.
+3. Choose **批准所示任务与模型披露并开始** or enter `approve`. The first model response proposes the permitted operation. ADOS checks admission, runs one local worker, verifies its outputs and asks the model to explain the verified results.
+4. Use `report` to inspect the candidate, then explicitly `accept` or `reject`. Viewing results does not make another model request or accept the task.
+
+The profile accepts a UTF-8 CSV headed exactly `x,y`, with 3–10,000 finite observations, at most 1 MiB and values within ±1e9. It preserves all observations and leaves the selected source file unchanged. See the [Phase 2 contract](docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md) for the complete input and numerical rules.
+
+Normal completion uses **two model requests and one scientific effect**. The task permits at most four model-send attempts, with no automatic retry or model switch. The model receives the user's request, column meanings and units, format/range summaries and verified result facts. The full CSV and local paths are not included in that context. A complete candidate contains `analysis.json`, `residuals.csv`, `fit.svg`, `residuals.svg`, `report.html`, execution and independent verification records, plus a separately labelled model explanation.
+
+`pause` closes new model sends and business admission; `cancel` also requests termination of a running worker. An explicitly continued failed explanation reuses the successful OLS result. A send with an unknown outcome stops the model loop and retains its attempt count. Input or model changes require a new task and approval. The common commands are `approve`, `pause`, `resume`, `continue`, `cancel`, `inspect`, `report`, `accept`, `reject`, `new`, `list`, `menu` and `quit`; the v0.2 change commands below apply to the template tasks.
+
+The [Phase 2 report](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) identifies the real DeepSeek run, later offline review fixes and their exact builds. Its original live task keeps its stored binding; new tasks use the installed build. Another provider has not been verified live.
 
 ### New v0.2: choose what to receive
 
@@ -114,9 +134,11 @@ npm run governance -- open <delegation-id>
 
 Use `npm.cmd` in PowerShell as needed. `status` checks and reads the existing store without business changes or migration. SQLite may create WAL/SHM locking sidecars when opening a WAL store read-only; ledger and projection contents remain unchanged.
 
-`open` takes the writer lease, reconciles available evidence and displays the task. Advancement requires explicit `continue` for an eligible OPEN task or `resume` for a paused one. Menu **3** provides this path for real Owner tasks; synthetic test records stay outside that list.
+For v0.3, `open` first displays read-only history without taking a writer lease or rechecking artifacts. Selecting **进入当前任务操作** then acquires the lease and reconciles evidence without starting work. The retained v0.1/v0.2 `open` path acquires the lease and reconciles on entry. Advancement requires explicit `continue` for an eligible OPEN task or `resume` for a paused one. Menu **3** provides these paths for real Owner tasks; synthetic test records stay outside that list.
 
 If admission committed but first dispatch was blocked or interrupted, **尝试恢复未派发动作（重新检查）** retries the first dispatch of the original `INTENT_RECORDED` effect after checking current authority. It preserves the effect identity and its reserved quota. A paused task uses **恢复原许可并重新检查**. Reopening and submitting a duplicate proposal only recognize existing records. `DISPATCHING`, `RUNNING` and `UNKNOWN` effects are excluded from this first-dispatch recovery path.
+
+For v0.3, a proposal source committed before an interruption is reused on explicit continuation, with its original model call and timestamp. A completed scientific result is also reused when only the explanation remains. Opening alone performs neither model sends nor worker dispatch.
 
 Expired permission, changed inputs or changed methods require a new delegation. Tasks also pin their implementation identities. Continue an older task with its original compatible build rather than changing its stored binding.
 
@@ -127,13 +149,15 @@ The governance runtime uses `.ados-local/governance-v1/`:
 | Path | Purpose |
 | --- | --- |
 | `state.sqlite` | Events, projections, leases and effect identities. |
+| `inputs/` | Content-bound CSV snapshots for v0.3 tasks. |
+| `model-evidence/` | Exact prepared requests and complete responses or recorded response prefixes. |
 | `runs/` | Per-task/effect worker outputs, receipts and verification artifacts. |
 | `views/` | Generated read-only HTML snapshots. |
 | `scenario-results.json` | Derived index produced by the synthetic scenario suite. |
 
-The physical format is `governance-store/v0.1`, initialized by `0007_governance_v1.sql`. v0.1 and v0.2 records share these tables; their explicit record/event versions determine the semantics. Phase 1 adds no SQL migration. An unmarked or unrelated database is rejected with `STORE_KIND_MISMATCH`; an interrupted initial creation before the marker commits can also produce that error.
+The physical format is `governance-store/v0.1`, initialized by `0007_governance_v1.sql`. v0.1, v0.2 and v0.3 records share these tables; their explicit record/event versions determine the semantics. Phases 1 and 2 add no SQL migration. An unmarked or unrelated database is rejected with `STORE_KIND_MISMATCH`; an interrupted initial creation before the marker commits can also produce that error.
 
-The current program dispatches v1 and v2 explicitly and rejects unknown versions. Older builds reject v2 events. Preserve complete ledgers and artifacts, and use a compatible backup with the original build when recovering old tasks. Database restoration leaves any already-performed effects in the outside world unchanged.
+The current program dispatches v1, v2 and v3 explicitly and rejects unknown versions. Older builds reject record versions they do not support. Preserve complete ledgers and artifacts, and use a compatible backup with the original build when recovering old tasks. Database restoration leaves any already-performed effects in the outside world unchanged.
 
 Recovery recognizes completed effects from their bound receipts and independently checked artifacts. Missing or conflicting evidence stays unresolved or failed. SQLite commits and OS process creation are separate operations, and historical process IDs alone are insufficient to establish or terminate an orphaned worker. The [runtime architecture](docs/GOVERNANCE_ARCHITECTURE_V0.1.md) describes those transaction and observation boundaries.
 
@@ -147,7 +171,7 @@ npm run verify:governance
 
 This entry runs TypeScript typechecking and build, offline Node tests, executable TypeScript/Lean comparisons, extension tests, nine protocol snapshot checks and synthetic-control scenarios with real artifacts. Ordinary governance tasks do not invoke Lean.
 
-The [Phase 1 report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md) records tested code revisions, environments, results, artifacts and interface review. Earlier Windows and Linux checks remain in the [v0.1 report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md). These reports identify which checks were performed on each platform.
+The [Phase 2 report](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) records the CSV/model implementation, live evidence and review fixes. The [Phase 1 report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md) preserves its tested revisions and accepted experience; earlier Windows and Linux checks remain in the [v0.1 report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md). Each report identifies its builds and actual verification scope. The ordinary test entry uses offline model fixtures and makes no paid model calls.
 
 Formal proofs cover the stated sequential authority models. Shared executable scenarios compare selected TypeScript and Lean behaviors. Storage, process handling and scientific results have separate tests and checks. Cancellation tests use labelled `INJECTED_CHECKPOINT_WAIT` barriers to make short-worker races observable.
 
@@ -156,11 +180,14 @@ Formal proofs cover the stated sequential authority models. Shared executable sc
 | Source | Responsibility |
 | --- | --- |
 | [Authority](src/authority/governance.ts), [wire parsing](src/authority/wire.ts) | Current-authority checks, exact effect recognition and strict JSON parsing. |
-| [Coordinator](src/coordinator/governance.ts) | Input/implementation bindings, worker dispatch, observation, recovery and candidates. |
-| [EventStore](src/storage/event-store.ts), [v1 reducer](src/governance/storage-reducer.ts), [v2 reducer](src/governance/v2-reducer.ts) | Durable events, transactional admission, projections, quota, receipts and fencing. |
+| [Coordinator](src/coordinator/governance.ts) | Input/implementation bindings, governed model calls, worker dispatch, observation, recovery and candidates. |
+| [Application port](src/application/governed-task.ts), [Owner context](src/application/owner-context.ts) | Task preparation, read-only inspection and authenticated, version-bound decisions. |
+| [Model interface](src/cognition/provider.ts), [DeepSeek adapter](src/cognition/providers/deepseek.ts), [transport](src/cognition/transport.ts) | Bounded context encoding, controlled sends, response evidence and strict proposal parsing. |
+| [EventStore](src/storage/event-store.ts), [v1 reducer](src/governance/storage-reducer.ts), [v2 reducer](src/governance/v2-reducer.ts), [v3 reducer](src/governance/v3-reducer.ts) | Durable events, transactional admission, projections, quota, receipts and fencing. |
 | [v2 types](src/governance/v2-types.ts), [coverage](src/governance/v2-coverage.ts), [version dispatcher](src/governance/version-dispatcher.ts) | Independent plan, permission and requirement semantics, with version-specific replay. |
 | [Console](src/governance/console.ts), [v2 view](src/governance/v2-view.ts), [v2 report](src/evidence/governance-v2-report.ts) | Owner interaction and the shared result projection. |
-| [Profiles](src/profiles/governance-profiles.ts), [worker](src/profiles/governance-worker.ts), [verifier](src/verifiers/governance-profiles.ts) | Fixed tasks and artifact checks. |
+| [Profiles](src/profiles/governance-profiles.ts), [worker](src/profiles/governance-worker.ts), [verifier](src/verifiers/governance-profiles.ts) | Retained fixed tasks and artifact checks. |
+| [Calibration preparation](src/compiler/calibration-task.ts), [profile](src/profiles/calibration/index.ts), [verifier](src/verifiers/calibration.ts) | CSV snapshots, OLS artifacts and independent numerical verification. |
 | [Lean model](formal/authority/Governance.lean), [executable](formal/authority/GovernanceMain.lean) | Formal policy and independently executed shared scenarios. |
 | `src/compiler`, `src/capture`, `src/intake` | Earlier selected-turn capture, model-output validation, Delivery Cards and durable intake. |
 | `src/safety/slice4`, `src/resolver`, earlier coordinator/adapters | Earlier identity, scope, project bindings and Forge reconciliation. |
