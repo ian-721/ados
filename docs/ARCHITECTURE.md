@@ -8,7 +8,7 @@ ADOS 管理一项委托从用户请求到成果接受的全过程。它记录目
 
 本文定义共同对象、模块职责、接入方式和运行规则。v0.3 是架构文档版本；运行时协议各自版本化。
 
-**实现状态，2026-12-04。** Governed Proposals v0.2 已通过 PR #4 合并至 `main`，实现了独立的要求、许可和计划，以及统一的来源绑定提案入口。当前代码基线为 `c5078830ec0cca1b22b3b84da04ba4a25f487059`。阶段 2 已批准开发：使用通用模型接口，先以 DeepSeek 完成一项真实 CSV 分析。该阶段尚无已交付的实现或实测结果。第 15 节列出当前能力与后续设计。[GOV2][PHASE1]
+**实现状态，2026-12-08。** Governed Real Work v0.3 已通过 [PR #6](https://github.com/ian-721/ados/pull/6) 合并至 `main`，合并基线为 `eabc24ee71a889b0d86187cf83dfc439ca737f95`。阶段 2 已实现真实 CSV、DeepSeek 两轮调用、本地执行和独立验证；原 live 证据及后续修复见实施报告，Owner 实际体验与成果接受仍待完成。阶段 1 的独立要求、许可、计划与模板入口继续保留。阶段 3 已于 12 月 8 日获准设计、本地实现及离线验证；尚未开始运行时实现。第 15 节列出当前能力与后续设计。[GOV2][PHASE1][PHASE2]
 
 ## 0. 架构决定
 
@@ -85,9 +85,9 @@ flowchart TD
 | 模块 | 输入与输出 | 状态归属与现有落点 |
 | --- | --- | --- |
 | 请求与决定入口 | 用户请求、文件选择、身份 → 任务输入和决定回执 | 原入口保留来源；正式决定进入任务账本。当前入口是本地 Owner 控制台。 |
-| Intent／Delegation Compiler | 意图、已采用规则、能力视图 → 未批准候选、缺失项和建议 | `src/compiler` 提供严格解析与来源绑定资产；通用自然语言准备仍需接入。 |
+| Intent／Delegation Compiler | 意图、已采用规则、能力视图 → 未批准候选、缺失项和建议 | `src/compiler` 提供严格解析与来源绑定；`calibration-task.ts` 已准备有限 CSV 委托和输入快照。通用自然语言准备仍需接入。 |
 | DomainProfile | 领域对象 → 动作、范围覆盖、依赖、产物和验证规则 | `src/profiles` 保存版本化可信定义，供编译、准入和结果检查使用。 |
-| Agent／Harness／工作流 | 目标、观察、能力 → 计划、行动提案或问题 | 现有宿主持有内部上下文与 checkpoint；当前原型使用内置模板。 |
+| Agent／Harness／工作流 | 目标、观察、能力 → 计划、行动提案或问题 | 现有宿主持有内部上下文与 checkpoint；当前原型支持内置模板，以及 ADOS 管理的 DeepSeek 提案与结果解释。外部 Harness 接入处于设计阶段。 |
 | Authority Core | 治理快照、完整动作、可信时间和事实 → 允许或拒绝原因 | `src/authority/governance.ts` 是纯判定逻辑。 |
 | Coordinator＋EventStore | 决定、提案、观察 → 准入、effect、控制和可重建视图 | `src/coordinator/governance.ts` 与 `src/storage/event-store.ts` 负责该任务的治理写入。 |
 | Execution Adapter／Binding | 已准入动作 → 提交身份、执行观察和取消观察 | 后端拥有实际作业状态；当前实现通过受控本地 worker 执行。 |
@@ -285,7 +285,7 @@ interface GovernedTaskPort {
 
 ### 8.3 额度计量
 
-业务效果数、模型请求数、token、费用、GPU 时间和仪器时间使用各自单位。每项限制声明计量来源、预约与释放规则，以及能够强制执行的范围。当前原型计量逻辑业务效果次数。[AD2][AD3]
+业务效果数、模型请求数、token、费用、GPU 时间和仪器时间使用各自单位。每项限制声明计量来源、预约与释放规则，以及能够强制执行的范围。当前原型分别限制逻辑业务效果与 v3 模型发送次数；一次校准任务允许一个科学效果、最多四次模型发送，正常完成使用两次。[AD2][AD3][PHASE2]
 
 共享资源池由一个记账权威或明确的子额度分配管理。例如，父额度 100 分配 30 给子任务，子任务消费 8，剩余 22 在满足释放条件后归还。分配额与消费额分别记录，子任务使用其实际分配份额。
 
@@ -338,6 +338,8 @@ Agent 可以在获准范围内提出规则、verifier 或 adapter 改进，并�
 
 v0.2 支持显式继续首次尚未派发的 `INTENT_RECORDED`，保持原 effect 和一次额度预约，并重查当前 plan、许可、时间、全局活动、lease 与输入。打开任务、重放和重复来源提交只认回事实。[GOV2]
 
+v0.3 还可在模型响应或来源已保存后中断的情况下复用原记录；恢复继续核对当前上下文，已完成的科学效果不会因模型反馈或传输中断而重跑。[PHASE2]
+
 Wait 保存等待对象、条件、来源、超时和下一次观察。当前本地程序退出后停止监控，重新打开时从持久记录恢复观察。可信时间由宿主或对应部署提供；时钟无法确认时，涉及期限的新准入保留阻塞，观察和处置按其规则继续。
 
 ### 9.5 变化的影响范围
@@ -389,7 +391,7 @@ Wait 保存等待对象、条件、来源、超时和下一次观察。当前本
 
 可接受的成果来自合法且仍适用的历史执行，或取消前已准入、按有效执行与处置规则完成的效果。取消后返回的结果需要稳定后端身份和来源。接受记录绑定取消事件、要求版本、产物版本、检查、覆盖、未覆盖项和接受者；仍可被进程改写的文件先取得稳定版本。
 
-审阅、复核和保存使用限定的验收或处置权限。补算、修复结果与再次调用仪器属于新业务。当前 v1/v2 取消状态下的候选规则保持原义；PARTIAL 由未来显式语义版本实现。
+审阅、复核和保存使用限定的验收或处置权限。补算、修复结果与再次调用仪器属于新业务。当前 v1/v2/v3 取消状态下的候选规则保持原义；PARTIAL 由未来显式语义版本实现。
 
 ## 11. 自适应委托与经验采用
 
@@ -521,21 +523,21 @@ A 变化后，依赖 A 的结果重新判断；独立 B 的成果可以保留。
 
 ## 15. 实现进度
 
-当前代码基线为 `c5078830ec0cca1b22b3b84da04ba4a25f487059`。运行接口和实际验证分别见 [v0.2 语义文档][GOV2]与[阶段 1 实施报告][PHASE1]。
+阶段 2 的合并基线为 `eabc24ee71a889b0d86187cf83dfc439ca737f95`。模板接口见 [v0.2 语义文档][GOV2]；真实数据、模型来源和修复后的验证结果见[阶段 2 实施报告][PHASE2]。该报告保留各次运行的实际构建身份，Owner 体验与成果接受仍为待完成状态。
 
 | 能力 | 当前状态 | 后续工作 |
 | --- | --- | --- |
 | 确定性准入 | 已实现有限精确动作检查 | 按实际任务扩展选择域；多 grant 另行定义。 |
 | 事件、事务、额度、lease 与重放 | 已实现本地治理主干 | 新语义继续使用同一 EventStore。 |
 | 受控派发、控制与恢复 | 已实现固定 worker，以及未派发 intent 的显式继续 | 远端能力由相应 adapter 实现。 |
-| 来源绑定提案 | v0.2 已实现来源保存、严格解析、动作展开及 effect 关联 | 阶段 2 接真实模型来源。 |
-| 要求、许可与计划分离 | v0.2 已实现独立修改与联合变更 | 在真实数据任务中复用。 |
-| 验证与接受 | 已实现固定数据和软件 fixture 的覆盖与接受前回读 | 阶段 2 增加真实 CSV 和独立数值检查。 |
-| 意图准备 | 已有来源验证资产和结构化任务入口 | 阶段 2 准备有限真实请求；通用自然语言编译待后续验证。 |
-| 模型接口与真实数据 | 阶段 2 已批准开发，先接 DeepSeek | 尚无已交付实现或 live 证据。 |
+| 来源绑定提案 | v0.2 保存模板来源；v0.3 绑定真实模型响应、上下文和 effect | 阶段 3 设计外部 Harness 工具请求的独立来源语义。 |
+| 要求、许可与计划分离 | v0.2 已实现独立修改与联合变更；v0.3 沿用有限任务对象 | 外部接入继续保持对象职责。 |
+| 验证与接受 | 固定任务与真实 CSV 均有独立验证和接受前回读；v3 候选还要求第二轮解释 | 阶段 2 待 Owner 实际体验与接受。 |
+| 意图准备 | 已有有限 CSV 任务准备、快照、范围和应用入口 | 通用自然语言编译待后续验证。 |
+| 模型接口与真实数据 | 通用接口、DeepSeek 适配及真实闭环已实现；原 live 为两次请求、一次 worker | 另一提供方尚无 live 验证。 |
 | 细粒度变化分析 | 具备有限 A/B 成果覆盖 | 通用依赖传播与选择性继续尚未实现。 |
 | 自适应交互与经验采用 | 架构已定义职责 | 以真实项目问题确定实现和评价。 |
-| 跨 Harness 与设备接入 | 场景及接口设计 | 按单个宿主的实际需求实施。 |
+| 跨 Harness 与设备接入 | 阶段 3 已获设计批准；首选原生 Codex 与现有有限 CSV 任务 | 拟由 Owner CLI 内临时 loopback MCP 接入；本地实现已批准，尚未完成。设备接入另行确定。 |
 | Lean | 有限授权模型与既有 parity 检查 | 按明确语义增量扩展模型与回归。 |
 
 历史报告保留各自的代码版本、环境和测试结果。本次文档修订更新架构说明，未新增运行时验证结果。
@@ -596,8 +598,8 @@ Lean 在开发阶段表达有限规则及假设，与运行时入口和 parity �
 | 阶段 | 交付内容 | 状态与依赖 |
 | --- | --- | --- |
 | 1 | 独立要求、许可和计划；来源绑定提案；既有真实 worker 与成果接受 | 已验收并通过 PR #4 合并。 |
-| 2 | 一个真实本地数据任务、通用模型接口、DeepSeek 首个闭环 | 已批准开发；真实数据、披露范围、调用上限和独立检查写入执行合同。 |
-| 3 | 一个已有 Harness 使用同一委托与交付语义 | 以后续真实需求和接入证据确定范围。 |
+| 2 | 一个真实本地数据任务、通用模型接口、DeepSeek 首个闭环 | 已实现并通过 PR #6 合并；原 live、修复和验证见阶段 2 报告。Owner 体验与成果接受待完成。 |
+| 3 | 原生 Codex 保留自己的循环，通过 ADOS 完成现有有限 CSV 任务 | 2026-12-08 批准设计。拟在 Owner CLI 内提供临时 loopback Streamable HTTP 入口，采用无状态 MCP；本地实现已批准，尚未完成。 |
 | 按需扩展 | 依赖复用、交互建议或经验采用 | 在项目中验证后再提取共享能力。 |
 
 [实施计划](IMPLEMENTATION_PLAN.md)维护代码地图与依赖，各执行合同固定任务范围、基线和验收。领域规则先放在 profile，重复机械问题进入工具、schema 或回归测试，共同需求经验证后进入核心。
@@ -624,9 +626,11 @@ ADOS 要改善的是长期委托中的协调：用户改变目标、权限或材
 
 - [早期总体架构][ARCH]：2026-11-30 的设计基线。
 - [Governed Local Work v0.1 架构][RUNTIME]及[实施报告][REPORT]：该版本的行为和验证。
-- [Governed Proposals v0.2][GOV2]及[阶段 1 实施报告][PHASE1]：当前提案、要求覆盖、控制与验收实现。
+- [Governed Proposals v0.2][GOV2]及[阶段 1 实施报告][PHASE1]：模板提案、要求覆盖、控制与验收实现。
+- [阶段 2 执行合同][PHASE2CONTRACT]与[实施报告][PHASE2]：真实 CSV、模型调用、独立检查、修复及原 live 证据。
 - [冻结 Objective Contract][OBJECTIVE]与[Contract Kit](CONTRACT_KIT.md)：共同合同参照。
-- 当前源码：[compiler][AD1]、[authority][AD2]、[EventStore][AD3]、[coordinator][AD4]、[profiles][AD5]、[verifiers][AD6]、[v1 reducer][AD7]、[v2 reducer][V2REDUCER]和[coverage][COVERAGE]。
+- 阶段 1 源码：[compiler][AD1]、[authority][AD2]、[EventStore][AD3]、[coordinator][AD4]、[profiles][AD5]、[verifiers][AD6]、[v1 reducer][AD7]、[v2 reducer][V2REDUCER]和[coverage][COVERAGE]。
+- 阶段 2 源码：[CSV compiler][P2COMPILER]、[应用入口][P2APPLICATION]、[模型接口][P2PROVIDER]、[coordinator][P2COORDINATOR]、[calibration profile][P2CALIBRATION]、[verifier][P2VERIFIER]与[v3 reducer][P2REDUCER]。
 
 ### 19.2 外部参考
 
@@ -689,3 +693,12 @@ ADOS 要改善的是长期委托中的协调：用户改变目标、权限或材
 [PHASE1]: https://github.com/ian-721/ados/blob/c5078830ec0cca1b22b3b84da04ba4a25f487059/prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md
 [COVERAGE]: https://github.com/ian-721/ados/blob/c5078830ec0cca1b22b3b84da04ba4a25f487059/prototype/ados-local/src/governance/v2-coverage.ts
 [V2REDUCER]: https://github.com/ian-721/ados/blob/c5078830ec0cca1b22b3b84da04ba4a25f487059/prototype/ados-local/src/governance/v2-reducer.ts
+[PHASE2]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md
+[PHASE2CONTRACT]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md
+[P2COMPILER]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/compiler/calibration-task.ts
+[P2APPLICATION]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/application/governed-task.ts
+[P2PROVIDER]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/cognition/provider.ts
+[P2COORDINATOR]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/coordinator/governance.ts
+[P2CALIBRATION]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/profiles/calibration/index.ts
+[P2VERIFIER]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/verifiers/calibration.ts
+[P2REDUCER]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/governance/v3-reducer.ts
