@@ -28,6 +28,9 @@ import { assertGovernanceCandidateV2 } from '../governance/v2-reducer.js';
 import { governanceCardDigestV3, type GovernanceRecordV3, type GovernanceSeedV3, type GovernanceReceiptV3, type GovernanceCandidateV3, type PlanV3, type ProposalSourceV3, type ModelCallV3, type PreparedModelCallV3, type ModelResponseV3 } from '../governance/v3-types.js';
 import { validateSeedV3, validateReceiptV3, validateSourceV3, validatePlanV3, actionFromSourceV3, actionFromOperationV3, validateModelCallV3 } from '../governance/v3-wire.js';
 import { assertGovernanceCandidateV3, assertModelAdmissionV3 } from '../governance/v3-reducer.js';
+import { governanceCardDigestV4, semanticContextDigestV4, nativeInvocationKeyV4, type GovernanceRecordV4, type GovernanceSeedV4, type GovernanceReceiptV4, type GovernanceCandidateV4, type PlanV4, type ExternalSourceV4, type ExternalProposalArguments } from '../governance/v4-types.js';
+import { validateSeedV4, validateReceiptV4, validateSourceV4, validatePlanV4, actionFromSourceV4, actionFromOperationV4 } from '../governance/v4-wire.js';
+import { assertGovernanceCandidateV4 } from '../governance/v4-reducer.js';
 import { applyAndVerifyMigrations, verifyExistingMigrations, type MigrationIdentity } from "./migrations.js";
 
 interface EventRow extends SqlRow {
@@ -370,6 +373,9 @@ export class EventStore {
   readonly #readonly: boolean;
   readonly #injectedGovernanceClock: boolean;
   #governanceTimeHighWater = 0;
+  // A newly persisted source can finish only its current process-local intake.
+  // This is a one-shot identity claim, not durable work or another queue.
+  readonly #externalIntakesV4 = new WeakMap<ExternalSourceV4, { readonly sourceId: string; readonly holderId: string; readonly fence: number }>();
   #transactionMode: 'read' | 'write' | undefined;
   readonly #now: () => string;
   readonly #idFactory: (prefix: string) => string;
@@ -2641,6 +2647,7 @@ export class EventStore {
   #governanceEvent(id: string, type: `governance.v1.${string}`, data: JsonObject, revision: number, fence: number, at: string, pinned?: string): GovernanceRecord;
   #governanceEvent(id: string, type: `governance.v2.${string}`, data: JsonObject, revision: number, fence: number, at: string, pinned?: string): GovernanceRecordV2;
   #governanceEvent(id: string, type: `governance.v3.${string}`, data: JsonObject, revision: number, fence: number, at: string, pinned?: string): GovernanceRecordV3;
+  #governanceEvent(id: string, type: `governance.v4.${string}`, data: JsonObject, revision: number, fence: number, at: string, pinned?: string): GovernanceRecordV4;
   #governanceEvent(id: string, type: string, data: JsonObject, revision: number, fence: number, at: string, pinned?: string): AnyGovernanceRecord;
   #governanceEvent(id: string, type: string, data: JsonObject, revision: number, fence: number, at: string, pinned?: string): AnyGovernanceRecord {
     const previous = this.#readGovernance(id);
@@ -2703,6 +2710,7 @@ export class EventStore {
       case 'governance-delegation/v0.1': return `governance.v1.${suffix}`;
       case 'governance-delegation/v0.2': return `governance.v2.${suffix}`;
       case 'governance-delegation/v0.3': return `governance.v3.${suffix}`;
+      case 'governance-delegation/v0.4': return `governance.v4.${suffix}`;
       default: throw new Error('UNSUPPORTED_GOVERNANCE_VERSION');
     }
   }
@@ -2814,9 +2822,9 @@ export class EventStore {
     });
   }
 
-  #assertPlannedGovernanceEffect(record: GovernanceRecordV2 | GovernanceRecordV3, effect: GovernanceEffect): void {
+  #assertPlannedGovernanceEffect(record: GovernanceRecordV2 | GovernanceRecordV3 | GovernanceRecordV4, effect: GovernanceEffect): void {
     if (!record.plan.operation_refs.includes(effect.logical_key)) throw new Error('STALE_PLAN');
-    const action = record.schema_version === 'governance-delegation/v0.2' ? actionFromOperationV2(record, effect.logical_key) : actionFromOperationV3(record, effect.logical_key);
+    const action = record.schema_version === 'governance-delegation/v0.2' ? actionFromOperationV2(record, effect.logical_key) : record.schema_version === 'governance-delegation/v0.3' ? actionFromOperationV3(record, effect.logical_key) : actionFromOperationV4(record, effect.logical_key);
     if (governanceActionDigest(action) !== effect.action_digest || governanceActionDigest(effect.action) !== effect.action_digest ||
         !record.proposal_links.some(link => link.effect_id === effect.effect_id && link.action_digest === effect.action_digest)) throw new Error('PROPOSAL_SOURCE_CONFLICT');
     if (effect.cancel_status !== 'NONE' || effect.backend_identity !== null || effect.verification_status !== 'NOT_CHECKED' || effect.artifacts.length !== 0) throw new Error('EFFECT_NOT_DISPATCHABLE');
@@ -2826,7 +2834,7 @@ export class EventStore {
     return this.#transaction(() => {
       const record = this.#governanceWriter(id,lease); const effect = record.effects.find(e=>e.effect_id===effectId);
       if (effect === undefined || effect.status !== 'INTENT_RECORDED') throw new Error('EFFECT_NOT_DISPATCHABLE');
-      if (record.schema_version === 'governance-delegation/v0.2' || record.schema_version === 'governance-delegation/v0.3') {
+      if (record.schema_version === 'governance-delegation/v0.2' || record.schema_version === 'governance-delegation/v0.3' || record.schema_version === 'governance-delegation/v0.4') {
         if (effect.reservation !== 'RESERVED') throw new Error('EFFECT_NOT_DISPATCHABLE');
         this.#assertPlannedGovernanceEffect(record, effect);
       }
@@ -2849,7 +2857,7 @@ export class EventStore {
       const record = this.#governanceWriter(id, lease);
       const effect = record.effects.find(item => item.effect_id === effectId);
       if (effect === undefined || effect.status !== 'DISPATCHING' || effect.cancel_status !== 'NONE') throw new Error('EFFECT_NOT_DISPATCHABLE');
-      if (record.schema_version === 'governance-delegation/v0.2' || record.schema_version === 'governance-delegation/v0.3') {
+      if (record.schema_version === 'governance-delegation/v0.2' || record.schema_version === 'governance-delegation/v0.3' || record.schema_version === 'governance-delegation/v0.4') {
         if (effect.reservation !== 'CONSUMED') throw new Error('EFFECT_NOT_DISPATCHABLE');
         this.#assertPlannedGovernanceEffect(record, effect);
         const active = this.#driver.get<{ readonly count: number }>("SELECT count(*) AS count FROM governance_effects WHERE effect_id<>? AND (status IN ('DISPATCHING','RUNNING','UNKNOWN') OR json_extract(effect_json,'$.cancel_status') IN ('REQUESTED','FAILED','UNKNOWN'))", [effectId]);
@@ -3270,6 +3278,177 @@ export class EventStore {
       }
       const updated=this.#governanceEvent(id,'governance.v3.model_finished',{call_id:callId,status,response:asJson(response),reason},record.revision,lease.fencing_token,this.#governanceNow());
       return updated.model_calls.find(item=>item.call_id===callId)!;
+    });
+  }
+
+  public getGovernanceV4(id: string): GovernanceRecordV4 {
+    const record = this.getGovernanceRecord(id);
+    if (record.schema_version !== 'governance-delegation/v0.4') throw new Error('UNSUPPORTED_GOVERNANCE_VERSION');
+    return record;
+  }
+
+  #governanceWriterV4(id: string, lease: GovernanceLease, observation = false): GovernanceRecordV4 {
+    const record = this.#governanceWriter(id, lease, observation);
+    if (record.schema_version !== 'governance-delegation/v0.4') throw new Error('UNSUPPORTED_GOVERNANCE_VERSION');
+    return record;
+  }
+
+  #validateGovernanceReceiptV4(record: GovernanceRecordV4, receipt: GovernanceReceiptV4): boolean {
+    validateReceiptV4(receipt);
+    const duplicate = record.receipts.find(item => item.receipt_id === receipt.receipt_id);
+    if (duplicate !== undefined) {
+      if (canonicalJson(asJson(duplicate)) !== canonicalJson(asJson(receipt))) throw new Error('STALE_DECISION');
+      return false;
+    }
+    if (receipt.delegation_id !== record.delegation_id || receipt.decision.expected_revision !== record.revision || receipt.decision.card_digest !== governanceCardDigestV4(record)) throw new Error('STALE_DECISION');
+    if (receipt.actor_id !== record.seed.owner_actor_id || record.seed.synthetic !== (receipt.authn_method === 'synthetic')) throw new Error('OWNER_CHANNEL_REQUIRED');
+    const now = Date.parse(this.#governanceNow()), issued = Date.parse(receipt.issued_at);
+    if (!Number.isSafeInteger(issued) || issued > now || issued < now - 300000) throw new Error('STALE_DECISION');
+    return true;
+  }
+
+  public createGovernanceV4(seed: GovernanceSeedV4, holderId: string, ttlSeconds = 30): GovernanceRecordV4 {
+    this.#requireGovernance(); validateSeedV4(seed);
+    if (this.#injectedGovernanceClock && !seed.synthetic) throw new Error('CLOCK_UNTRUSTED');
+    return this.#transaction(() => {
+      if (this.#readGovernance(seed.delegation_id) !== undefined) throw new Error('DELEGATION_ALREADY_EXISTS');
+      const at = this.#governanceNow();
+      const lease: GovernanceLease = { delegation_id: seed.delegation_id, holder_id: holderId, fencing_token: 1,
+        expires_at: new Date(Date.parse(at) + ttlSeconds * 1000).toISOString(), live: true };
+      return this.#governanceEvent(seed.delegation_id, 'governance.v4.created', { seed: asJson(seed), lease: asJson(lease) }, 1, 1, at, seed.pinned_digest);
+    });
+  }
+
+  public approveGovernanceV4(id: string, lease: GovernanceLease, receipt: GovernanceReceiptV4): GovernanceRecordV4 {
+    return this.#transaction(() => {
+      const record = this.#governanceWriterV4(id, lease);
+      if (!this.#validateGovernanceReceiptV4(record, receipt)) return record;
+      if (receipt.decision.action !== 'APPROVE' || record.grant !== null || record.control_state !== 'OPEN') throw new Error('AUTHORITY_CLOSED');
+      const at = this.#governanceNow(), now = Date.parse(at);
+      if (now < Math.max(record.last_seen_ms, this.#governanceTimeHighWater)) throw new Error('CLOCK_UNTRUSTED');
+      const grant: GovernanceGrant = { grant_id: id + ':grant:' + receipt.receipt_id, issuer: receipt.actor_id, subject: record.subject,
+        delegation_id: id, not_before_ms: now, expires_at_ms: now + 3600000, max_effects: record.current_max_effects, allowed_actions: record.current_scope };
+      return this.#governanceEvent(id, 'governance.v4.approved', { receipt: asJson(receipt), grant: asJson(grant) }, record.revision + 1, lease.fencing_token, at);
+    });
+  }
+
+  public controlGovernanceV4(id: string, lease: GovernanceLease, receipt: GovernanceReceiptV4): GovernanceRecordV4 {
+    return this.#transaction(() => {
+      const action = receipt.decision.action;
+      const record = this.#governanceWriterV4(id, lease, action === 'CANCEL' || action === 'PAUSE');
+      if (!this.#validateGovernanceReceiptV4(record, receipt)) return record;
+      if (['CANCELLED', 'ACCEPTED'].includes(record.control_state)) throw new Error('AUTHORITY_CLOSED');
+      if (!['PAUSE', 'RESUME', 'CONTINUE', 'CANCEL', 'RESTRICT_PERMISSION', 'REVISE_REQUIREMENTS', 'APPLY_CHANGE'].includes(action)) throw new Error('INVALID_INPUT');
+      return this.#governanceEvent(id, 'governance.v4.control', { receipt: asJson(receipt) }, record.revision + 1, lease.fencing_token, this.#governanceNow());
+    });
+  }
+
+  public reviseGovernancePlanV4(id: string, lease: GovernanceLease, plan: PlanV4, expectedRevision: number, authenticatedSubject: string): GovernanceRecordV4 {
+    return this.#transaction(() => {
+      const record = this.#governanceWriterV4(id, lease); validatePlanV4(plan, record.seed.capabilities);
+      if (authenticatedSubject !== record.subject) throw new Error('PROPOSAL_SUBJECT_MISMATCH');
+      if (record.revision !== expectedRevision || plan.revision !== record.plan.revision + 1) throw new Error('STALE_PLAN');
+      if (['CANCELLED', 'ACCEPTED'].includes(record.control_state)) throw new Error('AUTHORITY_CLOSED');
+      return this.#governanceEvent(id, 'governance.v4.plan', { plan: asJson(plan), authenticated_subject: authenticatedSubject }, record.revision + 1, lease.fencing_token, this.#governanceNow());
+    });
+  }
+
+  public recordGovernanceProposalSourceV4(id: string, lease: GovernanceLease, source: ExternalSourceV4): ExternalSourceV4 {
+    return this.#transaction(() => {
+      const record = this.#governanceWriterV4(id, lease); validateSourceV4(source, record);
+      const previous = record.sources.find(item => item.source_record_id === source.source_record_id);
+      if (previous) {
+        if (canonicalJson(asJson(previous)) !== canonicalJson(asJson(source))) throw new Error('PROPOSAL_SOURCE_CONFLICT');
+        return previous;
+      }
+      const nativeKey = nativeInvocationKeyV4(source);
+      const nativeDuplicate = nativeKey === null ? undefined : record.sources.find(item => nativeInvocationKeyV4(item) === nativeKey);
+      if (nativeDuplicate) {
+        if (nativeDuplicate.raw_payload !== source.raw_payload) throw new Error('PROPOSAL_SOURCE_CONFLICT');
+        return nativeDuplicate;
+      }
+      if (['CANCELLED', 'ACCEPTED'].includes(record.control_state)) throw new Error('AUTHORITY_CLOSED');
+      const args = JSON.parse(source.raw_payload) as ExternalProposalArguments;
+      const unlinked = record.sources.find(item => item.context.semantic_digest === source.context.semantic_digest &&
+        (JSON.parse(item.raw_payload) as ExternalProposalArguments).operation_ref === args.operation_ref && !record.proposal_links.some(link => link.source_record_id === item.source_record_id));
+      if (unlinked) throw new Error(`RECOVERY_REQUIRED:${unlinked.source_record_id}`);
+      const at = this.#governanceNow(); if (Date.parse(source.created_at) > Date.parse(at)) throw new Error('PROPOSAL_SOURCE_INVALID');
+      const updated = this.#governanceEvent(id, 'governance.v4.source', { source: asJson(source) }, record.revision, lease.fencing_token, at);
+      const saved = updated.sources.find(item => item.source_record_id === source.source_record_id)!;
+      this.#externalIntakesV4.set(saved, { sourceId: saved.source_record_id, holderId: lease.holder_id, fence: lease.fencing_token });
+      return saved;
+    });
+  }
+
+  /** Immutable source and current authorization are checked in one admission transaction. */
+  public submitGovernanceProposalV4(id: string, lease: GovernanceLease, sourceRecordId: string, validateInputs?: (action: GovernanceAction) => void,
+    options: { readonly intakeSource?: ExternalSourceV4; readonly recoveryReceiptId?: string } = {}): GovernanceAdmission {
+    return this.#transaction(() => {
+      const record = this.#governanceWriterV4(id, lease), source = record.sources.find(item => item.source_record_id === sourceRecordId);
+      if (!source) throw new Error('PROPOSAL_SOURCE_NOT_FOUND'); validateSourceV4(source, record);
+      const priorLink = record.proposal_links.find(item => item.source_record_id === sourceRecordId);
+      if (priorLink) {
+        const prior = record.effects.find(effect => effect.effect_id === priorLink.effect_id);
+        if (!prior || prior.action_digest !== priorLink.action_digest) throw new Error('PROPOSAL_SOURCE_CONFLICT');
+        return { status: 'EXISTING', effect: prior };
+      }
+      const operationRef = (JSON.parse(source.raw_payload) as ExternalProposalArguments).operation_ref;
+      if (!record.effects.some(effect => effect.logical_key === operationRef) && options.recoveryReceiptId === undefined) {
+        const intake = options.intakeSource === undefined ? undefined : this.#externalIntakesV4.get(options.intakeSource);
+        if (options.intakeSource !== undefined) this.#externalIntakesV4.delete(options.intakeSource);
+        if (!intake || intake.sourceId !== sourceRecordId || intake.holderId !== lease.holder_id || intake.fence !== lease.fencing_token ||
+            canonicalJson(asJson(options.intakeSource)) !== canonicalJson(asJson(source))) throw new Error('RECOVERY_DECISION_REQUIRED');
+      }
+      const action = actionFromSourceV4(record, source);
+      if (source.context.semantic_digest !== semanticContextDigestV4(record)) throw new Error('STALE_EXTERNAL_CONTEXT');
+      const existing = record.effects.find(effect => effect.logical_key === action.logical_key);
+      // An already-admitted operation stays an existing fact even after a transport retry.
+      if (existing) {
+        const recognized = evaluateLogicalAdmission(record, action, { now_ms: Date.parse(this.#governanceNow()), expected_revision: record.revision, clock_trusted: true }, existing);
+        if (recognized.status !== 'EXISTING') throw new Error('PROPOSAL_SOURCE_CONFLICT');
+        if (['CANCELLED', 'ACCEPTED'].includes(record.control_state)) return { status: 'EXISTING', effect: existing };
+        const link: ProposalLinkV2 = { source_record_id: sourceRecordId, action_digest: existing.action_digest, effect_id: existing.effect_id };
+        this.#governanceEvent(id, 'governance.v4.linked', { link: asJson(link) }, record.revision, lease.fencing_token, this.#governanceNow());
+        return { status: 'EXISTING', effect: existing };
+      }
+      if (options.recoveryReceiptId !== undefined) {
+        const recovery = record.receipts.find(receipt => receipt.receipt_id === options.recoveryReceiptId);
+        if (!recovery || recovery.decision.action !== 'CONTINUE' || recovery.decision.payload.source_record_id !== sourceRecordId || recovery.decision.payload.effect_id !== null ||
+            recovery.decision.expected_revision + 1 !== record.revision || recovery.decision.payload.context_digest !== semanticContextDigestV4(record)) throw new Error('RECOVERY_DECISION_REQUIRED');
+      } else if (source.context.revision !== record.revision) throw new Error('STALE_EXTERNAL_CONTEXT');
+      const at = this.#governanceNow(), now = Date.parse(at);
+      const decision = evaluateLogicalAdmission(record, action, { now_ms: now, expected_revision: record.revision,
+        clock_trusted: now >= Math.max(record.last_seen_ms, this.#governanceTimeHighWater) }, undefined);
+      if (decision.status === 'REJECTED') return { status: 'REJECTED', decision: decision.decision, reason: decision.reason, revision: record.revision };
+      if (decision.status !== 'ADMITTED') throw new Error('PROPOSAL_SOURCE_CONFLICT');
+      validateInputs?.(action);
+      const effect: GovernanceEffect = { effect_id: this.#idFactory('effect'), logical_key: action.logical_key, action, action_digest: governanceActionDigest(action),
+        admission_revision: record.revision, attempt: 1, reservation: 'RESERVED', status: 'INTENT_RECORDED', cancel_status: 'NONE', verification_status: 'NOT_CHECKED',
+        backend_identity: null, evidence: {}, artifacts: [], reason: 'ADMITTED', admitted_at: at, observed_at: at, observations: [] };
+      const link: ProposalLinkV2 = { source_record_id: sourceRecordId, action_digest: effect.action_digest, effect_id: effect.effect_id };
+      this.#governanceEvent(id, 'governance.v4.admitted', { effect: asJson(effect), link: asJson(link), recovery_receipt_id: options.recoveryReceiptId ?? null }, record.revision, lease.fencing_token, at);
+      return { status: 'ADMITTED', effect };
+    });
+  }
+
+  public setGovernanceCandidateV4(id: string, lease: GovernanceLease, candidate: GovernanceCandidateV4): GovernanceRecordV4 {
+    return this.#transaction(() => {
+      const record = this.#governanceWriterV4(id, lease); assertGovernanceCandidateV4(record, candidate);
+      if (record.candidate?.digest === candidate.digest) return record;
+      return this.#governanceEvent(id, 'governance.v4.candidate', { candidate: asJson(candidate) }, record.revision, lease.fencing_token, this.#governanceNow());
+    });
+  }
+
+  public decideGovernanceCandidateV4(id: string, lease: GovernanceLease, receipt: GovernanceReceiptV4): GovernanceRecordV4 {
+    return this.#transaction(() => {
+      const record = this.#governanceWriterV4(id, lease);
+      if (!this.#validateGovernanceReceiptV4(record, receipt)) return record;
+      const decision = receipt.decision;
+      if (decision.action !== 'ACCEPT' && decision.action !== 'REJECT') throw new Error('INVALID_INPUT');
+      if (!record.candidate) throw new Error('VERIFICATION_FAILED');
+      if (decision.payload.candidate_digest !== record.candidate.digest || decision.payload.requirements_revision !== record.requirements.revision) throw new Error('STALE_DECISION');
+      assertGovernanceCandidateV4(record, record.candidate);
+      return this.#governanceEvent(id, 'governance.v4.decision', { receipt: asJson(receipt) }, record.revision + 1, lease.fencing_token, this.#governanceNow());
     });
   }
 

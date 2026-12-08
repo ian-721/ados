@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import Database from 'better-sqlite3';
 import { EventStore } from '../src/storage/event-store.js';
 import { GovernanceCoordinator } from '../src/coordinator/governance.js';
@@ -10,15 +11,19 @@ import { SIGNAL_PROFILE } from '../src/profiles/governance-profiles.js';
 import { testRuntime } from './governance-support.js';
 import { controlV2 } from './governance-v2-support.js';
 
-test('T13 exact-base compiled pins and lock bytes remain unchanged',()=>{
+test('T13 exact-base compiled pins and historical lock bytes remain unchanged',()=>{
   const manifest=JSON.parse(readFileSync('test/fixtures/governance-v2/baseline-pins.json','utf8')) as {base:string;node:string;lock_lf_sha256:string;pins:Record<string,string>};
   assert.equal(manifest.base,'aabd4953cf899ee64ed853053e101f3460fa3a90');assert.equal(process.version,manifest.node);
   for(const [file,expected]of Object.entries(manifest.pins)) {
+    // Phase 3 deliberately adds the approved SDK. The old lock binding remains
+    // the exact historical Git object, not the new task's dependency manifest.
+    if(file==='package-lock.json') {
+      const original:Buffer=execFileSync('git',['show',`${manifest.base}:prototype/ados-local/package-lock.json`]);
+      assert.equal(createHash('sha256').update(original).digest('hex'),manifest.lock_lf_sha256,file);
+      continue;
+    }
     const bytes=readFileSync(file);
-    // Both are measured exact-base bytes: the Git object's LF and the Windows
-    // checkout's CRLF. This does not repin running tasks or normalize their data.
-    const baseline=file==='package-lock.json'&&!bytes.includes(13)?manifest.lock_lf_sha256:expected;
-    assert.equal(createHash('sha256').update(bytes).digest('hex'),baseline,file);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),expected,file);
   }
 });
 

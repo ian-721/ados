@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { userInfo } from 'node:os';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { EventStore } from '../storage/event-store.js';
-import { hashCanonical, sha256Text } from '../canonical/index.js';
+import { canonicalJson, hashCanonical, sha256Text } from '../canonical/index.js';
 import type { JsonObject, JsonValue } from '../types.js';
 import type { GovernanceAction, GovernanceActionScope } from '../authority/governance.js';
 import {
@@ -40,8 +40,18 @@ import { validateTurnReferences } from '../cognition/turn-wire.js';
 import type { CognitiveProvider, ProviderTransport, PreparedProviderRequest, ApprovedTurnContext, ModelFact } from '../cognition/provider.js';
 import { assertTrustedOwner, type TrustedOwnerContext } from '../application/owner-context.js';
 import { writeGovernanceV3Report } from '../evidence/governance-v3-report.js';
+import { type GovernanceRecordV4, type GovernanceReceiptV4, type ExternalSourceV4, type ExternalIngressContext,
+  type ExternalProposalArguments, governanceCardDigestV4, governanceDecisionDigestV4, semanticContextDigestV4, nativeInvocationKeyV4 } from '../governance/v4-types.js';
+import { buildCandidateV4 } from '../governance/v4-coverage.js';
+import { prepareCalibrationSeedV4, phase3Binding, type CalibrationTaskInputV4 } from '../compiler/calibration-task-v4.js';
+import { writeGovernanceV4Report } from '../evidence/governance-v4-report.js';
 
-export type AnyGovernanceRecord = GovernanceRecord | GovernanceRecordV2 | GovernanceRecordV3;
+export type AnyGovernanceRecord = GovernanceRecord | GovernanceRecordV2 | GovernanceRecordV3 | GovernanceRecordV4;
+export type ExternalStatus = 'awaiting_owner' | 'awaiting_proposal' | 'rejected' | 'admitted' | 'running' | 'succeeded' | 'failed' | 'unknown' | 'recovery_required';
+export interface ExternalSubmission {
+  readonly status: ExternalStatus; readonly reason_code: string;
+  readonly source_ref: string | null; readonly effect_ref: string | null;
+}
 export type AnyWorkerRequest = GovernanceWorkerRequest | CalibrationWorkerRequest;
 export interface GovernanceModelServices {
   readonly provider: CognitiveProvider;
@@ -78,6 +88,8 @@ export interface GovernanceTestHost {
   readonly afterWorkerClosed?: (request: AnyWorkerRequest) => void | Promise<void>;
   readonly afterObservation?: (effect: GovernanceEffect, coordinator: GovernanceCoordinator) => void | Promise<void>;
   readonly afterModelRecorded?: (call: ModelCallV3) => void;
+  readonly afterExternalSource?: (source: ExternalSourceV4, coordinator: GovernanceCoordinator) => void | Promise<void>;
+  readonly afterExternalAdmission?: (effect: GovernanceEffect, coordinator: GovernanceCoordinator) => void | Promise<void>;
 }
 export interface GovernanceCoordinatorOptions {
   readonly packageRoot?: string;
@@ -112,7 +124,10 @@ export class GovernanceCoordinator {
   #lease: GovernanceLease | undefined;
   #active: ActiveWorker | undefined;
   #drive: Promise<void> | undefined;
-  readonly #submissions = new Set<Promise<GovernanceAdmission>>();
+  readonly #submissions = new Set<Promise<unknown>>();
+  #externalIntake = false;
+  readonly #externalEffects = new Set<string>();
+  #closing: Promise<void> | undefined;
   #heartbeat: ReturnType<typeof setInterval> | undefined;
   #stopping = false;
   #closed = false;
@@ -123,7 +138,7 @@ export class GovernanceCoordinator {
     this.packageRoot = resolve(options.packageRoot ?? process.cwd());
     this.runtimeRoot = resolve(options.runtimeRoot ?? join(this.packageRoot, '.ados-local/governance-v1'));
     // Alternate storage is a test-only facility. The production entrance has one fixed store.
-    if (!options.testHost && this.runtimeRoot !== resolve(this.packageRoot, '.ados-local/governance-v1')) throw new Error('STORE_KIND_MISMATCH');
+    if (!options.testHost && !['.ados-local/governance-v1', '.ados-local/governance-phase3'].some(root => this.runtimeRoot === resolve(this.packageRoot, root))) throw new Error('STORE_KIND_MISMATCH');
     assertLocalPath(this.runtimeRoot);
     this.#testHost = options.testHost;
     this.#models = options.modelServices;
@@ -150,6 +165,10 @@ export class GovernanceCoordinator {
     if (this.#id === undefined) throw new Error('INVALID_INPUT:no delegation open');
     return this.#store.getGovernanceV3(this.#id);
   }
+  currentV4(): GovernanceRecordV4 {
+    if (this.#id === undefined) throw new Error('INVALID_INPUT:no delegation open');
+    return this.#store.getGovernanceV4(this.#id);
+  }
   #binding(): JsonObject {
     // Pin every directly executed profile/verifier module, not just a display name.
     const files = [
@@ -168,7 +187,15 @@ export class GovernanceCoordinator {
   }
   #currentBinding(): JsonObject {
     const version = this.currentRecord().schema_version;
-    return version === 'governance-delegation/v0.3' ? phase2Binding(this.packageRoot) : version === 'governance-delegation/v0.2' ? this.#bindingV2() : this.#binding();
+    return version === 'governance-delegation/v0.4' ? phase3Binding(this.packageRoot) : version === 'governance-delegation/v0.3' ? phase2Binding(this.packageRoot) : version === 'governance-delegation/v0.2' ? this.#bindingV2() : this.#binding();
+  }
+  createV4(input: CalibrationTaskInputV4, scenario = 'owner-external-calibration'): GovernanceRecordV4 {
+    if (this.#id !== undefined) throw new Error('INVALID_INPUT:close current console first');
+    const seed = prepareCalibrationSeedV4(input, { packageRoot: this.packageRoot, runtimeRoot: this.runtimeRoot,
+      delegationId: `gov:${randomUUID()}`, actorId: this.#testHost ? 'synthetic-owner' : `local-owner:${userInfo().username}`,
+      synthetic: Boolean(this.#testHost), now: this.#now(), scenario });
+    const record = this.#store.createGovernanceV4(seed, this.#holder);
+    this.#id = record.delegation_id; this.#lease = record.lease; this.#beginHeartbeat(); return record;
   }
   createV3(input: CalibrationTaskInput, scenario = 'owner-real-calibration'): GovernanceRecordV3 {
     if (this.#id !== undefined) throw new Error('INVALID_INPUT:close current console first');
@@ -257,7 +284,7 @@ export class GovernanceCoordinator {
   }
   #validateInputs = (action: GovernanceAction): void => {
     const record = this.currentRecord();
-    if (record.schema_version === 'governance-delegation/v0.3') {
+    if (record.schema_version === 'governance-delegation/v0.3' || record.schema_version === 'governance-delegation/v0.4') {
       validateBoundCalibrationInput(record.seed.inputs.input_path as string, record.seed.inputs.input_digest as string, record.seed.inputs.input_identity as unknown as CalibrationWorkerRequest['input_identity']);
       const operation = calibrationOperation(record.seed.inputs.input_digest as string, record.seed.inputs.metadata as unknown as CalibrationMetadata);
       if (hashCanonical(json(operation)) !== hashCanonical(json(record.seed.capabilities[0]!)) || !governanceScopeMatches(operation.scope, action)) throw new Error('SCOPE_MISMATCH:calibration input or parameters');
@@ -273,7 +300,7 @@ export class GovernanceCoordinator {
   #request(effect: GovernanceEffect): AnyWorkerRequest {
     const record = this.currentRecord();
     const input = record.seed.inputs.input_path;
-    if (record.schema_version === 'governance-delegation/v0.3') return {
+    if (record.schema_version === 'governance-delegation/v0.3' || record.schema_version === 'governance-delegation/v0.4') return {
       schema_version: 'calibration-worker-request/v0.3', effect_id: effect.effect_id, attempt: effect.attempt,
       profile_id: CALIBRATION_PROFILE, input_path: input as string, input_digest: effect.action.input_digest,
       input_identity: record.seed.inputs.input_identity as unknown as CalibrationWorkerRequest['input_identity'],
@@ -345,6 +372,142 @@ export class GovernanceCoordinator {
     }
     await this.#applyDisposition();
   }
+  async controlV4(receipt: GovernanceReceiptV4, owner: TrustedOwnerContext): Promise<void> {
+    const record = this.currentV4();
+    assertTrustedOwner(owner, record.seed.synthetic, record.seed.owner_actor_id);
+    if (receipt.actor_id !== owner.actorId || receipt.authn_method !== owner.authentication) throw new Error('OWNER_CHANNEL_REQUIRED');
+    await this.#controlV4(receipt);
+  }
+  async #controlV4(receipt: GovernanceReceiptV4): Promise<void> {
+    const { id, lease } = this.#owned(), action = receipt.decision.action;
+    if (action === 'APPROVE') this.#store.approveGovernanceV4(id, lease, receipt);
+    else if (action === 'ACCEPT' || action === 'REJECT') {
+      if (action === 'ACCEPT') { await this.#reconcile(); this.#refreshCandidate(); }
+      this.#store.decideGovernanceCandidateV4(id, lease, receipt);
+    } else {
+      if (action === 'RESUME' || action === 'CONTINUE') {
+        if (this.#stopping) throw new Error('AUTHORITY_CLOSED');
+        await this.#reconcile();
+        for (const scope of this.currentV4().current_scope) this.#validateInputs(this.#action(scope));
+      }
+      this.#store.controlGovernanceV4(id, lease, receipt);
+      if (receipt.decision.action === 'CONTINUE') {
+        const selected = receipt.decision.payload;
+        if (selected.effect_id !== null) {
+          const effect = this.currentV4().effects.find(value => value.effect_id === selected.effect_id);
+          if (effect?.status === 'INTENT_RECORDED') this.#trackExternalDispatch(effect);
+        } else if (selected.source_record_id !== null) {
+          const admission = this.#store.submitGovernanceProposalV4(id, lease, selected.source_record_id, this.#validateInputs, { recoveryReceiptId: receipt.receipt_id });
+          if (admission.status === 'REJECTED') throw new Error(admission.reason);
+          if (admission.status === 'ADMITTED') this.#trackExternalDispatch(admission.effect);
+        }
+      }
+    }
+    await this.#applyDisposition();
+  }
+  #externalState(sourceRef: string | null, effect?: GovernanceEffect): ExternalSubmission {
+    const record = this.currentV4();
+    const base = { source_ref: sourceRef, effect_ref: effect?.effect_id ?? null };
+    if (effect) {
+      if (effect.status === 'INTENT_RECORDED') return this.#externalEffects.has(effect.effect_id)
+        ? { ...base, status: 'admitted', reason_code: 'DURABLE_ADMISSION_TRACKED' }
+        : { ...base, status: 'recovery_required', reason_code: 'STORED_INTENT_REQUIRES_OWNER' };
+      if (effect.status === 'UNKNOWN' || effect.verification_status === 'UNKNOWN') return { ...base, status: 'unknown', reason_code: 'EFFECT_UNKNOWN' };
+      if (['RUNNING', 'DISPATCHING'].includes(effect.status)) return { ...base, status: 'running', reason_code: 'WORKER_OWNED_BY_COORDINATOR' };
+      if (effect.status === 'SUCCEEDED' && effect.verification_status === 'PASS') return { ...base, status: 'succeeded', reason_code: 'VERIFIED_RESULT_AVAILABLE' };
+      return { ...base, status: 'failed', reason_code: 'EFFECT_NOT_SUCCESSFUL' };
+    }
+    if (!record.grant) return { ...base, status: 'awaiting_owner', reason_code: 'OWNER_APPROVAL_REQUIRED' };
+    return { ...base, status: 'recovery_required', reason_code: 'STORED_SOURCE_REQUIRES_OWNER' };
+  }
+  /** HTTP response lifetime never owns the worker. The tracked promise is registered before acknowledgement. */
+  #trackExternalDispatch(effect: GovernanceEffect): void {
+    if (this.#externalEffects.has(effect.effect_id)) return;
+    this.#externalEffects.add(effect.effect_id);
+    const continuation = new Promise<void>(resolveNext => setImmediate(resolveNext)).then(async () => {
+      if (this.#stopping) return;
+      await this.#dispatchProposalIntent(effect.effect_id);
+    });
+    this.#submissions.add(continuation);
+    const finish = (): void => { this.#submissions.delete(continuation); this.#externalEffects.delete(effect.effect_id); };
+    void continuation.then(finish, finish);
+  }
+  async submitExternalProposal(identity: ExternalIngressContext, args: ExternalProposalArguments, signal: AbortSignal): Promise<ExternalSubmission> {
+    const rejected = (reason_code: string, source_ref: string | null = null): ExternalSubmission => ({ status: 'rejected', reason_code, source_ref, effect_ref: null });
+    if (this.#stopping) return rejected('AUTHORITY_CLOSED');
+    if (signal.aborted) return rejected('REQUEST_ABORTED_BEFORE_ADMISSION');
+    if (this.#externalIntake) return rejected('ADMISSION_BUSY');
+    this.#externalIntake = true;
+    try {
+      const { id, lease } = this.#owned();
+      let record = this.currentV4();
+      if (identity.adapter_ref !== record.seed.external_access.adapter_ref) return rejected('ADAPTER_BINDING_MISMATCH');
+      // The full decoded argument object is captured before business validation; no normalization or field removal.
+      const raw = canonicalJson(json(args)), digest = sha256Text(raw), key = nativeInvocationKeyV4(identity);
+      const existingSource = key === null ? undefined : record.sources.find(source => nativeInvocationKeyV4(source) === key);
+      if (existingSource) {
+        if (existingSource.raw_payload_digest !== digest) return rejected('NATIVE_INVOCATION_CONFLICT', existingSource.source_record_id);
+        const link = record.proposal_links.find(value => value.source_record_id === existingSource.source_record_id);
+        return this.#externalState(existingSource.source_record_id, record.effects.find(effect => effect.effect_id === link?.effect_id));
+      }
+      const pending = record.sources.find(source => source.context.semantic_digest === args.context_digest &&
+        (JSON.parse(source.raw_payload) as ExternalProposalArguments).operation_ref === args.operation_ref &&
+        !record.proposal_links.some(link => link.source_record_id === source.source_record_id));
+      if (pending) return { status: 'recovery_required', reason_code: 'STORED_SOURCE_REQUIRES_OWNER', source_ref: pending.source_record_id, effect_ref: null };
+      const source = this.#store.recordGovernanceProposalSourceV4(id, lease, { ...identity,
+        schema_version: 'governance-external-source/v0.4', source_record_id: `external:${randomUUID()}`, delegation_id: id,
+        authenticated_subject: record.subject, source_kind: this.#testHost ? 'synthetic_test' : 'external_harness',
+        raw_payload: raw, raw_payload_digest: digest, created_at: this.#now(), context: { revision: args.expected_revision, semantic_digest: args.context_digest } });
+      await this.#testHost?.afterExternalSource?.(source, this);
+      if (this.#stopping || signal.aborted) return { status: 'recovery_required', reason_code: 'INTAKE_INTERRUPTED_BEFORE_ADMISSION', source_ref: source.source_record_id, effect_ref: null };
+      let admission: GovernanceAdmission;
+      try { admission = this.#store.submitGovernanceProposalV4(id, lease, source.source_record_id, this.#validateInputs, { intakeSource: source }); }
+      catch (error) { return rejected(message(error).split(':')[0]!, source.source_record_id); }
+      if (admission.status === 'REJECTED') {
+        record = this.currentV4();
+        return { status: record.grant ? 'rejected' : 'awaiting_owner', reason_code: admission.reason.split(':')[0]!, source_ref: source.source_record_id, effect_ref: null };
+      }
+      if (admission.status === 'EXISTING') return this.#externalState(source.source_record_id, admission.effect);
+      await this.#testHost?.afterExternalAdmission?.(admission.effect, this);
+      this.#trackExternalDispatch(admission.effect);
+      return { status: 'admitted', reason_code: 'DURABLE_ADMISSION_TRACKED', source_ref: source.source_record_id, effect_ref: admission.effect.effect_id };
+    } finally { this.#externalIntake = false; }
+  }
+  readExternalTask(): JsonObject {
+    const record = this.currentV4(), effect = record.effects[0];
+    const source = record.sources.find(value => value.context.semantic_digest === semanticContextDigestV4(record) &&
+      (JSON.parse(value.raw_payload) as ExternalProposalArguments).operation_ref === record.seed.external_access.operation_ref &&
+      !record.proposal_links.some(link => link.source_record_id === value.source_record_id));
+    const state: ExternalSubmission = effect ? this.#externalState(record.proposal_links.find(link => link.effect_id === effect.effect_id)?.source_record_id ?? null, effect)
+      : source ? this.#externalState(source.source_record_id) : { status: record.grant && record.control_state === 'OPEN' ? 'awaiting_proposal' : 'awaiting_owner', reason_code: record.grant && record.control_state === 'OPEN' ? 'AWAITING_EXTERNAL_PROPOSAL' : 'OWNER_APPROVAL_REQUIRED', source_ref: null, effect_ref: null };
+    return { schema_version: 'ados-agent-task/v0.4', task_ref: record.delegation_id, goal: record.seed.goal,
+      input: { digest: record.seed.inputs.input_digest!, summary: record.seed.inputs.input_summary!, metadata: record.seed.inputs.metadata! },
+      operation_ref: record.seed.external_access.operation_ref, requirements: json(record.requirements.items),
+      expected_revision: record.revision, context_digest: semanticContextDigestV4(record), control_state: record.control_state,
+      status: state.status, reason_code: state.reason_code, source_ref: state.source_ref, effect_ref: state.effect_ref,
+      next_step: record.grant && record.control_state === 'OPEN' && !source && !effect ? 'Submit the registered operation with this revision and context digest.' : 'Read results or ask the Owner to use the ADOS console.',
+      provider_telemetry: null };
+  }
+  readExternalResult(): JsonObject {
+    const record = this.currentV4(), task = this.readExternalTask();
+    if (!record.candidate) return { ...task, result: null, candidate_digest: null, acceptance: record.acceptance };
+    try {
+      this.#assertImplementation();
+      for (const effect of record.effects.filter(value => record.candidate!.effect_ids.includes(value.effect_id))) {
+        this.#validateInputs(effect.action);
+        const verification = this.#verifyRequest(this.#request(effect));
+        if (verification.status !== 'PASS') throw new Error('RESULT_READBACK_FAILED');
+        const artifacts = verification.artifacts.map(artifact => ({ path: relative(this.runtimeRoot, join(this.#request(effect).output_dir, artifact.path)).replace(/\\/g, '/'), digest: artifact.digest }));
+        if (hashCanonical(json(artifacts)) !== hashCanonical(json(effect.artifacts))) throw new Error('RESULT_READBACK_FAILED');
+      }
+      return { schema_version: 'ados-agent-result/v0.4', task_ref: record.delegation_id, status: 'succeeded', reason_code: 'VERIFIED_RESULT_AVAILABLE',
+        result: json(record.candidate.result), candidate_digest: record.candidate.digest, acceptance: record.acceptance,
+        owner_review: 'Use the ADOS Owner console to open the actual artifacts and explicitly accept or reject this candidate.', provider_telemetry: null };
+    } catch {
+      return { schema_version: 'ados-agent-result/v0.4', task_ref: record.delegation_id, status: 'rejected', reason_code: 'RESULT_READBACK_FAILED',
+        result: null, candidate_digest: record.candidate.digest, acceptance: record.acceptance };
+    }
+  }
   revisePlan(operationRefs: readonly string[], sourceRef = 'builtin-template:owner-plan/v0.2'): GovernanceRecordV2 {
     const { id, lease } = this.#owned();
     const record = this.currentV2();
@@ -383,6 +546,7 @@ export class GovernanceCoordinator {
     return { status: 'ADMITTED', effect: await this.#dispatchProposalIntent(admission.effect.effect_id) };
   }
   async #dispatchProposalIntent(effectId: string): Promise<GovernanceEffect> {
+    if (this.#stopping) throw new Error('AUTHORITY_CLOSED:dispatch while closing');
     const { id, lease } = this.#owned();
     const effect = this.#store.dispatchGovernance(id, lease, effectId, this.#validateInputs);
     await this.#execute(effect);
@@ -433,6 +597,8 @@ export class GovernanceCoordinator {
       if (this.#heartbeatFailure) throw this.#heartbeatFailure;
       const record = this.currentRecord();
       if (record.control_state !== 'OPEN' || record.grant === null || record.has_unknown || record.acceptance === 'REJECTED') break;
+      // V4 never fabricates a proposal or advances stored work through the legacy start entry.
+      if (record.schema_version === 'governance-delegation/v0.4') break;
       if (record.schema_version === 'governance-delegation/v0.3') { await this.#runV3(); break; }
       if (record.schema_version === 'governance-delegation/v0.2') {
         const operation = record.plan.operation_refs.map(ref => record.seed.capabilities.find(item => item.operation_ref === ref)!)
@@ -475,6 +641,13 @@ export class GovernanceCoordinator {
   }
   #verifyRequest(request: AnyWorkerRequest) {
     return request.schema_version === 'calibration-worker-request/v0.3' ? verifyCalibration(request) : verifyProfile(request);
+  }
+  #scientificFacts(request: AnyWorkerRequest, analysisDigest: string): JsonObject {
+    const bytes = readFileSync(join(request.output_dir, 'analysis.json'));
+    if (sha256Text(bytes) !== analysisDigest) throw new Error('VERIFICATION_FAILED:analysis changed after verification');
+    const analysis = JSON.parse(bytes.toString('utf8')) as CalibrationAnalysis;
+    return { n: analysis.n, intercept: analysis.intercept, slope: analysis.slope, SSE: analysis.SSE,
+      residual_standard_deviation: analysis.residual_standard_deviation, R2: analysis.R2, R2_status: analysis.R2_status, warnings: [...analysis.warnings] };
   }
   #modelEvidenceRoot(): string { return join(this.runtimeRoot, 'model-evidence', safeGovernanceName(this.currentV3().delegation_id)); }
   #bodyPath(path: string): string {
@@ -693,6 +866,8 @@ export class GovernanceCoordinator {
             backend_identity: backend, artifacts, reason: succeeded ? 'Worker exited; independent verification passed' : cancel ? 'Owned child exit/close confirmed; no further business dispatch' : verification.reason,
             evidence: { exit_code: code, exit_signal: signal, close_confirmed: true, spawn_error: spawnError, stdout, stderr,
               checkpoint: request.synthetic_checkpoint ? 'INJECTED_CHECKPOINT_WAIT' : null, summary: verification.summary,
+              ...(this.currentRecord().schema_version === 'governance-delegation/v0.4' && succeeded
+                ? { scientific_facts: this.#scientificFacts(request, verification.artifacts.find(artifact => artifact.path === 'analysis.json')!.digest) } : {}),
               output_snapshot: snapshot, output_stable_after_close: hashCanonical(snapshot) === hashCanonical(this.#outputSnapshot(request.output_dir)) } });
         })().then(resolveDone, rejectDone).finally(() => { if (this.#active?.child === child) this.#active = undefined; });
       });
@@ -743,13 +918,20 @@ export class GovernanceCoordinator {
       const observation: GovernanceObservation = { status, verification_status: verification.status,
         cancel_status: effect.cancel_status === 'REQUESTED' ? (verification.status === 'PASS' ? 'CONFIRMED' : 'UNKNOWN') : effect.cancel_status,
         backend_identity: effect.backend_identity, artifacts, reason: verification.reason,
-        evidence: { ...effect.evidence, recovered_without_dispatch: !terminal, summary: verification.summary } };
+        evidence: { ...effect.evidence, recovered_without_dispatch: !terminal, summary: verification.summary,
+          ...(this.currentRecord().schema_version === 'governance-delegation/v0.4' && verification.status === 'PASS'
+            ? { scientific_facts: this.#scientificFacts(this.#request(effect), verification.artifacts.find(artifact => artifact.path === 'analysis.json')!.digest) } : {}) } };
       if (terminal && effect.verification_status === verification.status && hashCanonical(json(effect.artifacts)) === hashCanonical(json(artifacts))) continue;
       this.#observe(effect, observation);
     }
   }
   #refreshCandidate(): void {
     const record = this.currentRecord();
+    if (record.schema_version === 'governance-delegation/v0.4') {
+      const candidate = buildCandidateV4(record);
+      if (candidate) { const { id, lease } = this.#owned(); this.#store.setGovernanceCandidateV4(id, lease, candidate); }
+      return;
+    }
     if (record.schema_version === 'governance-delegation/v0.3') {
       const candidate = buildCandidateV3(record);
       if (candidate) { this.#verifyModelEvidence(); const { id, lease } = this.#owned(); this.#store.setGovernanceCandidateV3(id, lease, candidate); }
@@ -772,11 +954,18 @@ export class GovernanceCoordinator {
   report(): string {
     const record = this.currentRecord();
     const output = join(this.runtimeRoot, 'views', `${safeGovernanceName(record.delegation_id)}.html`);
+    if (record.schema_version === 'governance-delegation/v0.4') return writeGovernanceV4Report(record, output, this.runtimeRoot);
     if (record.schema_version === 'governance-delegation/v0.3') return writeGovernanceV3Report(record, output, this.runtimeRoot);
     return record.schema_version === 'governance-delegation/v0.2'
       ? writeGovernanceV2Report(record, output, this.runtimeRoot) : writeGovernanceReport(record, output, this.runtimeRoot);
   }
-  async close(): Promise<void> {
+  closeAdmission(): void { this.#stopping = true; this.#modelAbort?.abort(); }
+  close(): Promise<void> {
+    this.closeAdmission();
+    this.#closing ??= this.#close();
+    return this.#closing;
+  }
+  async #close(): Promise<void> {
     if (this.#closed) return;
     this.#stopping = true;
     this.#modelAbort?.abort();
@@ -786,7 +975,13 @@ export class GovernanceCoordinator {
       if (this.#id !== undefined && this.#lease !== undefined) {
         const record = this.currentRecord();
         if (ownsLease(record) && record.control_state === 'OPEN' && record.grant !== null && record.candidate === null) {
-          if (record.schema_version === 'governance-delegation/v0.3') {
+          if (record.schema_version === 'governance-delegation/v0.4') {
+            const decision = { action: 'PAUSE' as const, expected_revision: record.revision, card_digest: governanceCardDigestV4(record), payload: {} };
+            await this.#controlV4({ schema_version: 'governance-receipt/v0.4', receipt_id: `shutdown-${randomUUID()}`, delegation_id: record.delegation_id,
+              actor_id: record.seed.owner_actor_id, controller_id: this.#testHost ? 'synthetic-test-controller/v0.1' : 'local-owner-console/v0.1',
+              authn_method: this.#testHost ? 'synthetic' : 'os_user_presence', decision, decision_digest: governanceDecisionDigestV4(decision), issued_at: this.#now(),
+              reason: 'Control host shutdown closes new admission; never Owner acceptance' });
+          } else if (record.schema_version === 'governance-delegation/v0.3') {
             const decision = { action: 'PAUSE' as const, expected_revision: record.revision, card_digest: governanceCardDigestV3(record), payload: {} };
             await this.#controlV3({ schema_version: 'governance-receipt/v0.3', receipt_id: `shutdown-${randomUUID()}`, delegation_id: record.delegation_id,
               actor_id: record.seed.owner_actor_id, controller_id: this.#testHost ? 'synthetic-test-controller/v0.1' : 'local-owner-console/v0.1',

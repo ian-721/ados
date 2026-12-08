@@ -8,7 +8,7 @@ ADOS 管理一项委托从用户请求到成果接受的全过程。它记录目
 
 本文定义共同对象、模块职责、接入方式和运行规则。v0.3 是架构文档版本；运行时协议各自版本化。
 
-**实现状态，2026-12-08。** Governed Real Work v0.3 已通过 [PR #6](https://github.com/ian-721/ados/pull/6) 合并至 `main`，合并基线为 `eabc24ee71a889b0d86187cf83dfc439ca737f95`。阶段 2 已实现真实 CSV、DeepSeek 两轮调用、本地执行和独立验证；原 live 证据及后续修复见实施报告，Owner 实际体验与成果接受仍待完成。阶段 1 的独立要求、许可、计划与模板入口继续保留。阶段 3 已于 12 月 8 日获准设计、本地实现及离线验证；尚未开始运行时实现。第 15 节列出当前能力与后续设计。[GOV2][PHASE1][PHASE2]
+**实现状态，2026-12-08。** Governed Real Work v0.3 已通过 [PR #6](https://github.com/ian-721/ados/pull/6) 合并至 `main`，合并基线为 `eabc24ee71a889b0d86187cf83dfc439ca737f95`。阶段 2 已实现真实 CSV、DeepSeek 两轮调用、本地执行和独立验证；原 live 证据及后续修复见实施报告，Owner 实际体验与成果接受仍待完成。阶段 1 的独立要求、许可、计划与模板入口继续保留。阶段 3 已完成本地 v0.4 实现，实际 SDK、loopback HTTP 与既有 worker 路径已离线验证；原生 Codex 的真实对话及 Owner 体验接受待 Owner 启动。第 15 节列出当前能力与后续设计。[GOV2][PHASE1][PHASE2][PHASE3]
 
 ## 0. 架构决定
 
@@ -530,17 +530,17 @@ A 变化后，依赖 A 的结果重新判断；独立 B 的成果可以保留。
 | 确定性准入 | 已实现有限精确动作检查 | 按实际任务扩展选择域；多 grant 另行定义。 |
 | 事件、事务、额度、lease 与重放 | 已实现本地治理主干 | 新语义继续使用同一 EventStore。 |
 | 受控派发、控制与恢复 | 已实现固定 worker，以及未派发 intent 的显式继续 | 远端能力由相应 adapter 实现。 |
-| 来源绑定提案 | v0.2 保存模板来源；v0.3 绑定真实模型响应、上下文和 effect | 阶段 3 设计外部 Harness 工具请求的独立来源语义。 |
+| 来源绑定提案 | v0.2 保存模板来源；v0.3 绑定模型响应；v0.4 保存外部工具参数、实际 metadata、上下文与 effect 关联 | 原生 Codex 的真实返回与使用仍待 Owner 对话实证。 |
 | 要求、许可与计划分离 | v0.2 已实现独立修改与联合变更；v0.3 沿用有限任务对象 | 外部接入继续保持对象职责。 |
-| 验证与接受 | 固定任务与真实 CSV 均有独立验证和接受前回读；v3 候选还要求第二轮解释 | 阶段 2 待 Owner 实际体验与接受。 |
+| 验证与接受 | 独立验证和接受前回读继续复用；v3 要求第二轮解释，v4 绑定五份科学产物和确定性结果回执 | 阶段 2 与阶段 3 的真实 Owner 体验、成果接受分别记录。 |
 | 意图准备 | 已有有限 CSV 任务准备、快照、范围和应用入口 | 通用自然语言编译待后续验证。 |
 | 模型接口与真实数据 | 通用接口、DeepSeek 适配及真实闭环已实现；原 live 为两次请求、一次 worker | 另一提供方尚无 live 验证。 |
 | 细粒度变化分析 | 具备有限 A/B 成果覆盖 | 通用依赖传播与选择性继续尚未实现。 |
 | 自适应交互与经验采用 | 架构已定义职责 | 以真实项目问题确定实现和评价。 |
-| 跨 Harness 与设备接入 | 阶段 3 已获设计批准；首选原生 Codex 与现有有限 CSV 任务 | 拟由 Owner CLI 内临时 loopback MCP 接入；本地实现已批准，尚未完成。设备接入另行确定。 |
+| 跨 Harness 与设备接入 | 阶段 3 已实现 Owner CLI 进程内临时、无状态 loopback MCP；复用唯一 Coordinator 和现有 CSV worker/verifier | SDK 离线验证不代表真实 Codex 体验；由 Owner 启动原生对话，设备接入另行确定。 |
 | Lean | 有限授权模型与既有 parity 检查 | 按明确语义增量扩展模型与回归。 |
 
-历史报告保留各自的代码版本、环境和测试结果。本次文档修订更新架构说明，未新增运行时验证结果。
+历史报告保留各自的代码版本、环境和测试结果。阶段 3 的准确测试提交、离线证据、实际终端与成果页检查及尚未运行项目集中记录在[唯一实施报告][PHASE3]，不改写原任务 pins。
 
 ## 16. 不变量与验证
 
@@ -599,7 +599,7 @@ Lean 在开发阶段表达有限规则及假设，与运行时入口和 parity �
 | --- | --- | --- |
 | 1 | 独立要求、许可和计划；来源绑定提案；既有真实 worker 与成果接受 | 已验收并通过 PR #4 合并。 |
 | 2 | 一个真实本地数据任务、通用模型接口、DeepSeek 首个闭环 | 已实现并通过 PR #6 合并；原 live、修复和验证见阶段 2 报告。Owner 体验与成果接受待完成。 |
-| 3 | 原生 Codex 保留自己的循环，通过 ADOS 完成现有有限 CSV 任务 | 2026-12-08 批准设计。拟在 Owner CLI 内提供临时 loopback Streamable HTTP 入口，采用无状态 MCP；本地实现已批准，尚未完成。 |
+| 3 | 原生 Codex 保留自己的循环，通过 ADOS 完成现有有限 CSV 任务 | 本地 v0.4 与临时无状态 MCP 已实现并完成直接离线回归；菜单 7 提供候选入口，真实 Codex 体验由 Owner 启动。 |
 | 按需扩展 | 依赖复用、交互建议或经验采用 | 在项目中验证后再提取共享能力。 |
 
 [实施计划](IMPLEMENTATION_PLAN.md)维护代码地图与依赖，各执行合同固定任务范围、基线和验收。领域规则先放在 profile，重复机械问题进入工具、schema 或回归测试，共同需求经验证后进入核心。
@@ -702,3 +702,5 @@ ADOS 要改善的是长期委托中的协调：用户改变目标、权限或材
 [P2CALIBRATION]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/profiles/calibration/index.ts
 [P2VERIFIER]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/verifiers/calibration.ts
 [P2REDUCER]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/governance/v3-reducer.ts
+
+[PHASE3]: ../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md

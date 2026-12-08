@@ -51,12 +51,15 @@
     "verify:governance": "npm run typecheck && npm run build && node --test \"dist/test/*.test.js\" && node dist/test/authority-parity.js && node dist/test/governance-parity.js && node --test \"browser-extension/*.test.js\" && node dist/src/cli/index.js verify-contracts && node dist/test/governance-scenarios.js"
   },
   "dependencies": {
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "better-sqlite3": "12.11.1",
     "canonicalize": "3.0.0"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "22.20.1",
     "typescript": "6.0.3"
