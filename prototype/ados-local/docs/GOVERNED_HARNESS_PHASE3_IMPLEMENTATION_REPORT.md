@@ -155,3 +155,43 @@ Linux 只执行上述直接受影响套件，未声称在 Linux 重跑全部历�
 5. Codex 返回后，在 ADOS 按回车刷新，选择 `report` 检查实际产物，再明确 `accept` 或 `reject`。可以 `pause`/`cancel`；中断留下的来源/intent 只通过显示当前目标的 `continue` 恢复。`q` 有序关闭。
 
 这一步尚未执行。原生 Codex 可能产生 ADOS 未观测的多次模型请求；没有虚构 request/token/金额上限。失败不自动重试或切换模型。旧 `I:\ados-p1`（HEAD `95790e2b185b08e9dfba5ec44b590e3ed44c2d51`）、`I:\ados-p2`（HEAD `2291b6f438408d9151ea6a4d6165b6e57cdf3e14`）、原构建、账本、历史证据及 stored pins 均保留。本次在本地候选交付处停止。
+
+## 8. 2026-12-13 调用身份修复与复核
+
+**P3-05 已完成离线修复，真实 Codex 请求与 Owner 接受仍待本人启动和确认。** 第 1–7 节保留 12 月 8 日的交付记录。原 P3-05 测试直接注入调用身份，MCP 测试又把 `itemId` 当成调用 ID，因此原结论没有覆盖只收到 `callId` 的请求。本节补正这一点。
+
+修复从 `4b7287857653a3094d081e1954b523371885d4d4` 开始。实际测试代码为 `2b85b63d41d0de703e80f178e2e01847c8e05bf5`。其后只提交本报告，完整文档提交 SHA 见[交付清单](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/delivery-manifest.json)的 `documentation_commit` 和 `final_head`，两者在提交后从 Git 读取。
+
+### 根因和改动
+
+适配器保存了收到的 `callId`，却从可选的 `itemId` 提取 `native_call_id`。没有 `itemId` 时，协调器就无法认回原调用。[独立审查反例](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/prior-review/metadata-repro.json)中，同一调用提交三次后有三个来源，修改 `reason` 也未被拒绝。原有 operation 防重仍然有效，未重复执行 worker。随附的旧脚本断言的是缺陷能复现，不计入修复后通过项。
+
+运行时代码只改了 `src/adapters/mcp/server.ts` 的 `metadataIdentity()`。现在只从收到的 `callId` 取调用身份，缺失时保持 `null`。原始 `itemId` 和其他 metadata 仍保留。activation、session、thread 的作用域，以及来源记录、授权、额度、恢复和 UNKNOWN 规则均沿用原实现。没有回填历史来源或更改合同、锁文件、数据库结构、科学模块和 stored pins。
+
+### 真实 SDK 回归
+
+`test/governance-v4-mcp.test.ts` 通过官方 client 2.4.0、真实 loopback HTTP、现有 Coordinator、CSV 子进程和独立 verifier，为每个协议分别创建新委托。控制和请求均为 synthetic。以下是最终 Windows 总验证的原始记录。
+
+| SDK 路径与记录 | 新委托 | 准入 / worker / 消耗 | 独立验证 |
+| --- | --- | --- | --- |
+| [legacy · 2025-11-25](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/windows/legacy/sdk-call-id.json) | `gov:6a5feb35-6d9c-43c9-939b-2f3039f7fc12` | 1 / 1 / 1 | PASS |
+| [modern · 2026-07-28](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/windows/modern/sdk-call-id.json) | `gov:e52852fe-3b26-48cd-8f42-b73dcf67873b` | 1 / 1 / 1 | PASS |
+
+两条路径均在首次 worker 完成后重试。同一调用仅调换参数键顺序时，返回原 `source_ref` 和 `effect_ref`。仅改 `reason` 时返回 `rejected / NATIVE_INVOCATION_CONFLICT`，指向原来源。三次请求后仍只有一个来源。其后分别提交不同的 `callId` 与 `itemId`、单独的 `callId`、单独的 `itemId` 和无调用元数据的请求。前两者按 `callId` 记录，后两者记为 `null`。因此每份最终账本有五个来源，全部关联同一 effect，只有一次预约、一次派发，attempt 为 1，候选摘要保持一致。
+
+各协议记录旁保留已关闭的单任务 `state.sqlite`、输入和七个运行文件。两个账本均通过完整性检查，lease 已释放，候选均为 `OWNER_ACCEPTANCE_PENDING`。五种科学产物摘要和报告链接逐一核对通过。详见[验证汇总及逐任务标识](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/verification-summary.json)。
+
+### 实际命令与结果
+
+Windows 使用 Node 22.23.1、npm 10.9.8 和第 4 节的 Lean 4.36.0。为避免既有测试覆盖固定证据路径或写入旧账本，总验证使用新的本地副本。最终副本 `I:\aced24\prototype\ados-local` 对应上述测试提交，472 个跟踪文件按交付工作区实际字节复制，Git 状态干净。[全部 185 个编译文件](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/windows/build-sha256.json)与 `I:\ados-p3` 的交付构建逐字节相同，两个新委托绑定的 120 个运行模块均匹配。
+
+| 检查与原始输出 | 实际结果 |
+| --- | --- |
+| [修复前定向反例](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/before-fix-mcp.log) | 新断言搭配原构建的 120 个相同运行模块。3 项均按预期失败，0 跳过。仅有 itemId 时错误赋值，两种协议缺少 itemId 时均错误记录 null。 |
+| [修复后直接回归](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/direct-mcp.log) | `npm.cmd run build` 后执行 `node --test dist/test/governance-v4-mcp.test.js`，9/9 通过，0 失败、0 跳过。 |
+| [最终 Windows 总验证](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/windows-exact-verify-governance.log) | `npm.cmd run verify:governance` 退出码 0。类型检查及 clean build 通过。主测试 384/384，其中阶段 3 共 34 项，含 source/intent 恢复、UNKNOWN 和 Owner 控制。两个 Lean 套件各 1/1，浏览器扩展 20/20，均为 0 失败、0 跳过。9 份合同快照和 10 个有界场景通过。 |
+| [Linux ext4 定向日志](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/linux-ext4-affected-tests.log)与[环境、命令及摘要](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/linux-execution.json) | WSL Ubuntu，使用同一代码提交的 `git archive`、Node 22.23.1 和 npm 10.9.8。构建后运行第 4 节所列 MCP、runtime、recovery、console 四个文件，24/24 通过，0 失败、0 跳过。Linux 未跑其余套件或 Lean。 |
+
+保留先前尝试。新增测试首次编译时 SDK 结构化返回类型未收窄，已按现有用例使用 `JsonObject`，当次[编译失败](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/attempts/test-compilation/red-build.log)未运行测试。首次隔离目录过深，五个旧软件夹具均由 Git 报 `Filename too long`，[主测试 379/384，5 失败、0 跳过](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/attempts/long-path/windows-verify-governance.log)，[账本原因](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/attempts/long-path/windows-long-path-failures.json)已保留。换短路径后[同一提交总验证通过](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/attempts/default-checkout/windows-short-verify-governance.log)。默认检出将报告模板转成 CRLF，导致一个编译模块的换行字节不同，故最后按交付工作区的原始换行再次验证。期间没有更改实现或放宽断言。
+
+原候选构建在清理 `dist` 前已保存在 `I:\ados-p3\prototype\ados-local\.ados-local\phase3-builds\4b7287857653a3094d081e1954b523371885d4d4`，其 120 个运行模块与旧候选绑定一致。旧账本、产物、日志及阶段 1、2 构建均保留。真实体验沿用第 7 节入口，选择 **7** 新建委托。本次没有发起模型调用、真实 Codex 对话或远程写入。
