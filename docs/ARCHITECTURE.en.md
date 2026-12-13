@@ -8,7 +8,7 @@ ADOS manages a delegation from a user's request to acceptance of the result. It 
 
 This document defines the shared objects, module responsibilities, integration options, and operating rules. v0.3 is the architecture document version; runtime protocols have their own versions.
 
-**Implementation status, 2026-12-04.** Governed Proposals v0.2 was merged into `main` through PR #4. It implements separate requirements, permissions, and plans, with a common entry point for proposals bound to their sources. The code baseline is `c5078830ec0cca1b22b3b84da04ba4a25f487059`. Phase 2 has been approved for implementation: a provider-neutral model interface, with DeepSeek used first for a real CSV analysis task. No implementation or live result has yet been delivered for that phase. Section 15 distinguishes current capabilities from the remaining design.[GOV2][PHASE1]
+**Implementation status, 2026-12-13.** Governed Real Work v0.3 was merged into `main` through [PR #6](https://github.com/ian-721/ados/pull/6), at merge baseline `eabc24ee71a889b0d86187cf83dfc439ca737f95`. Phase 2 implements real CSV input, two DeepSeek turns, local execution, and independent verification. Its implementation report preserves the original live evidence and subsequent fixes; actual Owner experience and result acceptance remain pending. Phase 1's separate requirements, permission, plans, and template entry remain available. Phase 3 v0.4 has passed offline verification and a real native Codex session. One scientific execution passed independent checks, and the Owner accepted the candidate and approved merging. The Phase 3 report records actual tool provenance, result reads, and acceptance. Section 15 distinguishes current capabilities from the remaining design.[GOV2][PHASE1][PHASE2][PHASE3]
 
 ## 0. Architecture decisions
 
@@ -85,9 +85,9 @@ Deployment determines the control granularity: a tool interface can check each a
 | Module | Inputs and outputs | State ownership and existing implementation |
 | --- | --- | --- |
 | Request and decision entry | User request, file selection, identity → task input and decision receipt | The original entry point retains the source; formal decisions enter the task ledger. The current entry point is the local Owner console. |
-| Intent / Delegation Compiler | Intent, adopted rules, capability view → draft candidate, missing information, and suggestions | `src/compiler` provides strict parsing and source-binding assets. General natural-language preparation still requires integration. |
+| Intent / Delegation Compiler | Intent, adopted rules, capability view → draft candidate, missing information, and suggestions | `src/compiler` provides strict parsing and source binding; `calibration-task.ts` prepares finite CSV delegations and input snapshots. General natural-language preparation still requires integration. |
 | DomainProfile | Domain objects → actions, scope coverage, dependencies, artifacts, and verification rules | `src/profiles` holds versioned trusted definitions used in compilation, admission, and result checking. |
-| Agent / Harness / Workflow | Goal, observations, capabilities → plan, action proposal, or question | The existing host owns internal context and checkpoints. The current prototype uses built-in templates. |
+| Agent / Harness / Workflow | Goal, observations, capabilities → plan, action proposal, or question | The existing host owns internal context and checkpoints. The prototype supports built-in templates, ADOS-managed DeepSeek proposals and result explanations, and native Codex through MCP. |
 | Authority Core | Governance snapshot, complete action, trusted time and facts → allow or rejection reason | `src/authority/governance.ts` contains pure decision logic. |
 | Coordinator + EventStore | Decisions, proposals, observations → admission, effects, control, and reconstructible views | `src/coordinator/governance.ts` and `src/storage/event-store.ts` own governance writes for the task. |
 | Execution Adapter / Binding | Admitted action → submission identity, execution observation, and cancellation observation | The backend owns actual job state. The current implementation uses controlled local workers. |
@@ -285,7 +285,7 @@ Permission distinguishes the deadline for starting from conditions that must hol
 
 ### 8.3 Quota accounting
 
-Business effects, model requests, tokens, monetary cost, GPU time, and instrument time have separate units. Each limit identifies its measurement source, reservation and release rules, and enforceable scope. The current prototype counts logical business effects.[AD2][AD3]
+Business effects, model requests, tokens, monetary cost, GPU time, and instrument time have separate units. Each limit identifies its measurement source, reservation and release rules, and enforceable scope. The prototype separately limits logical business effects and v3 model sends. A calibration task permits one scientific effect and at most four model sends; normal completion uses two.[AD2][AD3][PHASE2]
 
 A shared resource pool uses one accounting authority or explicit suballocations. For example, a parent budget of 100 allocates 30 to a child; the child consumes 8, and the remaining 22 can be returned when release conditions are established. Allocation and consumption are separate records, and each child uses its actual share.
 
@@ -338,6 +338,8 @@ Recovery first reads pins and current control, acquires a valid lease, recognize
 
 v0.2 supports explicit continuation of an `INTENT_RECORDED` effect that has never been dispatched. It retains the original effect and one quota reservation, while rechecking the current plan, permission, time, global activity, lease, and inputs. Opening a task, replaying it, or resubmitting a source only recognizes facts.[GOV2]
 
+v0.3 also reuses the original records after interruption following a saved model response or proposal source. Recovery checks the current context; a completed scientific effect is not rerun because model feedback or transport was interrupted.[PHASE2]
+
 A Wait records its target, condition, source, timeout, and next observation. The local program stops monitoring when it exits; reopening restores observation from persisted records. Trusted time comes from the host or deployment. When time cannot be established, deadline-sensitive new admissions remain blocked while observation and disposition follow their own rules.
 
 ### 9.5 Impact of change
@@ -389,7 +391,7 @@ The target architecture supports an independent PARTIAL acceptance record. The d
 
 Eligible artifacts come from lawful, still-applicable historical execution, or from an effect admitted before cancellation and completed under valid execution and disposition rules. Results arriving after cancellation require a stable backend identity and provenance. The record binds the cancellation event, requirements version, artifact versions, checks, coverage, uncovered items, and accepting party. Files that a process can still modify first need a stable version.
 
-Review, rechecking, and preservation use limited acceptance or disposition authority. Additional computation, result correction, and further instrument use are new business actions. Existing v1/v2 candidate rules for cancelled tasks retain their meaning. PARTIAL acceptance requires a later explicit semantic version.
+Review, rechecking, and preservation use limited acceptance or disposition authority. Additional computation, result correction, and further instrument use are new business actions. Existing v1/v2/v3 candidate rules for cancelled tasks retain their meaning. PARTIAL acceptance requires a later explicit semantic version.
 
 ## 11. Adaptive delegation and experience adoption
 
@@ -521,24 +523,24 @@ The table identifies mechanisms examined in related systems and the correspondin
 
 ## 15. Implementation status
 
-The current code baseline is `c5078830ec0cca1b22b3b84da04ba4a25f487059`. Runtime interfaces and actual validation are documented in the [v0.2 semantics][GOV2] and [Phase 1 implementation report][PHASE1].
+The Phase 2 merge baseline is `eabc24ee71a889b0d86187cf83dfc439ca737f95`. Template interfaces are documented in the [v0.2 semantics][GOV2]; real data, model provenance, and validation after the fixes are recorded in the [Phase 2 implementation report][PHASE2]. That report retains each run's actual build identity. Owner experience and result acceptance remain pending.
 
 | Capability | Current status | Next work |
 | --- | --- | --- |
 | Deterministic admission | Finite exact-action checks implemented | Extend choice domains for actual tasks; define multiple grants separately. |
 | Events, transactions, quotas, leases, replay | Local governance core implemented | Continue using the same EventStore for new semantics. |
 | Controlled dispatch, control, recovery | Fixed workers and explicit continuation of unsent intents implemented | Implement remote capabilities in the corresponding adapter. |
-| Source-bound proposals | v0.2 saves sources, parses strictly, expands actions, and associates effects | Connect actual model sources in Phase 2. |
-| Separate requirements, permission, plans | v0.2 implements independent changes and combined changes | Reuse them for real data tasks. |
-| Verification and acceptance | Fixed data and software-fixture coverage with readback before acceptance implemented | Add real CSV and independent numerical checks in Phase 2. |
-| Intent preparation | Source-validation assets and structured task intake available | Prepare bounded real requests in Phase 2; general natural-language compilation requires later validation. |
-| Model interface and real data | Phase 2 implementation approved, DeepSeek first | No delivered implementation or live evidence yet. |
+| Source-bound proposals | v0.2 saves template sources; v0.3 binds model responses; v0.4 retains external tool arguments, observed metadata, context, and effect links | Actual native Codex proposals, returned results, and result reads are recorded in the [Phase 3 implementation report][PHASE3]. |
+| Separate requirements, permission, plans | v0.2 supports independent and combined changes; v0.3 retains the finite task objects | Preserve these responsibilities in external integration. |
+| Verification and acceptance | Independent verification and acceptance readback are reused; v3 requires a second explanation turn, while v4 binds five scientific artifacts and a deterministic result receipt | Record Phase 2 and Phase 3 Owner experience and acceptance separately. |
+| Intent preparation | Finite CSV preparation, snapshots, scope, and an application entry are implemented | General natural-language compilation requires later validation. |
+| Model interface and real data | Common interface, DeepSeek adapter, and a real loop implemented; the original live run used two requests and one worker | Another provider has not been verified live. |
 | Fine-grained change analysis | Limited A/B coverage available | General dependency propagation and selective continuation remain unimplemented. |
 | Adaptive interaction and experience adoption | Responsibilities defined | Select implementation and evaluation from real project problems. |
-| Cross-harness and device integration | Scenarios and interfaces designed | Implement against an actual host's needs. |
+| Cross-harness and device integration | Phase 3 implements temporary stateless loopback MCP inside the Owner CLI, reusing its sole Coordinator and existing CSV worker/verifier; the native Codex experience and Owner acceptance are complete | Device integration is not implemented and will be defined for an actual task. |
 | Lean | Finite authority models and existing parity checks | Extend models and regressions for explicit semantics. |
 
-Historical reports retain their own code versions, environments, and test results. This documentation revision updates the architecture description and adds no runtime validation result.
+Historical reports retain their own code versions, environments, and test results. The [single Phase 3 implementation report][PHASE3] records exact tested commits, offline evidence, real native Codex calls, result-page checks, and Owner acceptance. Original task pins are retained.
 
 ## 16. Invariants and verification
 
@@ -596,8 +598,8 @@ A new scenario should explain how its goal and domain rules enter the system, wh
 | Phase | Deliverable | Status and dependencies |
 | --- | --- | --- |
 | 1 | Independent requirements, permissions, and plans; source-bound proposals; existing real workers and result acceptance | Accepted and merged through PR #4. |
-| 2 | One real local data task, a common model interface, and the first DeepSeek loop | Implementation approved. The execution contract specifies data, disclosure scope, call limits, and independent checks. |
-| 3 | An existing harness uses the same delegation and delivery semantics | Scope follows actual demand and integration evidence. |
+| 2 | One real local data task, a common model interface, and the first DeepSeek loop | Implemented and merged through PR #6. The Phase 2 report records the original live run, fixes, and verification. Owner experience and result acceptance remain pending. |
+| 3 | Native Codex retains its loop and completes the existing finite CSV task through ADOS | V0.4 has direct offline regression coverage and a completed native Codex experience through menu 7. The Owner accepted the candidate and approved merging on 2026-12-13. |
 | As needed | Dependency reuse, interaction suggestions, experience adoption | Validate in projects before extracting shared capabilities. |
 
 The [implementation plan](IMPLEMENTATION_PLAN.en.md) maintains the code map and dependencies. Each execution contract fixes scope, baseline, and acceptance. Domain rules start in profiles, repeated mechanical problems become tool, schema, or regression changes, and validated common needs enter the core.
@@ -624,9 +626,11 @@ These evaluations require the corresponding implementation and user tasks. Their
 
 - [Earlier architecture][ARCH]: the 2026-11-30 design baseline.
 - [Governed Local Work v0.1 architecture][RUNTIME] and [implementation report][REPORT]: behavior and validation for that version.
-- [Governed Proposals v0.2][GOV2] and [Phase 1 implementation report][PHASE1]: current proposal, coverage, control, and acceptance implementation.
+- [Governed Proposals v0.2][GOV2] and [Phase 1 implementation report][PHASE1]: template proposals, coverage, control, and acceptance implementation.
+- [Phase 2 execution contract][PHASE2CONTRACT] and [implementation report][PHASE2]: real CSV, model calls, independent checks, fixes, and original live evidence.
 - [Frozen Objective Contract][OBJECTIVE] and [Contract Kit](CONTRACT_KIT.md): shared-contract references.
-- Current code: [compiler][AD1], [authority][AD2], [EventStore][AD3], [coordinator][AD4], [profiles][AD5], [verifiers][AD6], [v1 reducer][AD7], [v2 reducer][V2REDUCER], and [coverage][COVERAGE].
+- Phase 1 code: [compiler][AD1], [authority][AD2], [EventStore][AD3], [coordinator][AD4], [profiles][AD5], [verifiers][AD6], [v1 reducer][AD7], [v2 reducer][V2REDUCER], and [coverage][COVERAGE].
+- Phase 2 code: [CSV compiler][P2COMPILER], [application entry][P2APPLICATION], [model interface][P2PROVIDER], [coordinator][P2COORDINATOR], [calibration profile][P2CALIBRATION], [verifier][P2VERIFIER], and [v3 reducer][P2REDUCER].
 
 ### 19.2 External references
 
@@ -689,3 +693,14 @@ Section 14 draws on static inspection of key paths at fixed commits and on offic
 [PHASE1]: https://github.com/ian-721/ados/blob/c5078830ec0cca1b22b3b84da04ba4a25f487059/prototype/ados-local/docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md
 [COVERAGE]: https://github.com/ian-721/ados/blob/c5078830ec0cca1b22b3b84da04ba4a25f487059/prototype/ados-local/src/governance/v2-coverage.ts
 [V2REDUCER]: https://github.com/ian-721/ados/blob/c5078830ec0cca1b22b3b84da04ba4a25f487059/prototype/ados-local/src/governance/v2-reducer.ts
+[PHASE2]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md
+[PHASE2CONTRACT]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md
+[P2COMPILER]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/compiler/calibration-task.ts
+[P2APPLICATION]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/application/governed-task.ts
+[P2PROVIDER]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/cognition/provider.ts
+[P2COORDINATOR]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/coordinator/governance.ts
+[P2CALIBRATION]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/profiles/calibration/index.ts
+[P2VERIFIER]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/verifiers/calibration.ts
+[P2REDUCER]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/governance/v3-reducer.ts
+
+[PHASE3]: ../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md

@@ -1,12 +1,14 @@
 # ADOS Local
 
-[English](README.md) · [项目介绍](../../README.zh-CN.md) · [整体架构](../../docs/ARCHITECTURE.md) · [当前状态](../../docs/STATUS.md) · [首阶段报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) · [阶段 2 报告](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)
+[English](README.md) · [项目介绍](../../README.zh-CN.md) · [整体架构](../../docs/ARCHITECTURE.md) · [当前状态](../../docs/STATUS.md) · [首阶段报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md) · [阶段 2 报告](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) · [阶段 3 报告](docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)
 
-**Governed Real Work v0.3** 将真实 CSV 任务与 DeepSeek 提案接入本地批准、执行、验证和成果验收链路。同一协调器和 SQLite 事件账本记录模型调用、科学效果及候选，通用接口将模型协议与任务控制分开。
+**Governed Harness v0.4** 将原生 Codex 接入已有本地治理链路。Codex 通过三个 MCP 工具读取任务、提出已注册操作、取得验证结果；ADOS 在同一协调器和事件账本中管理准入、worker 执行、证据及 Owner 决定。**2026 年 12 月 13 日**，Owner 完成这条真实流程并接受科学候选，已批准合并。离线验证与实际体验见[阶段 3 报告](docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)。
+
+**Governed Real Work v0.3** 保留 CSV／DeepSeek 路径，通过通用模型接口记录模型调用，并单独要求解释轮次。
 
 保留的 **Governed Proposals v0.2** 任务分别记录许可、交付要求与计划。持久保存的 `builtin_template` 提案选择有限操作，协调器将它绑定到具体 action 并跟踪效果。
 
-阶段 1 已通过 Owner 实际体验，于 2026 年 12 月 4 日通过 [PR #4](https://github.com/ian-721/ados/pull/4) 合并。[阶段 2 实施报告](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)记录首个真实 DeepSeek 闭环及后续数值、恢复修复，候选待 Owner 体验验收。已有 v0.1、v0.2 委托保持原有语义和 stored binding。
+阶段 1 已通过 Owner 实际体验，于 2026 年 12 月 4 日通过 [PR #4](https://github.com/ian-721/ados/pull/4) 合并。[阶段 2 实施报告](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)记录首个真实 DeepSeek 闭环及后续数值、恢复修复，候选待 Owner 体验验收。已有 v0.1–v0.3 委托保持原有语义和 stored binding。
 
 ## 可运行任务
 
@@ -15,10 +17,11 @@
 | 合成信号分析 | 读取固定 A/B CSV，做含截距的 OLS 线性拟合。 | 独立检查后的 JSON、SVG 和 HTML。最多两个逻辑效果，每个选中资源一次。 |
 | 一次性 Git 修复 | 创建本地 Git fixture，执行固定的减法改加法补丁，运行正数、负数和零值测试。 | 修复文件、实际 diff 和独立测试记录。一个逻辑效果；fixture 无 remote，使用隔离的 Git 配置。 |
 | 真实 CSV 校准 · 菜单 6 | 为所选 CSV 建立快照，取得 DeepSeek 提案，执行固定 OLS 拟合，再将已验证结果交给模型解释。 | 数值 JSON、逐行残差、图表、HTML、执行／验证记录和独立列出的模型解释。一个科学效果，最多四次模型发送尝试。 |
+| 原生 Codex 校准 · 菜单 7 | 接收针对公开 Norris 数据的原生工具提案，执行已有 OLS worker，返回独立验证后的结果。 | 五份科学产物和确定性结果回执。一个科学效果；Codex 管理自己的模型会话。 |
 
-业务许可从批准起有效 **60 分钟**；CSV 任务还在卡片上列出模型使用到期时间。后续每次操作仍经过当前准入检查。收紧可以缩小操作范围或降低效果次数上限；恢复沿用原范围、到期时间和已耗额度。额度衡量逻辑业务效果次数，金额与 CPU 使用量另有含义。
+业务许可从批准起有效 **60 分钟**；菜单 6 的任务还在卡片上列出模型使用到期时间。后续每次操作仍经过当前准入检查。收紧可以缩小操作范围或降低效果次数上限；恢复沿用原范围、到期时间和已耗额度。额度衡量逻辑业务效果次数，金额与 CPU 使用量另有含义。
 
-运行时信任本地 OS 用户和宿主。worker 只接收固定请求，不持有 Owner 终端或治理数据库句柄；同一用户下的恶意代码不在这个进程边界的隔离能力内。离线模板使用固定输入和方法；校准任务固定本次所选输入快照、方法与模型绑定。
+运行时信任本地 OS 用户和宿主。worker 只接收固定请求，不持有 Owner 终端或治理数据库句柄；同一用户下的恶意代码不在这个进程边界的隔离能力内。离线模板使用固定输入和方法；校准任务固定输入快照与方法。菜单 6 还固定模型绑定；菜单 7 使用 Codex 自己的账户和提供方。
 
 ## 运行离线原型
 
@@ -46,7 +49,21 @@ npm.cmd run governance
 
 每条命令成功后再运行下一条。`npm ci --ignore-scripts` 跳过依赖安装钩子，单独运行的 `prebuild-install` 没有编译回退。如果官方预编译文件不可用，停止安装并保留 `package.json`、`package-lock.json` 和 `.node-version`。
 
-使用新检出目录及独立的 `.ados-local/`。其它安装的数据库、设备密钥与批准记录留在原位置。离线任务和已有成果查看无需 API key。执行菜单 **6** 需要在本地进程环境中配置 `DEEPSEEK_API_KEY`。普通任务执行不需要 Lean、浏览器扩展、Native Host 注册或服务器。控制台使用中文，下列命令名称与英文文档一致。
+使用新检出目录及独立的 `.ados-local/`。其它安装的数据库、设备密钥与批准记录留在原位置。离线任务和已有成果查看无需 API key。执行菜单 **6** 需要在本地进程环境中配置 `DEEPSEEK_API_KEY`。菜单 **7** 需要已安装的 Codex CLI，并在 ADOS 进程内打开临时 loopback MCP 连接。普通任务执行不需要 Lean、浏览器扩展、Native Host 注册或独立服务器。控制台使用中文，下列命令名称与英文文档一致。
+
+### 新建 v0.4：通过原生 Codex 校准
+
+沿用 `npm run governance` 入口，以及已安装 Codex CLI 的现有账户、模型和提供方。
+
+1. 选择 **7：通过 Codex 使用公开 Norris 校准任务**，核对固定公开输入、一次 OLS 操作、五份科学产物和 60 分钟许可。
+2. 选择“批准所示任务并打开 Codex 连接”。此时只打开临时 MCP 接口并显示命令，不启动模型请求或 worker。
+3. 保持 ADOS 运行，在另一终端执行生成的完整 `codex -C "..."` 命令，处理 Codex 的项目 trust 与工具调用确认。输入：“使用连接的 ADOS 任务完成校准，读取验证结果，解释拟合情况和限制。”
+4. Codex 使用 `ados_get_task`、`ados_submit_proposal` 和 `ados_read_result`。ADOS 检查提议的操作，执行一次已有 worker，再独立验证产物。
+5. 返回 ADOS，按回车刷新，用 `report` 查看产物，再选择 `accept` 或 `reject`。`q` 有序关闭会话。
+
+科学候选包含 `analysis.json`、`residuals.csv`、`fit.svg`、`residuals.svg` 和 `report.html`，另有执行与验证记录。Codex 的解释保留在原对话中。`pause` 关闭新增 ADOS 准入，已启动 worker 可完成；Codex 自身会话和权限仍由 Codex 管理。`connect` 显示连接命令；`continue` 核对当前条件后继续指定的已保存 source 或未派发 intent。
+
+Owner 于 2026 年 12 月 13 日接受了这条流程。准确范围与证据见[阶段 3 合同](docs/GOVERNED_HARNESS_PHASE3_EXECUTION_CONTRACT.md)及[实施报告](docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)。
 
 ### 新建 v0.3：真实 CSV 校准与 DeepSeek
 
@@ -134,7 +151,7 @@ npm run governance -- open <delegation-id>
 
 PowerShell 按需使用 `npm.cmd`。`status` 校验并读取已有库，不作业务变更或迁移。SQLite 只读打开 WAL 数据库时可能创建 WAL／SHM 锁侧文件，账本和投影内容保持不变。
 
-v0.3 的 `open` 先显示只读历史，不获取写入租约或重新核验产物。选择“进入当前任务操作”后才取得租约并核验证据，此时仍不启动工作。保留的 v0.1/v0.2 `open` 路径在进入时取得租约并核验证据。推进须明确使用 `continue`（符合条件的 OPEN 任务）或 `resume`（暂停任务）。菜单 **3** 为真实 Owner 任务提供这些入口，合成测试记录不进入该列表。
+v0.3、v0.4 的 `open` 先显示只读历史，不获取写入租约或重新核验产物。选择“进入当前任务操作”后才取得租约并核验证据，此时仍不启动工作。保留的 v0.1/v0.2 `open` 路径在进入时取得租约并核验证据。v0.3 推进须明确使用 `continue`（符合条件的 OPEN 任务）或 `resume`（暂停任务）。v0.4 的 `resume` 恢复原许可但不派发，`continue` 明确推进已保存的工作。菜单 **3** 为真实 Owner 任务提供这些入口，合成测试记录不进入该列表。
 
 如果准入已经提交，而首次派发受阻或中断，“尝试恢复未派发动作（重新检查）”会在核对当前许可后，尝试派发原 `INTENT_RECORDED` effect，保留原效果身份及预留额度。暂停任务使用“恢复原许可并重新检查”。重开或重复提交提案只认回已有记录；`DISPATCHING`、`RUNNING` 和 `UNKNOWN` 效果不进入首次派发恢复路径。
 
@@ -144,20 +161,21 @@ v0.3 在提案来源已经提交后发生中断，显式继续会复用原 sourc
 
 ### 文件与恢复
 
-治理运行目录为 `.ados-local/governance-v1/`：
+v0.1–v0.3 任务使用 `.ados-local/governance-v1/`；菜单 7 的 v0.4 任务使用 `.ados-local/governance-phase3/`。两者使用同一存储实现：
 
 | 路径 | 用途 |
 | --- | --- |
 | `state.sqlite` | 事件、投影、租约与效果身份。 |
-| `inputs/` | v0.3 任务的内容绑定 CSV 快照。 |
-| `model-evidence/` | 确切请求正文、完整响应或已记录的响应前缀。 |
+| `inputs/` | v0.3/v0.4 任务的内容绑定 CSV 快照。 |
+| `model-evidence/` | v0.3 的确切请求正文、完整响应或已记录的响应前缀。 |
+| `connections/` | v0.4 临时 Codex 项目配置；关闭连接时移除未被用户修改的生成配置。 |
 | `runs/` | 每个任务／效果的 worker 输出、回执与验证产物。 |
 | `views/` | 生成的只读 HTML 快照。 |
 | `scenario-results.json` | 合成场景套件生成的派生索引。 |
 
-物理格式为 `governance-store/v0.1`，由 `0007_governance_v1.sql` 初始化。v0.1/v0.2/v0.3 记录共用这些表，由显式记录／事件版本决定语义；阶段 1、2 均未新增 SQL migration。无标记或不属于此格式的数据库以 `STORE_KIND_MISMATCH` 拒绝，首次初始化在标记提交前中断也可能产生该错误。
+物理格式为 `governance-store/v0.1`，由 `0007_governance_v1.sql` 初始化。v0.1–v0.4 记录使用这些表，由显式记录／事件版本决定语义；阶段 1–3 均未新增 SQL migration。无标记或不属于此格式的数据库以 `STORE_KIND_MISMATCH` 拒绝，首次初始化在标记提交前中断也可能产生该错误。
 
-当前程序明确分派 v1/v2/v3，拒绝未知版本；旧构建拒绝其不支持的记录版本。恢复旧任务时，保留完整账本和产物，使用兼容备份与原构建。恢复数据库不会撤销外部已经发生的效果。
+当前程序明确分派 v1/v2/v3/v4，拒绝未知版本；旧构建拒绝其不支持的记录版本。恢复旧任务时，保留完整账本和产物，使用兼容备份与原构建。恢复数据库不会撤销外部已经发生的效果。
 
 恢复通过绑定回执和独立产物检查认回已完成效果；缺少或冲突的证据保持未决或失败。SQLite 提交与 OS 进程创建是独立操作，历史 PID 本身不足以确认或终止孤儿 worker。[运行时架构](docs/GOVERNANCE_ARCHITECTURE_V0.1.md)详述这些事务与观察边界。
 
@@ -171,7 +189,7 @@ npm run verify:governance
 
 该入口运行 TypeScript 类型检查和构建、离线 Node 测试、实际执行的 TypeScript/Lean 对照、扩展测试、九份协议快照检查，以及产生真实产物的合成控制场景。普通治理任务不调用 Lean。
 
-[阶段 2 报告](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)记录 CSV／模型实现、真实调用证据及审查修复；[首阶段报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)保留原验证版本和已验收体验。更早的 Windows、Linux 检查保留在 [v0.1 报告](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)，各报告标明构建和实际验证范围。常规测试入口使用离线模型 fixture，不产生付费模型调用。
+[阶段 3 报告](docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)记录原生 Codex 实现、调用身份修复、真实 Owner 验收及验证范围：Windows 主测试 384 项、Linux 受影响测试 24 项，并单独标明独立审查的重跑结果。[阶段 2 报告](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)记录 CSV／模型实现、真实调用证据及审查修复；[首阶段报告](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.md)保留原验证版本和已验收体验。更早的 Windows、Linux 检查保留在 [v0.1 报告](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md)，各报告标明构建和实际验证范围。常规测试入口使用离线模型 fixture，不产生付费模型调用。
 
 形式证明覆盖所述顺序授权模型，共享可执行场景比较指定的 TypeScript/Lean 行为。存储、进程与科学结果另有测试和检查。取消测试通过标记为 `INJECTED_CHECKPOINT_WAIT` 的暂停点，让短时 worker 的竞态能够被观察。
 

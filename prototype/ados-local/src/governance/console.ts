@@ -15,12 +15,16 @@ import type { AnyGovernanceRecord } from './version-dispatcher.js';
 import { governanceDecisionDigestV2, type GovernanceReceiptV2, type GovernanceDecisionV2, type GovernanceRecordV2 } from './v2-types.js';
 import { buildGovernanceV2View, renderGovernanceV2Console, renderGovernanceV2Brief } from './v2-view.js';
 import { assertCurrentV2Preview, displayedV2DecisionIsCurrent, makeOwnerReceiptV2, parseResourceSelection, prepareConsoleDecisionV2, renderConsoleDecisionV2, renderApprovalV2 } from './console-v2.js';
-import { GovernedTaskApplication, type DecisionPreview } from '../application/governed-task.js';
+import { GovernedTaskApplication, readTaskList, type DecisionPreview } from '../application/governed-task.js';
 import { authenticateLocalOwner, authenticateSyntheticController } from '../application/owner-context.js';
 import { configuredDeepSeekBinding, configuredModelServices } from '../application/model-configuration.js';
 import { buildGovernanceV3View, renderGovernanceV3Brief, renderGovernanceV3Console } from './v3-view.js';
 import { displayedV3DecisionIsCurrent, renderApprovalV3, renderDecisionV3 } from './console-v3.js';
 import { governanceCardDigestV3, type GovernanceRecordV3 } from './v3-types.js';
+import { buildGovernanceV4View, renderGovernanceV4Brief, renderGovernanceV4Console } from './v4-view.js';
+import { displayedV4DecisionIsCurrent, renderApprovalV4, renderDecisionV4 } from './console-v4.js';
+import type { GovernanceRecordV4 } from './v4-types.js';
+import { openTaskMcp, type TaskMcpConnection } from '../adapters/mcp/server.js';
 
 export function requireOwnerChannel(): void {
   if (process.stdin.isTTY !== true || process.stdout.isTTY !== true) throw new Error("OWNER_CHANNEL_REQUIRED:请在本地交互终端运行 npm run governance；管道、环境变量或自动 yes 均不能批准。");
@@ -97,6 +101,7 @@ interface ConsoleTestHost extends GovernanceTestHost {
   readonly onCoordinator?: (coordinator: GovernanceCoordinator) => void;
   readonly openReport?: (path: string) => Promise<void>;
   readonly modelServices?: GovernanceModelServices;
+  readonly onConnection?: (connection: TaskMcpConnection) => void;
 }
 interface ConsoleSessionOptions {
   readonly packageRoot?: string;
@@ -116,6 +121,11 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
   const lines: string[] = [];
   let ended = false, wake: (() => void) | undefined;
   let coordinator: GovernanceCoordinator | undefined;
+  const phase3Root = options.runtimeRoot ?? join(packageRoot, '.ados-local/governance-phase3');
+  const historyRoots = options.runtimeRoot ? [options.runtimeRoot] : [join(packageRoot, '.ados-local/governance-v1'), phase3Root];
+  const observedTasks = () => historyRoots.flatMap(runtimeRoot => readTaskList(packageRoot, runtimeRoot).map(record => ({ record, runtimeRoot })));
+  const connections = new Map<GovernanceCoordinator, TaskMcpConnection>();
+  const connecting = new Map<GovernanceCoordinator, Promise<TaskMcpConnection>>();
   const applications = new WeakMap<GovernanceCoordinator, GovernedTaskApplication>();
   const application = (host: GovernanceCoordinator): GovernedTaskApplication => {
     let app = applications.get(host); if (!app) { app = new GovernedTaskApplication(host); applications.set(host, app); } return app;
@@ -177,15 +187,23 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
   const closeHost = (host: GovernanceCoordinator): Promise<void> => {
     const existing = closing.get(host);
     if (existing) return existing;
+    if (taskHosts.has(host)) {
+      try { if (host.currentRecord().schema_version === 'governance-delegation/v0.4') application(host).closeAdmission(); }
+      catch (error) { if (!(error instanceof Error && error.message === 'INVALID_INPUT:no delegation open')) throw error; }
+    }
+    connections.get(host)?.invalidate();
     const stopped = (async () => {
       try {
+        const pending = connecting.get(host);
+        const connection = connections.get(host) ?? (pending ? await pending : undefined);
+        if (connection) { connection.invalidate(); await connection.close(); }
         if (taskHosts.has(host)) {
           let record: AnyGovernanceRecord | undefined;
           try { record = host.currentRecord(); }
           catch (error) { if (!(error instanceof Error && error.message === 'INVALID_INPUT:no delegation open')) throw error; }
           // close() already pauses unfinished work. An unaccepted candidate must
           // retain the same leave-task consequence, using the existing control API.
-          if (record?.control_state === 'OPEN' && record.grant !== null && record.candidate !== null && record.schema_version !== 'governance-delegation/v0.3') {
+          if (record?.control_state === 'OPEN' && record.grant !== null && record.candidate !== null && record.schema_version !== 'governance-delegation/v0.3' && record.schema_version !== 'governance-delegation/v0.4') {
             const reason = 'Leave task: pause new admission; not acceptance';
             if (record.schema_version === 'governance-delegation/v0.2') {
               await host.controlV2(receiptV2(record, prepareConsoleDecisionV2(record, 'pause', ''), reason));
@@ -205,21 +223,42 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
     closing.set(host, stopped);
     return stopped;
   };
-  const createHost = (): GovernanceCoordinator => {
-    const host = new GovernanceCoordinator({ packageRoot, modelServices: options.testHost?.modelServices ?? configuredModelServices(), ...(options.testHost ? { testHost: options.testHost, runtimeRoot: options.runtimeRoot } : {}) });
+  const createHost = (runtimeRoot = options.runtimeRoot): GovernanceCoordinator => {
+    const host = new GovernanceCoordinator({ packageRoot, modelServices: options.testHost?.modelServices ?? configuredModelServices(), ...(runtimeRoot ? { runtimeRoot } : {}), ...(options.testHost ? { testHost: options.testHost } : {}) });
     options.testHost?.onCoordinator?.(host); return host;
+  };
+  const connectTask = async (host: GovernanceCoordinator): Promise<void> => {
+    if (ended || closing.has(host)) return;
+    let connection = connections.get(host);
+    if (!connection) {
+      const record = host.currentV4();
+      if (!buildGovernanceV4View(record).available_actions.includes('connect')) throw new Error('AUTHORITY_CLOSED:先批准或恢复当前许可');
+      let pending = connecting.get(host);
+      if (!pending) {
+        pending = openTaskMcp({ port: application(host).agentPort(record.delegation_id), runtimeRoot: host.runtimeRoot, taskId: record.delegation_id });
+        connecting.set(host, pending);
+      }
+      try { connection = await pending; } finally { connecting.delete(host); }
+      connections.set(host, connection);
+      if (ended || closing.has(host)) { connection.invalidate(); await connection.close(); return; }
+      options.testHost?.onConnection?.(connection);
+    }
+    output(`临时 Codex 连接已打开。请保持本 ADOS 终端运行，在另一终端执行：\n${terminalSafeText(connection.command)}\n`);
+    output('在原生 Codex 中请求：“使用连接的 ADOS 任务完成校准，读取验证结果，解释拟合情况和限制。”\n');
+    output('Codex 的项目 trust 提示由你决定。ADOS 尚未自动发起提案或模型请求；可随时 pause、cancel 或 q。\n');
+    output('Codex 返回后，在此按回车刷新候选，或输入 report 查看当前成果；接受仍需在本终端明确选择。\n');
   };
   const openObserved = async (host: GovernanceCoordinator, record: AnyGovernanceRecord): Promise<boolean> => {
     try { assertConsoleBinding(record, packageRoot); }
     catch (error) {
       errorText(error);
       output('以下为原账本历史观察，未获取写 lease、未重新核验或恢复执行。\n');
-      output(record.schema_version === 'governance-delegation/v0.3' ? renderGovernanceV3Console(buildGovernanceV3View(record)) : record.schema_version === 'governance-delegation/v0.2' ? renderGovernanceV2Console(buildGovernanceV2View(record)) : renderGovernanceConsole(buildGovernanceView(record)));
+      output(record.schema_version === 'governance-delegation/v0.4' ? renderGovernanceV4Console(buildGovernanceV4View(record)) : record.schema_version === 'governance-delegation/v0.3' ? renderGovernanceV3Console(buildGovernanceV3View(record)) : record.schema_version === 'governance-delegation/v0.2' ? renderGovernanceV2Console(buildGovernanceV2View(record)) : renderGovernanceConsole(buildGovernanceView(record)));
       return false;
     }
-    if (record.schema_version === 'governance-delegation/v0.3') {
+    if (record.schema_version === 'governance-delegation/v0.3' || record.schema_version === 'governance-delegation/v0.4') {
       output('只读历史观察：没有恢复模型或 worker；下列检查状态属于原记录，尚未重新核验。\n');
-      output(renderGovernanceV3Console(buildGovernanceV3View(record)));
+      output(record.schema_version === 'governance-delegation/v0.4' ? renderGovernanceV4Console(buildGovernanceV4View(record)) : renderGovernanceV3Console(buildGovernanceV3View(record)));
       while (true) {
         const answer = await read('ADOS 历史 · 1 进入当前任务操作（重新核验；不自动执行）／back／q> ');
         if (answer === '1' || answer === 'operate') break;
@@ -238,27 +277,38 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
         if (!coordinator) coordinator = createHost();
         let profile: string | undefined, selection: Selection | undefined;
         if (next === 'selected') { next = 'menu'; }
-        else if (initialId) { const id = initialId; initialId = undefined; if (!await openObserved(coordinator, application(coordinator).read(id))) continue; }
+        else if (initialId) { const id = initialId; initialId = undefined; const found = observedTasks().find(item => item.record.delegation_id === id); if (!found) throw new Error('INVALID_INPUT:未找到任务'); if (resolve(coordinator.runtimeRoot) !== resolve(found.runtimeRoot)) { await closeHost(coordinator); coordinator = createHost(found.runtimeRoot); } if (!await openObserved(coordinator, found.record)) continue; }
         else {
           let choice = next === 'list' ? '3' : '';
           next = 'menu';
-          while (!['1', '2', '3', '4', '5', '6'].includes(choice)) {
-            output('\nADOS 主菜单\n1  信号演示：选择要交付的拟合结果\n2  软件演示：固定加法修复\n3  已有任务（仅观察，不自动恢复）\n4  历史 v0.1 信号模板\n5  历史 v0.1 软件模板\n6  真实测量数据校准（DeepSeek）\nq  退出整个程序\n');
+          while (!['1', '2', '3', '4', '5', '6', '7'].includes(choice)) {
+            output('\nADOS 主菜单\n1  信号演示：选择要交付的拟合结果\n2  软件演示：固定加法修复\n3  已有任务（仅观察，不自动恢复）\n4  历史 v0.1 信号模板\n5  历史 v0.1 软件模板\n6  真实测量数据校准（DeepSeek）\n7  通过 Codex 使用公开 Norris 校准任务\nq  退出整个程序\n');
             choice = await read('ADOS 主菜单> ');
             if (/^npm(?:\.cmd)? run governance$/.test(choice)) output('你已在 ADOS 内。任务中输入 menu 返回主菜单；q 才退出到 PowerShell。\n');
-            else if (!['1', '2', '3', '4', '5', '6'].includes(choice)) output('请选择显示的 1–6 或 q；尚未创建任务。\n');
+            else if (!['1', '2', '3', '4', '5', '6', '7'].includes(choice)) output('请选择显示的 1–7 或 q；尚未创建任务。\n');
           }
           if (choice === '3') {
-            const records = application(coordinator).list().filter(record => record.seed.synthetic === Boolean(options.testHost));
+            const entries = observedTasks().filter(item => item.record.seed.synthetic === Boolean(options.testHost));
+            const records = entries.map(item => item.record);
             if (!records.length) { output('尚无可打开的任务；返回主菜单。\n'); continue; }
             output('任务列表（打开只观察；旧构建绑定不匹配时保留旧任务，使用对应原构建）\n');
             records.forEach((record, index) => output(`${index + 1}  ${record.schema_version === 'governance-delegation/v0.2' ? terminalSafeText(buildGovernanceV2View(record).delivery_title) : terminalSafeText(record.seed.goal)} · ${record.control_state} · ${record.acceptance}\n`));
             let index = -1;
             while (index < 0 || index >= records.length) { const value = await read('ADOS 任务列表 · 序号／back／q> '); index = /^[1-9]\d*$/.test(value) ? Number(value) - 1 : -1; if (index < 0 || index >= records.length) output('无此序号，请按上方列表选择；没有打开或控制任务。\n'); }
-            const record = records[index]!, current = application(coordinator).list().find(item => item.delegation_id === record.delegation_id);
+            const record = records[index]!, entry = entries[index]!, current = readTaskList(packageRoot, entry.runtimeRoot).find(item => item.delegation_id === record.delegation_id);
             if (!current || current.last_event_hash !== record.last_event_hash) { output('任务列表已变化，请重新选择。\n'); next = 'list'; continue; }
+            if (resolve(coordinator.runtimeRoot) !== resolve(entry.runtimeRoot)) { await closeHost(coordinator); coordinator = createHost(entry.runtimeRoot); }
             if (!await openObserved(coordinator, record)) continue;
           } else if (choice === '4' || choice === '5') coordinator.create(choice === '4' ? SIGNAL_PROFILE : SOFTWARE_PROFILE);
+          else if (choice === '7') {
+            if (resolve(coordinator.runtimeRoot) !== resolve(phase3Root)) { await closeHost(coordinator); coordinator = createHost(phase3Root); }
+            output('准备公开 NIST Norris 校准任务；下方完整卡片等待明确批准，尚未打开连接或执行。\n');
+            await application(coordinator).prepareExternal({
+              userRequest: '对公开 Norris 数据做带截距线性校准，保留全部观测，交付拟合、残差与数据限制；不作仪器合格判定。',
+              inputPath: join(packageRoot, 'fixtures/calibration/norris-calibration.csv'),
+              metadata: { x_label: 'NIST 测量值', y_label: '客户仪器测量值', x_unit: '来源未说明', y_unit: '来源未说明', source_note: 'NIST StRD Norris；公开臭氧监测仪校准实测数据；保留 36 对观测；原 y x 列序转换为 x,y。' },
+            });
+          }
           else if (choice === '6') {
             const fixture = join(packageRoot, 'fixtures/calibration/norris-calibration.csv');
             output('选择一个 x,y CSV；只在本地准备内容绑定快照，批准前不调用模型。回车选择随包附带的公开 NIST Norris 实测数据。\n');
@@ -311,13 +361,25 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
             const displayed = host.currentRecord();
             const v2 = displayed.schema_version === 'governance-delegation/v0.2';
             const v3 = displayed.schema_version === 'governance-delegation/v0.3';
+            const v4 = displayed.schema_version === 'governance-delegation/v0.4';
             const view = v2 ? buildGovernanceV2View(displayed) : null;
             const view3 = v3 ? buildGovernanceV3View(displayed) : null;
-            if (v3) output(displayed.grant === null && displayed.control_state === 'OPEN' ? renderApprovalV3(displayed, join(host.runtimeRoot, 'runs')) : renderGovernanceV3Brief(view3!));
+            const view4 = v4 ? buildGovernanceV4View(displayed) : null;
+            if (v4) output(displayed.grant === null && displayed.control_state === 'OPEN' ? renderApprovalV4(displayed, join(host.runtimeRoot, 'runs')) : renderGovernanceV4Brief(view4!));
+            else if (v3) output(displayed.grant === null && displayed.control_state === 'OPEN' ? renderApprovalV3(displayed, join(host.runtimeRoot, 'runs')) : renderGovernanceV3Brief(view3!));
             else if (view && displayed.grant === null && displayed.control_state === 'OPEN') output(renderApprovalV2(displayed as GovernanceRecordV2, join(host.runtimeRoot, 'runs')));
             else output(view ? renderGovernanceV2Brief(view) : renderGovernanceConsole(buildGovernanceView(displayed as GovernanceRecord)));
             const actions: [string, string][] = [];
-            if (view3) {
+            if (view4) {
+              if (view4.available_actions.includes('approve')) actions.push(['approve', '批准所示任务并打开 Codex 连接']);
+              actions.push(['report', '查看成果（只读）']);
+              if (view4.available_actions.includes('accept')) actions.push(['accept', '接受当前科学候选'], ['reject', '拒绝当前候选']);
+              if (view4.available_actions.includes('resume')) actions.push(['resume', '恢复原许可（不自动派发）']);
+              if (view4.available_actions.includes('connect')) actions.push(['connect', connections.has(host) ? '显示当前 Codex 连接命令' : '打开 Codex 连接（不自动派发）']);
+              if (view4.available_actions.includes('continue')) actions.push(['continue', '显式继续已保存来源或动作']);
+              if (view4.available_actions.includes('pause')) actions.push(['pause', '暂停新增业务（保留结果读取）']);
+              if (view4.available_actions.includes('cancel')) actions.push(['cancel', '取消任务并请求终止']);
+            } else if (view3) {
               if (view3.available_actions.includes('approve')) actions.push(['approve', '批准所示任务与模型披露并开始']);
               actions.push(['report', '查看成果（只读）']);
               if (view3.available_actions.includes('accept')) actions.push(['accept', '接受完整候选'], ['reject', '拒绝当前候选']);
@@ -341,12 +403,12 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
             if (!input) continue;
             if (/^npm(?:\.cmd)? run governance$/.test(input)) { output('当前已在 ADOS；menu 返回主菜单，new 新任务，q 退出到 PowerShell。\n'); continue; }
             try {
-              const explicitlyTypedStop = v3 && (input === 'pause' || input === 'cancel');
+              const explicitlyTypedStop = (v3 || v4) && (input === 'pause' || input === 'cancel');
               if (/^\d+$/.test(input)) {
                 const index = Number(input) - 1;
                 if (!actions[index]) throw new Error('INVALID_INPUT:请选择本次显示的序号');
                 const current = host.currentRecord();
-                const sameCard = current.schema_version === 'governance-delegation/v0.3' && displayed.schema_version === current.schema_version ? displayedV3DecisionIsCurrent(displayed, current) : current.schema_version === 'governance-delegation/v0.2' && displayed.schema_version === current.schema_version
+                const sameCard = current.schema_version === 'governance-delegation/v0.4' && displayed.schema_version === current.schema_version ? displayedV4DecisionIsCurrent(displayed, current) : current.schema_version === 'governance-delegation/v0.3' && displayed.schema_version === current.schema_version ? displayedV3DecisionIsCurrent(displayed, current) : current.schema_version === 'governance-delegation/v0.2' && displayed.schema_version === current.schema_version
                   ? displayedV2DecisionIsCurrent(displayed, current) : current.schema_version === 'governance-delegation/v0.1' && displayed.schema_version === current.schema_version && displayedDecisionIsCurrent(displayed, current);
                 if (!sameCard || JSON.stringify(current.effects) !== JSON.stringify(displayed.effects)) { output('菜单已过期；请核对刷新后的操作重新选择，未执行旧序号。\n'); continue; }
                 input = actions[index]![0];
@@ -354,9 +416,25 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
               if (input === 'quit') throw EXIT;
               if (['new', 'list', 'menu'].includes(input)) { next = input === 'list' ? 'list' : 'menu'; stay = false; continue; }
               if (input === 'report' || input === '查看成果') { const path = await Promise.race([openGovernanceReport(host, options.testHost?.openReport), ending.then(() => { throw EXIT; })]); if (ended) throw EXIT; output(`已请求打开只读成果页：${terminalSafeText(path)}\n`); continue; }
-              if (input === 'inspect') { output(v3 ? renderGovernanceV3Console(buildGovernanceV3View(host.currentV3())) : view ? renderGovernanceV2Console(buildGovernanceV2View(host.currentV2())) : renderGovernanceConsole(buildGovernanceView(host.current()))); output(`只读成果页：${terminalSafeText(host.report())}\n`); continue; }
-              if (input === 'help') { output(v3 ? '本任务使用固定输入快照、OLS 方法与模型绑定。可 approve、pause、resume、continue、cancel、accept、reject；改变输入或模型需要新任务和重新批准。\n' : '也可输入 change、require、plan、restrict quota；缺参数会引导补充。confirm 只确认当前预览，discard 放弃。\n'); continue; }
-              if (v3) {
+              if (input === 'inspect') { output(v4 ? renderGovernanceV4Console(buildGovernanceV4View(host.currentV4())) : v3 ? renderGovernanceV3Console(buildGovernanceV3View(host.currentV3())) : view ? renderGovernanceV2Console(buildGovernanceV2View(host.currentV2())) : renderGovernanceConsole(buildGovernanceView(host.current()))); output(`只读成果页：${terminalSafeText(host.report())}\n`); continue; }
+              if (input === 'help') { output(v4 ? '本任务只有固定公开 Norris 输入和既有 OLS 操作。approve 开放临时连接但不执行；connect 显示连接命令；continue 只恢复已保存工作；pause、resume、cancel、accept、reject 均绑定当前卡片。\n' : v3 ? '本任务使用固定输入快照、OLS 方法与模型绑定。可 approve、pause、resume、continue、cancel、accept、reject；改变输入或模型需要新任务和重新批准。\n' : '也可输入 change、require、plan、restrict quota；缺参数会引导补充。confirm 只确认当前预览，discard 放弃。\n'); continue; }
+              if (v4) {
+                const current = host.currentV4();
+                if (!explicitlyTypedStop && !displayedV4DecisionIsCurrent(displayed as GovernanceRecordV4, current)) { output('卡片已更新；请核对后重新选择。本次未记录决定。\n'); continue; }
+                const space = input.indexOf(' '), command = space < 0 ? input : input.slice(0, space);
+                let reason = space < 0 ? '' : input.slice(space + 1).trim();
+                if (!buildGovernanceV4View(current).available_actions.includes(command)) throw new Error('AUTHORITY_CLOSED:该动作当前不可用；暂停任务先 resume');
+                if (command === 'connect') { await connectTask(host); continue; }
+                if (!['approve', 'pause', 'resume', 'continue', 'cancel', 'accept', 'reject'].includes(command)) throw new Error('INVALID_INPUT:请选择当前显示的动作');
+                if (command === 'reject' && !reason) reason = await read('ADOS 拒绝原因（不可为空；back／q）> ');
+                if (command === 'reject' && !reason) throw new Error('INVALID_INPUT:拒绝原因不可为空');
+                const app = application(host), preview = app.preview(current.delegation_id, command as DecisionPreview['actionId']);
+                output(renderDecisionV4(preview));
+                await app.applyOwnerDecision(ownerContext(), preview, reason || `明确选择 ${command}`);
+                if (ended) throw EXIT;
+                if (command === 'approve') await connectTask(host);
+                host.report();
+              } else if (v3) {
                 const current = host.currentV3();
                 // A freshly typed stop command is a new narrowing intent; bind it to
                 // the current preview below. Old numbered menus still fail above.
@@ -463,9 +541,10 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
 export async function governanceMain(args: readonly string[], packageRoot = process.cwd()): Promise<void> {
   if (args[0] === 'status') {
     if (!args[1] || args.length > 3 || (args[2] !== undefined && args[2] !== '--json')) throw new Error('INVALID_INPUT:governance status <delegation-id> [--json]');
-    const record = readGovernanceRecordStatus(packageRoot, args[1]);
-    const view = record.schema_version === 'governance-delegation/v0.3' ? buildGovernanceV3View(record) : record.schema_version === 'governance-delegation/v0.2' ? buildGovernanceV2View(record) : buildGovernanceView(record);
-    process.stdout.write(args[2] === '--json' ? JSON.stringify(view, null, 2) + '\n' : record.schema_version === 'governance-delegation/v0.3' ? renderGovernanceV3Console(buildGovernanceV3View(record)) : record.schema_version === 'governance-delegation/v0.2' ? renderGovernanceV2Console(buildGovernanceV2View(record)) : renderGovernanceConsole(buildGovernanceView(record)));
+    const record = [join(packageRoot, '.ados-local/governance-v1'), join(packageRoot, '.ados-local/governance-phase3')].flatMap(root => readTaskList(packageRoot, root)).find(item => item.delegation_id === args[1]);
+    if (!record) throw new Error('INVALID_INPUT:未找到任务');
+    const view = record.schema_version === 'governance-delegation/v0.4' ? buildGovernanceV4View(record) : record.schema_version === 'governance-delegation/v0.3' ? buildGovernanceV3View(record) : record.schema_version === 'governance-delegation/v0.2' ? buildGovernanceV2View(record) : buildGovernanceView(record);
+    process.stdout.write(args[2] === '--json' ? JSON.stringify(view, null, 2) + '\n' : record.schema_version === 'governance-delegation/v0.4' ? renderGovernanceV4Console(buildGovernanceV4View(record)) : record.schema_version === 'governance-delegation/v0.3' ? renderGovernanceV3Console(buildGovernanceV3View(record)) : record.schema_version === 'governance-delegation/v0.2' ? renderGovernanceV2Console(buildGovernanceV2View(record)) : renderGovernanceConsole(buildGovernanceView(record)));
     return;
   }
   if (args.length && (args[0] !== 'open' || args.length !== 2)) throw new Error('INVALID_INPUT:使用 governance、governance open <id> 或 governance status <id> --json');

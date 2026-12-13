@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { PassThrough, Writable } from 'node:stream';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { governanceConsoleSession } from '../src/governance/console.js';
+import { GovernanceCoordinator, readGovernanceRecordStatus, type GovernanceTestHost } from '../src/coordinator/governance.js';
+import type { TaskMcpConnection } from '../src/adapters/mcp/server.js';
+import { buildGovernanceV4View } from '../src/governance/v4-view.js';
+import { fakeServices } from './governance-v3-support.js';
+import { testRuntime } from './governance-support.js';
+
+async function until(check: () => boolean, label: string): Promise<void> {
+  const deadline = Date.now() + 20000;
+  while (!check()) { if (Date.now() > deadline) throw new Error(`Timed out: ${label}`); await new Promise(done => setTimeout(done, 10)); }
+}
+function session(label: string, settings: { runtimeRoot?: string; openId?: string; testHost?: Partial<GovernanceTestHost> } = {}) {
+  const input = new PassThrough(); let text = '', failure: unknown;
+  const fixture = fakeServices(), hosts: GovernanceCoordinator[] = [], connections: TaskMcpConnection[] = [], opened: string[] = [];
+  const runtimeRoot = settings.runtimeRoot ?? testRuntime(`phase3-console-${label}`);
+  const output = new Writable({ write(chunk, _encoding, done) { text += chunk.toString(); done(); } });
+  const done = governanceConsoleSession({ input, output, runtimeRoot, ...(settings.openId ? { openId: settings.openId } : {}),
+    testHost: { synthetic: true, ...settings.testHost, modelServices: fixture.services,
+      onCoordinator: host => hosts.push(host), onConnection: connection => connections.push(connection), openReport: async path => { opened.push(path); } } })
+    .catch(error => { failure = error; });
+  const send = async (line: string, expected = 'ADOS 当前任务> '): Promise<string> => {
+    const start = text.length; input.write(line + '\n');
+    await until(() => text.slice(start).includes(expected) || failure !== undefined, `console input ${line}`);
+    if (failure) throw failure; return text.slice(start);
+  };
+  return { input, done, runtimeRoot, connections, opened, send, text: () => text, host: () => hosts.at(-1)!, sent: fixture.sent,
+    finish: async () => { input.end(); await done; if (failure) throw failure; } };
+}
+async function connectClient(connection: TaskMcpConnection): Promise<Client> {
+  const config = readFileSync(join(connection.connectionDirectory, '.codex/config.toml'), 'utf8');
+  const authorization = /Authorization = '([^']+)'/.exec(config)?.[1];
+  assert.ok(authorization, 'generated task capability is present');
+  const client = new Client({ name: 'synthetic-console-fixture', version: '0.4' });
+  await client.connect(new StreamableHTTPClientTransport(new URL(connection.url), { requestInit: { headers: { Authorization: authorization } } }));
+  return client;
+}
+
+test('P3-14 console option 7 prepares public Norris and approval opens a connection without a proposal or worker', { timeout: 30000 }, async () => {
+  const s = session('draft');
+  try {
+    const card = await s.send('7');
+    const draft = s.host().currentV4();
+    assert.equal(draft.grant, null); assert.equal(draft.sources.length, 0); assert.equal(draft.effects.length, 0);
+    assert.equal(s.connections.length, 0); assert.equal(s.sent.length, 0);
+    for (const expected of [/SYNTHETIC_CONTROL/, /Norris/, /60 分钟/, /五份科学产物/, /36 对观测/, /来源未说明/, /不调用模型/]) assert.match(card, expected);
+    await s.send('inspect'); await s.send('report');
+    assert.equal(s.host().currentV4().receipts.length, 0);
+    const opened = await s.send('approve');
+    assert.match(opened, /codex -C "/); assert.equal(s.connections.length, 1);
+    assert.equal(s.host().currentV4().sources.length, 0); assert.equal(s.host().currentV4().effects.length, 0); assert.equal(s.sent.length, 0);
+    await s.send('pause'); assert.equal(s.host().currentV4().control_state, 'PAUSED');
+    await s.send('resume'); assert.equal(s.host().currentV4().control_state, 'OPEN');
+    assert.equal(s.host().currentV4().effects.length, 0); assert.equal(s.connections.length, 1);
+    assert.ok(!s.text().includes('Bearer '));
+  } finally { await s.finish(); }
+  assert.equal(existsSync(join(s.connections[0]!.connectionDirectory, '.codex/config.toml')), false);
+});
+
+test('P3-03/11/14 actual SDK exchange through the console gives one real worker and five local artifact links; synthetic acceptance is explicit', { timeout: 40000 }, async () => {
+  const s = session('candidate'); let client: Client | undefined, taskId = '';
+  try {
+    await s.send('7'); await s.send('approve'); taskId = s.host().currentV4().delegation_id;
+    client = await connectClient(s.connections[0]!);
+    const tools = await client.listTools();
+    assert.deepEqual(tools.tools.map(tool => tool.name).sort(), ['ados_get_task', 'ados_read_result', 'ados_submit_proposal']);
+    const task = (await client.callTool({ name: 'ados_get_task', arguments: {} })).structuredContent as Record<string, unknown>;
+    const submission = await client.callTool({ name: 'ados_submit_proposal', arguments: {
+      operation_ref: task.operation_ref, expected_revision: task.expected_revision, context_digest: task.context_digest,
+    } });
+    assert.ok(submission.structuredContent);
+    await until(() => s.host().currentV4().candidate !== null, 'real calibration candidate');
+    const record = s.host().currentV4();
+    assert.equal(record.sources[0]!.source_kind, 'synthetic_test'); assert.equal(record.effects.length, 1);
+    assert.match(record.effects[0]!.backend_identity!, /^node-child:/); assert.equal(record.effects[0]!.verification_status, 'PASS');
+    assert.equal(record.candidate!.artifacts.length, 5); assert.equal(record.acceptance, 'OWNER_ACCEPTANCE_PENDING');
+    assert.equal(s.sent.length, 0); assert.ok(!('model_calls' in record));
+    const first = await client.callTool({ name: 'ados_read_result', arguments: {} });
+    const second = await client.callTool({ name: 'ados_read_result', arguments: {} });
+    assert.deepEqual(first.structuredContent, second.structuredContent);
+    await s.send(''); await s.send('report');
+    const page = readFileSync(s.opened[0]!, 'utf8');
+    assert.match(page, /SYNTHETIC_CONTROL/); assert.match(page, /提供方、模型身份/); assert.match(page, /未知/);
+    for (const artifact of ['analysis.json', 'residuals.csv', 'fit.svg', 'residuals.svg', 'report.html']) {
+      const href = [...page.matchAll(/href="([^"]+)"/g)].map(match => match[1]!).find(path => path.endsWith('/' + artifact));
+      assert.ok(href, `actual report link for ${artifact}`);
+      assert.ok(existsSync(resolve(dirname(s.opened[0]!), decodeURIComponent(href))), `actual linked file ${artifact}`);
+    }
+    assert.ok(buildGovernanceV4View(record).available_actions.includes('accept'));
+    await s.send('accept');
+    assert.equal(s.host().currentV4().acceptance, 'ACCEPTED');
+    assert.equal(s.host().currentV4().receipts.at(-1)!.authn_method, 'synthetic');
+    const evidence = resolve('.ados-local/phase3-evidence/console'); mkdirSync(evidence, { recursive: true });
+    writeFileSync(join(evidence, 'sdk-console-transcript.txt'), s.text());
+    writeFileSync(join(evidence, 'sdk-console-result.json'), JSON.stringify({ control: 'SYNTHETIC_CONTROL', real_codex: false,
+      runtime_root: s.runtimeRoot, page: s.opened[0], record: s.host().currentV4(), protocol_result: first.structuredContent }, null, 2));
+  } finally { await client?.close(); await s.finish(); }
+  const before = readGovernanceRecordStatus(process.cwd(), taskId, s.runtimeRoot);
+  const reopened = session('history', { runtimeRoot: s.runtimeRoot, openId: taskId });
+  try {
+    await until(() => reopened.text().includes('ADOS 历史 ·'), 'readonly v4 history');
+    assert.deepEqual(readGovernanceRecordStatus(process.cwd(), taskId, s.runtimeRoot), before);
+    assert.equal(reopened.connections.length, 0); assert.equal(reopened.sent.length, 0);
+  } finally { await reopened.finish(); }
+  assert.deepEqual(readGovernanceRecordStatus(process.cwd(), taskId, s.runtimeRoot), before);
+});
+
+test('P3-04/08/14 slow real worker leaves console pause responsive and EOF observes completion before lease release', { timeout: 30000 }, async () => {
+  let reached = false;
+  const s = session('slow', { testHost: { checkpoint: () => true, onCheckpoint: () => { reached = true; } } });
+  let client: Client | undefined, id = '';
+  try {
+    await s.send('7'); await s.send('approve'); id = s.host().currentV4().delegation_id;
+    client = await connectClient(s.connections[0]!);
+    const task = (await client.callTool({ name: 'ados_get_task', arguments: {} })).structuredContent as Record<string, unknown>;
+    const ack = await client.callTool({ name: 'ados_submit_proposal', arguments: {
+      operation_ref: task.operation_ref, expected_revision: task.expected_revision, context_digest: task.context_digest,
+    } });
+    assert.equal((ack.structuredContent as Record<string, unknown>).status, 'admitted');
+    await until(() => reached, 'real worker at injected barrier');
+    assert.equal(s.host().currentV4().candidate, null);
+    await s.send('pause'); assert.equal(s.host().currentV4().control_state, 'PAUSED');
+    assert.equal(s.host().currentV4().candidate, null);
+    const read = await client.callTool({ name: 'ados_read_result', arguments: {} });
+    assert.equal((read.structuredContent as Record<string, unknown>).control_state, 'PAUSED');
+    await client.close(); client = undefined;
+    await s.finish(); // orderly close releases only the injected checkpoint, then observes the actual child
+  } finally { await client?.close(); await s.finish(); }
+  const saved = readGovernanceRecordStatus(process.cwd(), id, s.runtimeRoot);
+  assert.equal(saved.lease.live, false); assert.equal(saved.effects.length, 1);
+  assert.equal(saved.effects[0]!.verification_status, 'PASS'); assert.equal(saved.acceptance, 'OWNER_ACCEPTANCE_PENDING');
+  assert.equal(existsSync(join(s.connections[0]!.connectionDirectory, '.codex/config.toml')), false);
+});
+
+test('P3-06/14 explicit console continuation binds an interrupted stored source after pause/resume', { timeout: 30000 }, async () => {
+  const s = session('recovery', { testHost: { afterExternalSource: () => { throw new Error('SYNTHETIC_INTAKE_INTERRUPTION'); } } });
+  let client: Client | undefined;
+  try {
+    await s.send('7'); await s.send('approve');
+    client = await connectClient(s.connections[0]!);
+    const task = (await client.callTool({ name: 'ados_get_task', arguments: {} })).structuredContent as Record<string, unknown>;
+    await client.callTool({ name: 'ados_submit_proposal', arguments: {
+      operation_ref: task.operation_ref, expected_revision: task.expected_revision, context_digest: task.context_digest,
+    } });
+    const source = s.host().currentV4().sources[0]!;
+    assert.ok(source); assert.equal(s.host().currentV4().effects.length, 0);
+    await s.send('pause'); await s.send('resume');
+    assert.equal(s.host().currentV4().effects.length, 0);
+    const continued = await s.send('continue');
+    assert.match(continued, /已保存来源/); assert.ok(continued.includes(source.source_record_id));
+    await until(() => s.host().currentV4().candidate !== null, 'explicit stored-source continuation');
+    assert.deepEqual(s.host().currentV4().sources, [source]); assert.equal(s.host().currentV4().effects.length, 1);
+    assert.equal(s.host().currentV4().consumed, 1); assert.equal(s.host().currentV4().effects[0]!.verification_status, 'PASS');
+    assert.ok(s.host().currentV4().receipts.some(receipt => receipt.decision.action === 'CONTINUE' && receipt.decision.payload.source_record_id === source.source_record_id));
+  } finally { await client?.close(); await s.finish(); }
+});
