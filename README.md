@@ -8,7 +8,7 @@ ADOS keeps a task's goal, permissions, execution history and accepted results co
 
 The project addresses a practical problem in long-running work: after a change, interruption or failed attempt, someone has to reconstruct what is still allowed, what has already happened and what remains to be delivered. ADOS records those facts as work proceeds so the task can continue from an established state. Reducing that coordination work is a central product goal.
 
-**Current prototype: Governed Harness v0.4.** Native Codex can read an approved task, propose its registered operation and retrieve verified results through three MCP tools. ADOS uses the existing authority, coordinator, worker and event store. On 13 December 2026, the Owner completed the native Codex workflow, inspected the artifacts and accepted the scientific candidate; merge is approved. See the [Phase 3 implementation report](prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md).
+**Current prototype: Governed Harness v0.4.** Native Codex can read an approved task, propose its registered operation and retrieve verified results through three MCP tools. ADOS uses the existing authority, coordinator, worker and event store. On 13 December 2026, the Owner completed the native Codex workflow, inspected the artifacts and accepted the scientific candidate; the integration was merged in [PR #7](https://github.com/ian-721/ados/pull/7). See the [Phase 3 implementation report](prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md).
 
 Menu 6 retains the CSV/DeepSeek workflow, whose original candidate and separate acceptance status are recorded in the [Phase 2 report](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md). The offline synthetic-data and disposable code-repair tasks remain available; Phase 1 was accepted and merged in [PR #4](https://github.com/ian-721/ados/pull/4).
 
@@ -76,7 +76,7 @@ flowchart TD
     View --> Owner
 ```
 
-The [architecture](docs/ARCHITECTURE.en.md) defines these responsibilities and their interfaces. Architecture v0.3 identifies the design. Runtime v0.4 adds external-harness sources and result receipts alongside the retained v0.1–v0.3 protocols.
+The [architecture](docs/ARCHITECTURE.en.md) defines these responsibilities and their interfaces. Architecture v0.4 defines the current system design. Runtime v0.4 adds external-harness sources and result receipts alongside the retained v0.1–v0.3 protocols.
 
 The authority core checks the actor, resource, input, method, validity period and allowance. The coordinator combines admission with durable effect records and follows execution through completion, cancellation or an unresolved outcome. The event store preserves decisions and observations for recovery. Domain profiles define operations and result requirements; adapters connect actual tools; verifiers inspect their outputs.
 
@@ -106,7 +106,7 @@ Software work needs file and revision boundaries; data work needs input, method 
 | --- | --- |
 | Separate permissions, plans and delivery requirements; preserve proposal-to-effect history | Implemented and Owner-accepted in Phase 1. |
 | Real local CSV analysis and a real model proposal/feedback loop | Implemented with DeepSeek behind a provider-neutral interface; the candidate awaits Owner experience. |
-| Integration with an existing harness | Native Codex workflow implemented and Owner-accepted on 13 December 2026; merge approved. |
+| Integration with an existing harness | Native Codex workflow implemented and Owner-accepted on 13 December 2026; merged in PR #7. |
 | Adaptive delegation and reusable experience | Architectural design, to be developed from actual use. |
 
 The accepted Codex task preserves the public input, executes one registered analysis operation, verifies its outputs and returns those facts to the agent. This first integration keeps the CLI and existing workers. Further product work will be chosen from actual use. The [current status](docs/STATUS.md) records progress; the [implementation plan](docs/IMPLEMENTATION_PLAN.en.md) describes the delivery sequence.

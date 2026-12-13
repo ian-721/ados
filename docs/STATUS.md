@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Architecture](ARCHITECTURE.en.md) · [Implementation plan](IMPLEMENTATION_PLAN.en.md) · [Reference kit](CONTRACT_KIT.md)
 
-**13 December 2026 (Asia/Shanghai).** Governed Harness v0.4 connects native Codex to the existing governance runtime. The Owner completed a real Codex conversation, inspected the scientific artifacts and accepted the candidate on this date; merge is approved. The [Phase 3 implementation report](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md) records the implementation, call-identity repair, verification and actual acceptance.
+**13 December 2026 (Asia/Shanghai).** Governed Harness v0.4 connects native Codex to the existing governance runtime. The Owner completed a real Codex conversation, inspected the scientific artifacts and accepted the candidate on this date; the integration was merged in [PR #7](https://github.com/ian-721/ados/pull/7). The [Phase 3 implementation report](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md) records the implementation, call-identity repair, verification and actual acceptance.
 
 The Phase 2 CSV/DeepSeek path remains available. Its separate original candidate and pending Owner acceptance are recorded in the [Phase 2 report](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md).
 
@@ -12,9 +12,9 @@ Phase 1 was accepted by the Owner and merged through [PR #4](https://github.com/
 | --- | --- |
 | Governed Proposals v0.2 | Implemented, reviewed, accepted and merged. |
 | Governed Local Work v0.1 | Retained runtime and history for earlier tasks. |
-| Architecture v0.3 | Approved design, available in [English](ARCHITECTURE.en.md) and [Chinese](ARCHITECTURE.md). |
+| Architecture v0.4 | Approved design, available in [English](ARCHITECTURE.en.md) and [Chinese](ARCHITECTURE.md). |
 | Governed Real Work v0.3: CSV and model proposals | Implemented with DeepSeek; real-run evidence and review fixes recorded; Owner experience pending. |
-| Governed Harness v0.4: native Codex | Implemented, independently reviewed and Owner-accepted on 13 December; merge approved. |
+| Governed Harness v0.4: native Codex | Implemented, independently reviewed and Owner-accepted on 13 December; merged in PR #7. |
 | Objective & Evidence Kit | Published offline Python record validator. |
 
 ## Governed Proposals v0.2
@@ -141,7 +141,7 @@ Cross-host continuity, multi-user authorization, distributed scheduling, general
 | `VERSION` | The public reference-kit package version. |
 | `objective-record/v0.2`, `evidence-manifest/v0.1` | Python kit record schemas. |
 | `governance-delegation/v0.1` through `governance-delegation/v0.4` | Runtime record semantics. |
-| Architecture v0.3 | The system design revision. |
+| Architecture v0.4 | The system design revision. |
 | Lean 4.36.0 | The formal toolchain version. |
 | A task's contract, profile and implementation pins | The exact rules and code adopted for that task. |
 
