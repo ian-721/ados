@@ -42,7 +42,7 @@ function metadataIdentity(ctx: ServerContext, activationId: string): ExternalIng
   const metadata = { ...ctx.mcpReq._meta, ...ctx.mcpReq.envelope } as JsonObject;
   const nativeString = (key: string): string | null => typeof metadata[key] === 'string' ? metadata[key] as string : null;
   return { activation_id: activationId, adapter_ref: EXTERNAL_ADAPTER_V4,
-    native_call_id: nativeString('itemId'), native_thread_id: nativeString('threadId'), native_session_id: nativeString('sessionId'),
+    native_call_id: nativeString('callId'), native_thread_id: nativeString('threadId'), native_session_id: nativeString('sessionId'),
     protocol_request_id: ctx.mcpReq.id, received_metadata: metadata };
 }
 function deny(response: ServerResponse, status: number, code: string): void {

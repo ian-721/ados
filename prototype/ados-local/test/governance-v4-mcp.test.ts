@@ -70,7 +70,8 @@ test('P3-01/02/03 SDK legacy and modern discovery expose exactly three strict ta
     assert.equal(received[0]!.identity.native_call_id, null);
     assert.equal(received[0]!.identity.native_thread_id, null);
     assert.equal(received[0]!.identity.native_session_id, null);
-    assert.equal(received[1]!.identity.native_call_id, 'observed-item');
+    assert.equal(received[1]!.identity.native_call_id, null);
+    assert.equal(received[1]!.identity.received_metadata.itemId, 'observed-item');
     assert.equal(received[1]!.identity.native_thread_id, 'observed-thread');
     assert.equal(received[1]!.identity.native_session_id, 'observed-session');
     assert.deepEqual(received[1]!.identity.received_metadata.custom, { value: 1 });
@@ -211,12 +212,12 @@ test('P3-03/04/05/07/11 real SDK loopback → application → one genuine CSV wo
     await t.decide('approve');
     const task = await client.callTool({ name: 'ados_get_task', arguments: {} });
     const submittedArgs = proposalArgs(t.host);
-    const ack = await client.callTool({ name: 'ados_submit_proposal', arguments: { ...submittedArgs }, _meta: { itemId: 'sdk-observed-norris', threadId: 'synthetic-sdk-thread', sessionId: 'synthetic-sdk-session' } });
+    const ack = await client.callTool({ name: 'ados_submit_proposal', arguments: { ...submittedArgs }, _meta: { callId: 'sdk-observed-norris', threadId: 'synthetic-sdk-thread', sessionId: 'synthetic-sdk-session' } });
     assert.equal((ack.structuredContent as JsonObject).status, 'admitted');
     await until(() => checkpoint, 'genuine worker checkpoint');
     assert.equal(t.host.currentV4().effects.length, 1);
     assert.notEqual(t.host.currentV4().effects[0]!.status, 'SUCCEEDED', 'acknowledgement precedes slow worker completion');
-    const duplicate = await client.callTool({ name: 'ados_submit_proposal', arguments: { ...submittedArgs }, _meta: { itemId: 'sdk-new-id', threadId: 'synthetic-sdk-thread' } });
+    const duplicate = await client.callTool({ name: 'ados_submit_proposal', arguments: { ...submittedArgs }, _meta: { callId: 'sdk-new-id', threadId: 'synthetic-sdk-thread', sessionId: 'synthetic-sdk-session' } });
     assert.equal((duplicate.structuredContent as JsonObject).effect_ref, (ack.structuredContent as JsonObject).effect_ref);
     await t.decide('pause'); // HTTP tool acknowledgement does not hold the Owner console hostage.
     resume(); await until(() => Boolean(t.host.currentV4().candidate), 'verified candidate');
@@ -241,6 +242,74 @@ test('P3-03/04/05/07/11 real SDK loopback → application → one genuine CSV wo
     writeFileSync(join(t.host.runtimeRoot, 'sdk-protocol-observation.json'), JSON.stringify(observation, null, 2), { flag: 'wx' });
   } finally { resume?.(); await client.close(); connection.invalidate(); t.application.closeAdmission(); await connection.close(); await t.application.closeSession(); }
 });
+
+for (const mode of ['legacy', 'auto'] as const) {
+  test(`P3-05 SDK ${mode} correlates callId, rejects changed payloads and runs the operation once`, { timeout: 30000 }, async () => {
+    let admissions = 0, workers = 0;
+    const t = await createV4Host(`sdk-call-id-${mode}`, { testHost: { synthetic: true,
+      afterExternalAdmission: () => { admissions++; }, checkpoint: () => true,
+      onCheckpoint: (_request, release) => { workers++; release(); } } });
+    const connection = await openTaskMcp({ runtimeRoot: t.host.runtimeRoot, taskId: t.record.delegation_id, port: t.port });
+    const client = new Client({ name: 'ados-offline-synthetic-fixture', version: '0.4.0' }, { versionNegotiation: { mode } });
+    try {
+      await t.decide('approve');
+      await client.connect(new StreamableHTTPClientTransport(new URL(connection.url), { requestInit: { headers: { Authorization: authorization(connection) } } }));
+      assert.equal(client.getProtocolEra(), mode === 'legacy' ? 'legacy' : 'modern');
+      const payload = { ...proposalArgs(t.host) };
+      const submit = async (metadata?: JsonObject, parameters: JsonObject = payload) => {
+        const response = await client.callTool({ name: 'ados_submit_proposal', arguments: parameters, ...(metadata && { _meta: metadata }) });
+        assert.ok(response.structuredContent);
+        return response.structuredContent as JsonObject;
+      };
+      const identity = { callId: 'native-1', threadId: 'thread', sessionId: 'session' };
+      const first = await submit(identity);
+      assert.equal(first.status, 'admitted');
+      await until(() => Boolean(t.host.currentV4().candidate), 'verified SDK callId candidate');
+      const original = t.host.currentV4();
+      assert.equal(original.sources.length, 1);
+      const source = original.sources[0]!;
+      assert.equal(source.native_call_id, identity.callId);
+      assert.equal(source.native_thread_id, identity.threadId);
+      assert.equal(source.native_session_id, identity.sessionId);
+      assert.equal(source.source_record_id, first.source_ref);
+      const retry = await submit(identity, Object.fromEntries(Object.entries(payload).reverse()));
+      assert.equal(retry.source_ref, first.source_ref);
+      assert.equal(retry.effect_ref, first.effect_ref);
+      assert.equal(retry.status, 'succeeded');
+      const conflict = await submit(identity, { ...payload, reason: 'changed reason' });
+      assert.equal(conflict.status, 'rejected');
+      assert.equal(conflict.reason_code, 'NATIVE_INVOCATION_CONFLICT');
+      assert.equal(conflict.source_ref, first.source_ref);
+      assert.deepEqual(t.host.currentV4().sources, original.sources);
+      assert.deepEqual(t.host.currentV4().proposal_links, original.proposal_links);
+
+      const both = { ...identity, callId: 'native-2', itemId: 'separate-item', custom: { value: 1 } };
+      const variants = [both, { callId: 'bare-call' }, { itemId: both.itemId }, undefined] as const;
+      const duplicates = [];
+      for (const metadata of variants) {
+        const duplicate = await submit(metadata);
+        duplicates.push(duplicate);
+        assert.equal(duplicate.effect_ref, first.effect_ref);
+        const stored = t.host.currentV4().sources.find(s => s.source_record_id === duplicate.source_ref)!;
+        assert.equal(stored.native_call_id, metadata && 'callId' in metadata ? metadata.callId : null);
+        for (const [key, value] of Object.entries(metadata ?? {})) assert.deepEqual(stored.received_metadata[key], value);
+      }
+      const record = t.host.currentV4();
+      assert.deepEqual(record.effects, original.effects);
+      assert.equal(record.effects.length, 1);
+      assert.equal(record.effects[0]!.reservation, 'CONSUMED');
+      assert.equal(record.effects[0]!.attempt, 1);
+      assert.equal(record.effects[0]!.verification_status, 'PASS');
+      assert.equal(record.consumed, 1);
+      assert.equal(admissions, 1);
+      assert.equal(workers, 1);
+      assert.equal(record.candidate!.digest, original.candidate!.digest);
+      const observation = { label: 'SYNTHETIC_CONTROL / offline SDK', protocol: client.getNegotiatedProtocolVersion(),
+        era: client.getProtocolEra(), first, retry, conflict, duplicates, sources: record.sources, admissions, workers, consumed: record.consumed };
+      writeFileSync(join(t.host.runtimeRoot, 'sdk-call-id.json'), JSON.stringify(observation, null, 2), { flag: 'wx' });
+    } finally { await client.close(); connection.invalidate(); t.application.closeAdmission(); await connection.close(); await t.application.closeSession(); }
+  });
+}
 
 test('P3-06/08 actual HTTP abort after durable source cannot admit; new activation retry requires explicit Owner continuation', { timeout: 30000 }, async () => {
   const sourceEntered = deferred(), sourceRelease = deferred(); let incomingSignal: AbortSignal | undefined;
