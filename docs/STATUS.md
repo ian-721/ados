@@ -2,7 +2,9 @@
 
 [Home](../README.md) · [Architecture](ARCHITECTURE.en.md) · [Implementation plan](IMPLEMENTATION_PLAN.en.md) · [Reference kit](CONTRACT_KIT.md)
 
-**8 December 2026 (Asia/Shanghai).** Phase 2 implements the finite CSV/DeepSeek path in the existing governance console. The real-model run and subsequent review fixes are documented in the [Phase 2 implementation report](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md). The candidate awaits Owner experience and acceptance.
+**13 December 2026 (Asia/Shanghai).** Governed Harness v0.4 connects native Codex to the existing governance runtime. The Owner completed a real Codex conversation, inspected the scientific artifacts and accepted the candidate on this date; merge is approved. The [Phase 3 implementation report](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md) records the implementation, call-identity repair, verification and actual acceptance.
+
+The Phase 2 CSV/DeepSeek path remains available. Its separate original candidate and pending Owner acceptance are recorded in the [Phase 2 report](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md).
 
 Phase 1 was accepted by the Owner and merged through [PR #4](https://github.com/ian-721/ados/pull/4) on 4 December. Its merge commit is [`c5078830ec0cca1b22b3b84da04ba4a25f487059`](https://github.com/ian-721/ados/commit/c5078830ec0cca1b22b3b84da04ba4a25f487059).
 
@@ -12,7 +14,7 @@ Phase 1 was accepted by the Owner and merged through [PR #4](https://github.com/
 | Governed Local Work v0.1 | Retained runtime and history for earlier tasks. |
 | Architecture v0.3 | Approved design, available in [English](ARCHITECTURE.en.md) and [Chinese](ARCHITECTURE.md). |
 | Governed Real Work v0.3: CSV and model proposals | Implemented with DeepSeek; real-run evidence and review fixes recorded; Owner experience pending. |
-| Existing-harness integration | Planned after the real-data/model path. |
+| Governed Harness v0.4: native Codex | Implemented, independently reviewed and Owner-accepted on 13 December; merge approved. |
 | Objective & Evidence Kit | Published offline Python record validator. |
 
 ## Governed Proposals v0.2
@@ -55,7 +57,23 @@ The implemented path uses the existing authority, coordinator and EventStore:
 
 The [Phase 2 implementation report](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) records the original DeepSeek run and the numerical/recovery fixes verified on 7 December. The original live task keeps its stored build and evidence; those fixes were checked with new offline-fixture tasks and real local workers. Existing v1/v2 tasks, acceptance history and bindings are retained. No new SQL migration or dependency upgrade was required.
 
-Use **Node 22.23.1**, **npm 10.9.8** and a locally configured `DEEPSEEK_API_KEY` to execute menu 6. Task preparation, existing-result inspection and the offline template tasks do not call the model. See the [CSV setup](../prototype/ados-local/README.md#new-v03-real-csv-calibration-with-deepseek) and [execution contract](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md). The common interface has offline coverage; another provider has not been verified live. Owner experience of the completed path is the next product check.
+Use **Node 22.23.1**, **npm 10.9.8** and a locally configured `DEEPSEEK_API_KEY` to execute menu 6. Task preparation, existing-result inspection and the offline template tasks do not call the model. See the [CSV setup](../prototype/ados-local/README.md#new-v03-real-csv-calibration-with-deepseek) and [execution contract](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md). The common interface has offline coverage; another provider has not been verified live. The separate Phase 2 candidate still awaits Owner experience and acceptance.
+
+## Governed Harness v0.4: native Codex
+
+Menu **7** connects an installed Codex CLI to a public Norris calibration task through `ados_get_task`, `ados_submit_proposal` and `ados_read_result`. Approval opens temporary loopback MCP inside the Owner CLI; Codex then proposes the registered operation. The existing coordinator admits it, observes one worker, verifies the five scientific artifacts and returns a deterministic result receipt. The Owner inspects and accepts the current candidate in ADOS.
+
+Codex keeps its model loop, session, project trust and tool approvals. V0.4 stores the original tool arguments and received metadata in the existing event store. A missing native call ID remains null; operation-level deduplication still constrains the scientific effect. Reopening observes history, and recovery of a saved source or undispatched intent requires explicit continuation.
+
+| Check | Recorded result |
+| --- | --- |
+| Reviewed candidate | `cd4b9cb894d10d18ee716ed57cab72166f2205cd`; runtime tested at `2b85b63d41d0de703e80f178e2e01847c8e05bf5`, followed only by documentation. |
+| Windows integrated verification | **384/384 main tests**, both Lean parity suites, **20/20 extension tests**, nine frozen snapshots and ten bounded scenarios passed. |
+| Linux ext4 implementation verification | **24/24** affected MCP, runtime, recovery and console tests passed. |
+| Independent review | Typecheck, build and a separate **24/24** run of those affected suites passed on Linux with Node 22.23.1. |
+| Actual Owner experience | Native Codex read the task, corrected a rejected operation reference and read the verified result. One scientific effect passed independent numerical checks; the Owner inspected the artifacts and recorded `ACCEPTED` on 13 December 2026. |
+
+The original offline SDK scenarios retain their `SYNTHETIC_CONTROL` identity. Actual native-tool and Owner evidence is recorded separately in [report section 9](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md). This delivery uses the existing CLI; connection setup and native tool confirmations remain visible parts of the workflow. V0.4 identifies the runtime protocol; the architecture remains v0.3.
 
 ## Retained Governed Local Work v0.1
 
@@ -122,7 +140,7 @@ Cross-host continuity, multi-user authorization, distributed scheduling, general
 | --- | --- |
 | `VERSION` | The public reference-kit package version. |
 | `objective-record/v0.2`, `evidence-manifest/v0.1` | Python kit record schemas. |
-| `governance-delegation/v0.1`, `governance-delegation/v0.2`, `governance-delegation/v0.3` | Runtime record semantics. |
+| `governance-delegation/v0.1` through `governance-delegation/v0.4` | Runtime record semantics. |
 | Architecture v0.3 | The system design revision. |
 | Lean 4.36.0 | The formal toolchain version. |
 | A task's contract, profile and implementation pins | The exact rules and code adopted for that task. |

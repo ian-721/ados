@@ -1,12 +1,14 @@
 # ADOS Local
 
-[中文](README.zh-CN.md) · [Project overview](../../README.md) · [Architecture](../../docs/ARCHITECTURE.en.md) · [Current status](../../docs/STATUS.md) · [Phase 1 report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md) · [Phase 2 report](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)
+[中文](README.zh-CN.md) · [Project overview](../../README.md) · [Architecture](../../docs/ARCHITECTURE.en.md) · [Current status](../../docs/STATUS.md) · [Phase 1 report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md) · [Phase 2 report](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) · [Phase 3 report](docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)
 
-**Governed Real Work v0.3** adds a real CSV task and DeepSeek proposals to the local approval, execution, verification and acceptance path. The same coordinator and SQLite event store track model calls, the scientific effect and the resulting candidate. A provider-neutral interface keeps the model protocol separate from task control.
+**Governed Harness v0.4** connects native Codex to the existing local governance path. Codex reads a task, proposes its registered operation and retrieves verified results through three MCP tools; ADOS keeps admission, worker execution, evidence and Owner decisions in the same coordinator and event store. The Owner completed this workflow and accepted the scientific candidate on **13 December 2026**; merge is approved. The [Phase 3 report](docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md) records the offline verification and actual experience.
+
+**Governed Real Work v0.3** retains the CSV/DeepSeek path, with model-call records and a separate explanation turn behind a provider-neutral interface.
 
 The retained **Governed Proposals v0.2** tasks keep permissions, delivery requirements and plans separate. Their persisted `builtin_template` proposals select finite operations; the coordinator binds each proposal to an action and tracks its effect.
 
-Phase 1 passed Owner experience review and was merged in [PR #4](https://github.com/ian-721/ados/pull/4) on 4 December 2026. The [Phase 2 implementation report](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) records the first real DeepSeek run and subsequent numerical/recovery fixes. The Phase 2 candidate awaits Owner experience and acceptance. Existing v0.1 and v0.2 delegations retain their original semantics and stored bindings.
+Phase 1 passed Owner experience review and was merged in [PR #4](https://github.com/ian-721/ados/pull/4) on 4 December 2026. The [Phase 2 implementation report](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) records the first real DeepSeek run and subsequent numerical/recovery fixes. The Phase 2 candidate awaits Owner experience and acceptance. Existing v0.1–v0.3 delegations retain their original semantics and stored bindings.
 
 ## Available tasks
 
@@ -15,10 +17,11 @@ Phase 1 passed Owner experience review and was merged in [PR #4](https://github.
 | Synthetic signal analysis | Read the fixed A/B CSV and fit an OLS line with intercept. | JSON, SVG and HTML, checked independently. Up to two logical effects, one per selected resource. |
 | Disposable Git repair | Create a local Git fixture, apply a fixed subtraction-to-addition patch and run positive, negative and zero tests. | Repaired source, actual diff and independent test records. One logical effect; the fixture has no remote and uses isolated Git configuration. |
 | Real CSV calibration · menu 6 | Snapshot a selected CSV; obtain a DeepSeek proposal; run a fixed OLS fit and return verified results for explanation. | Numerical JSON, row residuals, plots, HTML, execution/verification records and a separate model explanation. One scientific effect; at most four model-send attempts. |
+| Native Codex calibration · menu 7 | Receive a native tool proposal for the public Norris data, execute the existing OLS worker and return independently verified results. | Five scientific artifacts and a deterministic result receipt. One scientific effect; Codex manages its own model session. |
 
-Business permission lasts **60 minutes** from approval. The CSV task also has a model-use expiry shown on its card. Each subsequent operation passes current admission. Restrictions narrow the permission or lower the effect-count ceiling. Resume uses the original scope, expiry and consumption. The allowance measures logical business effects, rather than money or CPU time.
+Business permission lasts **60 minutes** from approval. The menu-6 task also has a model-use expiry shown on its card. Each subsequent operation passes current admission. Restrictions narrow the permission or lower the effect-count ceiling. Resume uses the original scope, expiry and consumption. The allowance measures logical business effects, rather than money or CPU time.
 
-The runtime assumes a trusted local OS user and host. Workers receive fixed requests without an Owner terminal or governance database handle. Same-user malicious code is outside this process boundary. The offline templates use fixed inputs and methods. Calibration fixes the selected input snapshot, method and model binding for each task.
+The runtime assumes a trusted local OS user and host. Workers receive fixed requests without an Owner terminal or governance database handle. Same-user malicious code is outside this process boundary. The offline templates use fixed inputs and methods. Calibration fixes the input snapshot and method. Menu 6 also fixes its model binding; menu 7 uses Codex’s own account and provider.
 
 ## Run the offline prototype
 
@@ -46,7 +49,21 @@ npm.cmd run governance
 
 Run each command after the previous one succeeds. `npm ci --ignore-scripts` skips dependency installation hooks; the separate `prebuild-install` command has no compilation fallback. If the official prebuilt binary is unavailable, stop installation and retain `package.json`, `package-lock.json` and `.node-version`.
 
-Use a fresh checkout with its own `.ados-local/` directory. Keep other installations' databases, device keys and approvals in their original locations. Offline tasks and existing-result inspection need no API key. Executing menu **6** requires `DEEPSEEK_API_KEY` in the local process environment. Ordinary task execution needs no Lean, browser extension, Native Host registration or server. The console uses Chinese labels; the command tokens documented here are unchanged.
+Use a fresh checkout with its own `.ados-local/` directory. Keep other installations' databases, device keys and approvals in their original locations. Offline tasks and existing-result inspection need no API key. Executing menu **6** requires `DEEPSEEK_API_KEY` in the local process environment. Menu **7** requires an installed Codex CLI and opens a temporary loopback MCP connection inside the ADOS process. Ordinary task execution needs no Lean, browser extension, Native Host registration or separate server. The console uses Chinese labels; the command tokens documented here are unchanged.
+
+### New v0.4: calibration through native Codex
+
+Use the same `npm run governance` entry and an installed Codex CLI with its existing account, model and provider.
+
+1. Choose **7: 通过 Codex 使用公开 Norris 校准任务**. Review the fixed public input, one OLS operation, five scientific artifacts and 60-minute permission.
+2. Choose **批准所示任务并打开 Codex 连接**. This opens the temporary MCP interface and displays a command; it does not start a model request or worker.
+3. Keep ADOS open. In another terminal, run the exact generated `codex -C "..."` command and handle Codex’s project-trust and tool-approval prompts. Ask: “Use the connected ADOS task to complete calibration, read the verified results, and explain the fit and its limitations.”
+4. Codex uses `ados_get_task`, `ados_submit_proposal` and `ados_read_result`. ADOS checks the proposed operation, runs the existing worker once and independently verifies its outputs.
+5. Return to ADOS, press Enter to refresh, use `report` to view the artifacts, then choose `accept` or `reject`. Use `q` for orderly closure.
+
+The scientific candidate contains `analysis.json`, `residuals.csv`, `fit.svg`, `residuals.svg` and `report.html`, with execution and verification records. Codex’s explanation remains in its conversation. `pause` closes new ADOS admission while a running worker may finish; Codex’s own session and permissions remain with Codex. `connect` displays the connection command. `continue` resumes a specifically saved source or undispatched intent after current checks.
+
+The Owner accepted this workflow on 13 December 2026. See the [Phase 3 contract](docs/GOVERNED_HARNESS_PHASE3_EXECUTION_CONTRACT.en.md) and [implementation report](docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md) for its exact scope and evidence.
 
 ### New v0.3: real CSV calibration with DeepSeek
 
@@ -134,7 +151,7 @@ npm run governance -- open <delegation-id>
 
 Use `npm.cmd` in PowerShell as needed. `status` checks and reads the existing store without business changes or migration. SQLite may create WAL/SHM locking sidecars when opening a WAL store read-only; ledger and projection contents remain unchanged.
 
-For v0.3, `open` first displays read-only history without taking a writer lease or rechecking artifacts. Selecting **进入当前任务操作** then acquires the lease and reconciles evidence without starting work. The retained v0.1/v0.2 `open` path acquires the lease and reconciles on entry. Advancement requires explicit `continue` for an eligible OPEN task or `resume` for a paused one. Menu **3** provides these paths for real Owner tasks; synthetic test records stay outside that list.
+For v0.3 and v0.4, `open` first displays read-only history without taking a writer lease or rechecking artifacts. Selecting **进入当前任务操作** then acquires the lease and reconciles evidence without starting work. The retained v0.1/v0.2 `open` path acquires the lease and reconciles on entry. V0.3 advancement requires explicit `continue` for an eligible OPEN task or `resume` for a paused one. In v0.4, `resume` restores the original permission without dispatching; `continue` explicitly advances saved work. Menu **3** provides these paths for real Owner tasks; synthetic test records stay outside that list.
 
 If admission committed but first dispatch was blocked or interrupted, **尝试恢复未派发动作（重新检查）** retries the first dispatch of the original `INTENT_RECORDED` effect after checking current authority. It preserves the effect identity and its reserved quota. A paused task uses **恢复原许可并重新检查**. Reopening and submitting a duplicate proposal only recognize existing records. `DISPATCHING`, `RUNNING` and `UNKNOWN` effects are excluded from this first-dispatch recovery path.
 
@@ -144,20 +161,21 @@ Expired permission, changed inputs or changed methods require a new delegation. 
 
 ### Files and recovery
 
-The governance runtime uses `.ados-local/governance-v1/`:
+V0.1–v0.3 tasks use `.ados-local/governance-v1/`. Menu-7 v0.4 tasks use `.ados-local/governance-phase3/`. Both use the same storage implementation:
 
 | Path | Purpose |
 | --- | --- |
 | `state.sqlite` | Events, projections, leases and effect identities. |
-| `inputs/` | Content-bound CSV snapshots for v0.3 tasks. |
-| `model-evidence/` | Exact prepared requests and complete responses or recorded response prefixes. |
+| `inputs/` | Content-bound CSV snapshots for v0.3/v0.4 tasks. |
+| `model-evidence/` | V0.3 prepared requests and complete responses or recorded response prefixes. |
+| `connections/` | V0.4 temporary Codex project configuration; unchanged generated configuration is removed when the connection closes. |
 | `runs/` | Per-task/effect worker outputs, receipts and verification artifacts. |
 | `views/` | Generated read-only HTML snapshots. |
 | `scenario-results.json` | Derived index produced by the synthetic scenario suite. |
 
-The physical format is `governance-store/v0.1`, initialized by `0007_governance_v1.sql`. v0.1, v0.2 and v0.3 records share these tables; their explicit record/event versions determine the semantics. Phases 1 and 2 add no SQL migration. An unmarked or unrelated database is rejected with `STORE_KIND_MISMATCH`; an interrupted initial creation before the marker commits can also produce that error.
+The physical format is `governance-store/v0.1`, initialized by `0007_governance_v1.sql`. v0.1–v0.4 records use these tables; their explicit record/event versions determine the semantics. Phases 1–3 add no SQL migration. An unmarked or unrelated database is rejected with `STORE_KIND_MISMATCH`; an interrupted initial creation before the marker commits can also produce that error.
 
-The current program dispatches v1, v2 and v3 explicitly and rejects unknown versions. Older builds reject record versions they do not support. Preserve complete ledgers and artifacts, and use a compatible backup with the original build when recovering old tasks. Database restoration leaves any already-performed effects in the outside world unchanged.
+The current program dispatches v1–v4 explicitly and rejects unknown versions. Older builds reject record versions they do not support. Preserve complete ledgers and artifacts, and use a compatible backup with the original build when recovering old tasks. Database restoration leaves any already-performed effects in the outside world unchanged.
 
 Recovery recognizes completed effects from their bound receipts and independently checked artifacts. Missing or conflicting evidence stays unresolved or failed. SQLite commits and OS process creation are separate operations, and historical process IDs alone are insufficient to establish or terminate an orphaned worker. The [runtime architecture](docs/GOVERNANCE_ARCHITECTURE_V0.1.md) describes those transaction and observation boundaries.
 
@@ -171,7 +189,7 @@ npm run verify:governance
 
 This entry runs TypeScript typechecking and build, offline Node tests, executable TypeScript/Lean comparisons, extension tests, nine protocol snapshot checks and synthetic-control scenarios with real artifacts. Ordinary governance tasks do not invoke Lean.
 
-The [Phase 2 report](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) records the CSV/model implementation, live evidence and review fixes. The [Phase 1 report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md) preserves its tested revisions and accepted experience; earlier Windows and Linux checks remain in the [v0.1 report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md). Each report identifies its builds and actual verification scope. The ordinary test entry uses offline model fixtures and makes no paid model calls.
+The [Phase 3 report](docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md) records the native Codex implementation, call-identity fix, actual Owner acceptance and verification scope: 384 Windows main tests and 24 affected Linux tests, with the separate independent review run identified. The [Phase 2 report](docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md) records the CSV/model implementation, live evidence and review fixes. The [Phase 1 report](docs/GOVERNED_PROPOSALS_PHASE1_IMPLEMENTATION_REPORT.en.md) preserves its tested revisions and accepted experience; earlier Windows and Linux checks remain in the [v0.1 report](docs/GOVERNANCE_IMPLEMENTATION_REPORT_V0.1.md). Each report identifies its builds and actual verification scope. The ordinary test entry uses offline model fixtures and makes no paid model calls.
 
 Formal proofs cover the stated sequential authority models. Shared executable scenarios compare selected TypeScript and Lean behaviors. Storage, process handling and scientific results have separate tests and checks. Cancellation tests use labelled `INJECTED_CHECKPOINT_WAIT` barriers to make short-worker races observable.
 

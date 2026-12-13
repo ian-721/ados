@@ -8,7 +8,7 @@ ADOS manages a delegation from a user's request to acceptance of the result. It 
 
 This document defines the shared objects, module responsibilities, integration options, and operating rules. v0.3 is the architecture document version; runtime protocols have their own versions.
 
-**Implementation status, 2026-12-08.** Governed Real Work v0.3 was merged into `main` through [PR #6](https://github.com/ian-721/ados/pull/6), at merge baseline `eabc24ee71a889b0d86187cf83dfc439ca737f95`. Phase 2 implements real CSV input, two DeepSeek turns, local execution, and independent verification. Its implementation report preserves the original live evidence and subsequent fixes; actual Owner experience and result acceptance remain pending. Phase 1's separate requirements, permission, plans, and template entry remain available. Phase 3 v0.4 is implemented locally, with the actual SDK, loopback HTTP, and existing worker path verified offline. A real native Codex conversation and Owner experience/acceptance await the Owner. Section 15 distinguishes current capabilities from the remaining design.[GOV2][PHASE1][PHASE2][PHASE3]
+**Implementation status, 2026-12-13.** Governed Real Work v0.3 was merged into `main` through [PR #6](https://github.com/ian-721/ados/pull/6), at merge baseline `eabc24ee71a889b0d86187cf83dfc439ca737f95`. Phase 2 implements real CSV input, two DeepSeek turns, local execution, and independent verification. Its implementation report preserves the original live evidence and subsequent fixes; actual Owner experience and result acceptance remain pending. Phase 1's separate requirements, permission, plans, and template entry remain available. Phase 3 v0.4 has passed offline verification and a real native Codex session. One scientific execution passed independent checks, and the Owner accepted the candidate and approved merging. The Phase 3 report records actual tool provenance, result reads, and acceptance. Section 15 distinguishes current capabilities from the remaining design.[GOV2][PHASE1][PHASE2][PHASE3]
 
 ## 0. Architecture decisions
 
@@ -87,7 +87,7 @@ Deployment determines the control granularity: a tool interface can check each a
 | Request and decision entry | User request, file selection, identity → task input and decision receipt | The original entry point retains the source; formal decisions enter the task ledger. The current entry point is the local Owner console. |
 | Intent / Delegation Compiler | Intent, adopted rules, capability view → draft candidate, missing information, and suggestions | `src/compiler` provides strict parsing and source binding; `calibration-task.ts` prepares finite CSV delegations and input snapshots. General natural-language preparation still requires integration. |
 | DomainProfile | Domain objects → actions, scope coverage, dependencies, artifacts, and verification rules | `src/profiles` holds versioned trusted definitions used in compilation, admission, and result checking. |
-| Agent / Harness / Workflow | Goal, observations, capabilities → plan, action proposal, or question | The existing host owns internal context and checkpoints. The prototype supports built-in templates and ADOS-managed DeepSeek proposals and result explanations. External harness integration is in design. |
+| Agent / Harness / Workflow | Goal, observations, capabilities → plan, action proposal, or question | The existing host owns internal context and checkpoints. The prototype supports built-in templates, ADOS-managed DeepSeek proposals and result explanations, and native Codex through MCP. |
 | Authority Core | Governance snapshot, complete action, trusted time and facts → allow or rejection reason | `src/authority/governance.ts` contains pure decision logic. |
 | Coordinator + EventStore | Decisions, proposals, observations → admission, effects, control, and reconstructible views | `src/coordinator/governance.ts` and `src/storage/event-store.ts` own governance writes for the task. |
 | Execution Adapter / Binding | Admitted action → submission identity, execution observation, and cancellation observation | The backend owns actual job state. The current implementation uses controlled local workers. |
@@ -530,17 +530,17 @@ The Phase 2 merge baseline is `eabc24ee71a889b0d86187cf83dfc439ca737f95`. Templa
 | Deterministic admission | Finite exact-action checks implemented | Extend choice domains for actual tasks; define multiple grants separately. |
 | Events, transactions, quotas, leases, replay | Local governance core implemented | Continue using the same EventStore for new semantics. |
 | Controlled dispatch, control, recovery | Fixed workers and explicit continuation of unsent intents implemented | Implement remote capabilities in the corresponding adapter. |
-| Source-bound proposals | v0.2 saves template sources; v0.3 binds model responses; v0.4 retains external tool arguments, observed metadata, context, and effect links | Actual native Codex receipt and use still require the Owner’s conversation evidence. |
+| Source-bound proposals | v0.2 saves template sources; v0.3 binds model responses; v0.4 retains external tool arguments, observed metadata, context, and effect links | Actual native Codex proposals, returned results, and result reads are recorded in the [Phase 3 implementation report][PHASE3]. |
 | Separate requirements, permission, plans | v0.2 supports independent and combined changes; v0.3 retains the finite task objects | Preserve these responsibilities in external integration. |
 | Verification and acceptance | Independent verification and acceptance readback are reused; v3 requires a second explanation turn, while v4 binds five scientific artifacts and a deterministic result receipt | Record Phase 2 and Phase 3 Owner experience and acceptance separately. |
 | Intent preparation | Finite CSV preparation, snapshots, scope, and an application entry are implemented | General natural-language compilation requires later validation. |
 | Model interface and real data | Common interface, DeepSeek adapter, and a real loop implemented; the original live run used two requests and one worker | Another provider has not been verified live. |
 | Fine-grained change analysis | Limited A/B coverage available | General dependency propagation and selective continuation remain unimplemented. |
 | Adaptive interaction and experience adoption | Responsibilities defined | Select implementation and evaluation from real project problems. |
-| Cross-harness and device integration | Phase 3 implements temporary stateless loopback MCP inside the Owner CLI, reusing its sole Coordinator and existing CSV worker/verifier | Offline SDK checks do not establish native Codex experience; the Owner starts that conversation. Device integration remains separate. |
+| Cross-harness and device integration | Phase 3 implements temporary stateless loopback MCP inside the Owner CLI, reusing its sole Coordinator and existing CSV worker/verifier; the native Codex experience and Owner acceptance are complete | Device integration is not implemented and will be defined for an actual task. |
 | Lean | Finite authority models and existing parity checks | Extend models and regressions for explicit semantics. |
 
-Historical reports retain their own code versions, environments, and test results. The [single Phase 3 implementation report][PHASE3] records exact tested commits, offline evidence, actual terminal/result-page checks, and unrun items. Original task pins are retained.
+Historical reports retain their own code versions, environments, and test results. The [single Phase 3 implementation report][PHASE3] records exact tested commits, offline evidence, real native Codex calls, result-page checks, and Owner acceptance. Original task pins are retained.
 
 ## 16. Invariants and verification
 
@@ -599,7 +599,7 @@ A new scenario should explain how its goal and domain rules enter the system, wh
 | --- | --- | --- |
 | 1 | Independent requirements, permissions, and plans; source-bound proposals; existing real workers and result acceptance | Accepted and merged through PR #4. |
 | 2 | One real local data task, a common model interface, and the first DeepSeek loop | Implemented and merged through PR #6. The Phase 2 report records the original live run, fixes, and verification. Owner experience and result acceptance remain pending. |
-| 3 | Native Codex retains its loop and completes the existing finite CSV task through ADOS | Local v0.4 and temporary stateless MCP are implemented with direct offline regression coverage. Menu 7 exposes the candidate entry; the Owner starts the real Codex experience. |
+| 3 | Native Codex retains its loop and completes the existing finite CSV task through ADOS | V0.4 has direct offline regression coverage and a completed native Codex experience through menu 7. The Owner accepted the candidate and approved merging on 2026-12-13. |
 | As needed | Dependency reuse, interaction suggestions, experience adoption | Validate in projects before extracting shared capabilities. |
 
 The [implementation plan](IMPLEMENTATION_PLAN.en.md) maintains the code map and dependencies. Each execution contract fixes scope, baseline, and acceptance. Domain rules start in profiles, repeated mechanical problems become tool, schema, or regression changes, and validated common needs enter the core.

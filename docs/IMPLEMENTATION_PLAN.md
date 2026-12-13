@@ -2,7 +2,7 @@
 
 [English](IMPLEMENTATION_PLAN.en.md) · [总体架构](ARCHITECTURE.md) · [当前状态](STATUS.md) · [阶段 1 合同](contracts/GOVERNED_PROPOSALS_PHASE1.md)
 
-**更新于 2026-12-08。** 阶段 2 已实现，并经 [PR #6](https://github.com/ian-721/ados/pull/6) 合并至 `main`；合并基线为 `eabc24ee71a889b0d86187cf83dfc439ca737f95`。真实 CSV、DeepSeek 闭环及修复后的验证见[阶段 2 实施报告](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)，Owner 实际体验与成果接受仍待完成。阶段 1 保留已验收、已合并状态。阶段 3 已完成本地 v0.4 实现与直接离线回归；准确验证范围见[唯一实施报告](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)。真实 Codex 对话、Owner 体验和接受待 Owner 启动。
+**更新于 2026-12-13。** 阶段 3 v0.4 已实现，并在真实原生 Codex 会话后通过 Owner 验收，已批准合并。[唯一实施报告](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)记录已审候选、离线验证与真实接受。阶段 2 保留经 [PR #6](https://github.com/ian-721/ados/pull/6) 合并的状态，基线为 `eabc24ee71a889b0d86187cf83dfc439ca737f95`；其独立的原 DeepSeek 候选仍待 Owner 接受。阶段 1 保留已验收、已合并状态。
 
 本页说明实现顺序和代码分工。[架构 v0.3](ARCHITECTURE.md) 描述完整系统设计；[Governed Proposals v0.2](../prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md) 描述保留的模板接口；[阶段 2 合同](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md)与实施报告分别记录 v0.3 的约定和实际结果。原规划审读基线为 `8da284ab9a4f3a47035b669a2059e8defc222b6b`，对应的 v0.1 设计和实施记录继续保留在原文档中。
 
@@ -20,7 +20,7 @@
 | --- | --- | --- | --- |
 | **1：独立要求与统一提案** | 要求、许可、计划和来源分别显示；模板提案驱动真实执行；权限与交付变更按各自含义生效。 | 已完成、验收并合并。 | 两个固定本地 profile、有限操作集合、现有控制台和事件存储。 |
 | **2：真实数据与模型提案** | 用户指定真实数据；模型提出行动；ADOS 执行并独立核验；实际结果反馈给模型，形成可审阅成果。 | 已实现并经 PR #6 合并；原 DeepSeek live 与修复证据已记录。Owner 体验与成果接受待完成。 | 一个 CSV 线性校准任务、通用模型接口、受控 API 调用、现有 CLI。 |
-| **3：已有 Harness 接入** | 原生 Codex 保留自己的循环，通过 ADOS 提出并完成现有有限 CSV 操作，再读取验证结果。 | 本地实现及直接离线回归已完成；原生 Codex 体验与 Owner 接受待完成。 | Owner CLI 内临时 loopback Streamable HTTP MCP、三个工具、v0.4 来源与结果回执；继续使用一个协调器和账本。 |
+| **3：已有 Harness 接入** | 原生 Codex 保留自己的循环，通过 ADOS 提出并完成现有有限 CSV 操作，再读取验证结果。 | 已实现，2026 年 12 月 13 日完成真实原生 Codex 体验与 Owner 验收，已批准合并。 | Owner CLI 内临时 loopback Streamable HTTP MCP、三个工具、v0.4 来源与结果回执；继续使用一个协调器和账本。 |
 
 预测辅助和经验采用从实际使用中积累：先定位问题并验证改进，再将可复用部分纳入共享规则或能力。
 
@@ -113,15 +113,15 @@ CSV 格式、数值有效域、方法、产物、误差容限、准确基线和�
 
 Owner 可从 `npm run governance` 的菜单 6 体验正式任务；查看已有成果不调用模型，新任务批准后才发送请求。Owner 体验与成果接受仍待完成。第二家真实验证留待后续，通用接口通过明确的协议边界和离线契约检查维护。数据分析可以得到较差拟合或适用性限制；交付质量取决于计算与解释是否忠实反映数据。
 
-## 6. 阶段 3：原生 Codex 接入候选
+## 6. 阶段 3：已验收的原生 Codex 接入
 
-本地实现使用三个有限工具：`ados_get_task` 读取任务，`ados_submit_proposal` 提交固定 operation 引用，`ados_read_result` 回读独立核验结果。Codex 保留模型循环、上下文与会话；ADOS 维护委托、准入、效果、验证和 Owner 决定。实际 SDK 与既有真实 worker 的离线链路已验证；原生 Codex 真实对话仍由 Owner 启动，未用 SDK fixture 代替。
+本地实现使用三个有限工具：`ados_get_task` 读取任务，`ados_submit_proposal` 提交固定 operation 引用，`ados_read_result` 回读独立核验结果。Codex 保留模型循环、上下文与会话；ADOS 维护委托、准入、效果、验证和 Owner 决定。实际 SDK 与既有真实 worker 已有离线回归覆盖。2026 年 12 月 13 日，原生 Codex 读取已批准任务，纠正一次被拒绝的 operation 引用并取得已验证结果；Owner 查看产物后接受了这个单效果候选。
 
 临时 Streamable HTTP MCP 位于同一 Owner CLI 进程，只监听 `127.0.0.1` 的临时端口；采用官方无状态 handler，限定 bearer、Host/port、无 Origin、64 KiB 请求/返回、八个活跃请求和一个提案准入。关闭先停止准入并作废凭据，再结束 HTTP 交换、清理未改动的临时配置，最后完成既有 worker 观察和 lease 清理。
 
 v0.4 保存已解码原参数及实际 metadata，缺失原生身份保持 null；原生 invocation 防重与 operation 效果防重分别生效。持久化 source 或未派发 intent 需要当前 Owner 显式继续。来源、五份科学产物、独立验证和确定性结果回执属于同一候选；Codex 文本既不是必交科学产物，也不继承 verifier PASS。
 
-`npm run governance` 菜单 7 使用新的 `.ados-local/governance-phase3` 目录。批准后显示 `codex -C` 命令，只开放接口，不生成提案或启动 worker。Owner 在另一终端启动原生 Codex，返回 ADOS 查看实际成果并明确接受或拒绝；旧工作区、历史证据及 stored pins 保留。
+`npm run governance` 菜单 7 使用新的 `.ados-local/governance-phase3` 目录。批准后显示 `codex -C` 命令，只开放接口，不生成提案或启动 worker。Owner 在另一终端启动原生 Codex，处理其项目 trust 与工具调用确认，再返回 ADOS 查看实际成果并明确接受或拒绝；旧工作区、历史证据及 stored pins 保留。
 
 ## 7. 验证与交付
 
@@ -137,7 +137,7 @@ npm run verify:governance
 
 产品交付包含可读控制台或成果页、实际输出与缺件说明，以及绑定当前候选的接受入口。自动演练标记测试控制身份，真实 Owner 体验单独记录。
 
-阶段 2 的运行结论以其实施报告为准。[阶段 3 合同](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_EXECUTION_CONTRACT.md)已固定接入、认证、来源、回执、恢复与体验验收；[唯一实施报告](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)记录本次代码、实际离线执行、终端与产物检查，以及待 Owner 启动的真实 Codex 体验；旧任务 pins 和历史语义继续保留。
+阶段 2 的运行结论以其实施报告为准。[阶段 3 合同](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_EXECUTION_CONTRACT.md)已固定接入、认证、来源、回执、恢复与体验验收；[唯一实施报告](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)记录本次代码、实际离线执行、终端与产物检查，以及已完成的真实 Codex 体验和 Owner 接受；旧任务 pins 和历史语义继续保留。
 
 ## 8. 文档分工
 

@@ -2,7 +2,9 @@
 
 2026-12-08（Asia/Shanghai）
 
-**状态：候选已就绪，待 Owner 启动真实原生 Codex 体验并验收。** 已完成本地实现、Windows 离线总验证、SDK/真实 worker/独立 verifier 的端到端回归和实际终端、Chrome 页面检查。没有发起真实模型会话，没有 push、PR、合并或发布。SDK fixture 与全部自动控制均标明 synthetic，不替代真实 Codex 接入实证或 Owner 接受。
+**2026-12-13 当前状态：原生 Codex 任务已通过 Owner 实际体验和成果接受，Owner 已批准合并。** 体验使用提交 `cd4b9cb894d10d18ee716ed57cab72166f2205cd`，实际执行、来源和接受记录见第 9 节。此次合并收尾只更新入口文档、实现状态及本报告，保留已审运行时代码。
+
+**2026-12-08 初次交付记录：候选已就绪，待 Owner 启动真实原生 Codex 体验并验收。** 当时已完成本地实现、Windows 离线总验证、SDK/真实 worker/独立 verifier 的端到端回归和实际终端、Chrome 页面检查，尚未发起真实模型会话，也未 push、PR、合并或发布。第 1–8 节保留各次实施和离线验证记录；其中的 SDK fixture 与自动控制均标明 synthetic。
 
 ## 1. 身份与交接校验
 
@@ -195,3 +197,29 @@ Windows 使用 Node 22.23.1、npm 10.9.8 和第 4 节的 Lean 4.36.0。为避免
 保留先前尝试。新增测试首次编译时 SDK 结构化返回类型未收窄，已按现有用例使用 `JsonObject`，当次[编译失败](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/attempts/test-compilation/red-build.log)未运行测试。首次隔离目录过深，五个旧软件夹具均由 Git 报 `Filename too long`，[主测试 379/384，5 失败、0 跳过](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/attempts/long-path/windows-verify-governance.log)，[账本原因](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/attempts/long-path/windows-long-path-failures.json)已保留。换短路径后[同一提交总验证通过](../.ados-local/phase3-evidence/2b85b63d41d0de703e80f178e2e01847c8e05bf5/attempts/default-checkout/windows-short-verify-governance.log)。默认检出将报告模板转成 CRLF，导致一个编译模块的换行字节不同，故最后按交付工作区的原始换行再次验证。期间没有更改实现或放宽断言。
 
 原候选构建在清理 `dist` 前已保存在 `I:\ados-p3\prototype\ados-local\.ados-local\phase3-builds\4b7287857653a3094d081e1954b523371885d4d4`，其 120 个运行模块与旧候选绑定一致。旧账本、产物、日志及阶段 1、2 构建均保留。真实体验沿用第 7 节入口，选择 **7** 新建委托。本次没有发起模型调用、真实 Codex 对话或远程写入。
+
+## 9. 2026-12-13 原生 Codex 体验与 Owner 接受
+
+Owner 使用第 7 节入口创建公开 Norris 任务，在原生 Codex 会话中完成提案、执行和结果读取，随后回到 ADOS 查看实际成果并选择“接受当前科学候选”。终端与接受后的成果页均显示 `ACCEPTED`。Owner 随后明确批准阶段 3 合并。
+
+| 项目 | 本次记录 |
+| --- | --- |
+| 体验代码提交 | `cd4b9cb894d10d18ee716ed57cab72166f2205cd`；运行时代码为 `2b85b63d41d0de703e80f178e2e01847c8e05bf5` |
+| 委托 | `gov:6085b487-a9c7-48de-9f2e-9bedbfc6a1b0` |
+| 控制与来源 | 本地 Owner 通道；两个 `external_harness` 来源 |
+| 执行 | `effect-0db5c1ac-b0c8-4c90-8185-7b2401accc8b`；一次 `worker_started`，`attempt=1`，一次 `CONSUMED` |
+| 最终执行状态 | `SUCCEEDED`；独立验证 `PASS`；取消状态 `NONE` |
+| Owner 接受的候选 | `sha256:f1d45a4d2955938c1780d644653bf453426ad1643927354cd0ab39a2dd3fbfed` |
+| 确定性结果回执 | `sha256:a587e0f3e238028961e8a38c651a66e474fd6f6b8a982c012604ac3ec462d22a` |
+| 最终成果页 | `gov_6085b487-a9c7-48de-9f2e-9bedbfc6a1b0.html`；生成于 2026-12-13 13:26:36（Asia/Shanghai） |
+| 收到的成果页 SHA-256 | `686ed637b60defaa2ce13bb87a1f13d36e05d3647041bbcfd20587d3348418ca` |
+
+首个来源的 `operation_ref` 与登记值不符，没有关联业务效果。第二个来源修正该引用后，关联了唯一的 action 和 effect。最终产物包含分析 JSON、逐行残差、拟合图、残差图和科学报告；页面也提供执行回执与独立检查记录。结果保留全部 36 对观测，斜率 `1.0021168180204545`、截距 `-0.2623230737740414`、SSE `26.617398529422683`、残差标准差 `0.8847963961443779`、R² `0.9999937458837117`。
+
+本次客户端 metadata 包含 `threadId`，未提供 `callId`；来源中的 `native_call_id` 因此保持 `null`。嵌套 metadata 报告模型为 `gpt-5.6-luna`、reasoning effort 为 `medium`，这是客户端报告的配置。ADOS 没有完整的提供方调用、token 或费用记录。带 `callId` 的调用复用与冲突拒绝仍以第 8 节的真实 SDK 回归为证据。
+
+验收材料来自 Owner 提供的原生 Codex 会话截图、ADOS 终端记录、接受后的 HTML 和页面截图。独立复核核对了 HTML 内两份原始提案、source/action/observation/result/candidate 的摘要；候选与终端 `accept` 的摘要一致。该任务的 120 个运行模块绑定与已审 Windows 构建一致。实际产物和任务账本保留在 Owner 的 `governance-phase3` 工作目录。
+
+修复后的独立 Linux 复核使用 Node 22.23.1、npm 10.9.8：类型检查、构建，以及 MCP/runtime/recovery/console 四个套件全部通过，**24/24，0 失败、0 跳过**。Windows 全套与 Lean 的结果沿用第 8 节原日志。合并收尾的文档更新不改变这些已验证的运行字节。
+
+这次体验也记录了三个操作负担：手动启动两个终端并传递连接命令、原生工具权限提示、模型复述较长的操作引用。它们保留为后续产品设计的实际输入；本次验收和合并范围仍为已经完成的阶段 3 接入。
