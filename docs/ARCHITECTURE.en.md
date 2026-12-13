@@ -1,59 +1,63 @@
-# ADOS Architecture v0.3
+# ADOS Architecture v0.4
 
 ## Continuous delegation, governed execution, and delivery
 
 [中文](ARCHITECTURE.md) · [Introduction](../README.md) · [Implementation plan](IMPLEMENTATION_PLAN.en.md) · [Current implementation](STATUS.md) · [v0.2 interfaces](../prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md)
 
-ADOS manages a delegation from a user's request to acceptance of the result. It records goals and permissions, checks actions proposed by an agent, tracks execution, and connects the resulting evidence to delivery requirements. When goals, permissions, or inputs change, it preserves the history and reassesses which work remains applicable.
+ADOS helps people delegate complex work reliably under limited attention. A person defines what is worth delivering, approves its boundaries and accepts the result. ADOS maintains the relationship between intent, permission, actual execution and evidence even when the work changes. Cognitive assistance can evolve with model capability; decision authority and the evidence of real effects retain stable ownership. This is the product expression of the WSEOM question, *What Should Exist Outside the Model?*
 
-This document defines the shared objects, module responsibilities, integration options, and operating rules. v0.3 is the architecture document version; runtime protocols have their own versions.
+Architecture v0.4 defines the system design. Runtime protocols retain their separate version numbers. Adopted on 13 December 2026, this revision builds on the modules and interfaces of [v0.3][ARCH_V03].
 
-**Implementation status, 2026-12-13.** Governed Real Work v0.3 was merged into `main` through [PR #6](https://github.com/ian-721/ados/pull/6), at merge baseline `eabc24ee71a889b0d86187cf83dfc439ca737f95`. Phase 2 implements real CSV input, two DeepSeek turns, local execution, and independent verification. Its implementation report preserves the original live evidence and subsequent fixes; actual Owner experience and result acceptance remain pending. Phase 1's separate requirements, permission, plans, and template entry remain available. Phase 3 v0.4 has passed offline verification and a real native Codex session. One scientific execution passed independent checks, and the Owner accepted the candidate and approved merging. The Phase 3 report records actual tool provenance, result reads, and acceptance. Section 15 distinguishes current capabilities from the remaining design.[GOV2][PHASE1][PHASE2][PHASE3]
+**Implementation baseline — 13 December 2026.** [PR #4](https://github.com/ian-721/ados/pull/4) delivered independent requirements, permission and plans with real local execution and Owner acceptance. [PR #6](https://github.com/ian-721/ados/pull/6) delivered the real CSV/DeepSeek workflow; its original live candidate remains pending separate Owner acceptance. [PR #7](https://github.com/ian-721/ados/pull/7) completed and merged the native Codex integration after Owner acceptance of a single verified scientific effect. The baseline is `ac6e62f56fa6323a6ef66aa11d722118167ed80c`. Section 15 records implemented capabilities and section 17 describes subsequent work.[GOV2] · [PHASE1] · [PHASE2] · [PHASE3]
 
 ## 0. Architecture decisions
 
-ADOS retains the compiler, authority core, coordinator, event store, domain profiles, execution adapters, verifiers, and task views. Together they maintain the relationship between a task's goal, decisions, actions, and evidence.
+ADOS treats a continuing delegation as its basic unit of work. The goal, permitted choices, delivery requirements, actual work and the person's acceptance retain clear ownership when conversations, models or execution environments change. The system handles preparation, coordination, checking and recovery wherever it can do so reliably. People make the decisions that genuinely require their judgment.
 
-The core division of responsibility is:
+The compiler, authority core, coordinator, event store, domain profiles, execution adapters, verifiers and task views remain the architectural foundation. Three adapters connect requests and decisions, cognition and proposals, and execution and effects. Existing models, harnesses and domain backends keep their own responsibilities.
 
-- An agent or existing workflow organizes the work and proposes actions.
-- The deterministic authority core evaluates each action against current permission and facts.
-- The coordinator manages atomic admission, quotas, effect identity, control, and recovery.
-- Domain profiles define actions, methods, dependencies, and verification rules; execution backends own actual jobs and device state.
-- Delivery candidates are assembled against requirements. The Owner accepts a specific version.
-- Interaction suggestions and improvements from experience are managed separately, with explicit adoption into later tasks.
+Version 0.4 develops the following relationships within that architecture:
 
-These are logical responsibilities and can run within one local process. When integrating an existing system, ADOS uses its established loop, scheduling, resource control, and checks, adding the delegation and delivery relationships required by the task.
+- **Adaptive delegation.** Reuse valid decisions first, then retrieve facts and handle choices within permission. Preference predictions can help prepare scope and time interventions; trusted decision channels establish permission.
+- **Continuous fulfillment.** After a change, assess execution eligibility, the applicability of existing results and the acceptability of the current candidate separately. Repeat only work that needs to be repeated.
+- **Shared task facts.** People, agents and result pages interpret progress from the same records. Existing coverage, application entry points, domain checks and views perform this computation; actual decisions are rechecked at their authority.
+- **Effective control and independent evidence.** State admission, dispatch, commitment, termination and verification guarantees at the actual resource boundary. Retain backend authority and reuse its controls and checks.
+- **Governed Experience.** Use verified corrections to improve the most appropriate rule, tool, check or working practice, then adopt them through the responsible party.
+
+These responsibilities can run in one local process. Deployment follows the needs of the task. Additional persistent services, general scheduling or experience systems need a demonstrated reason of their own.
 
 ## 1. Design principles
 
-| Principle | Concrete meaning |
+| Principle | Required behavior |
 | --- | --- |
-| Users control goals and decisions | Views lead with the goal, consequences, pending decisions, and actual results. Each decision binds a clear object; permission that already covers the work is reused. |
-| Planning and authority have separate roles | Plans can change. Each action is still evaluated against current permission. Preference predictions and completion statements are suggestions or observations. |
-| Task facts have clear owners | The governance ledger records decisions, admissions, and effect associations. The existing harness retains its internal plan and checkpoints; the backend retains execution state. |
-| Domain rules remain separate | Profiles and facilities define resources, units, methods, SOPs, data quality, and device conditions. |
-| Valid work survives change | Permission, requirements, inputs, and checks have distinct versions. Actual dependencies determine whether existing results remain applicable. |
-| Execution, verification, and acceptance are recorded separately | Successful execution produces an artifact to check. A check provides evidence within its stated scope. The Owner accepts the current candidate. |
-| Adaptive interaction can be disabled | Suggestions and question timing may improve while ordinary delegation, authorization, and delivery remain usable. |
-| Improvements come from use | Problems, corrections, validation, and adoption are recorded. An improvement is generalized after its scope is understood. |
+| People own goals and decisions | Users decide outcomes, costs, exceptions and acceptance scope. The system retrieves facts and handles authorized choices first. |
+| Planning and authority have separate roles | Plans can change; each action remains subject to current permission. Predictions, model outputs, old receipts and tool visibility do not create new permission. |
+| Task facts have clear owners | The governance ledger records decisions, admissions and effect associations. The harness retains internal plans and checkpoints; resource owners retain actual execution and commitment facts. |
+| Domain rules remain separate | Profiles, verifiers and facilities define resources, units, methods, SOPs, data quality and device conditions. |
+| Valid work survives change | Actual use and dependencies determine whether existing results remain applicable. Current applicability does not rewrite past decisions or effects. |
+| Control and factual confirmation are distinct | Blocking new dispatch, actual termination, committed effects and resource release need their own evidence. UNKNOWN preserves the original identity and unresolved obligations. |
+| Execution, checks and acceptance are recorded separately | A check supports particular claims. Candidates cover all current requirements. The Owner accepts a specific version. |
+| Shared facts respect role-specific access | Common facts agree for the same record, interpretation version, evaluation time and evidence scope. Each role gets only permitted information; viewing does not make decisions or repair evidence. |
+| Adaptive assistance can be disabled | Basic delegation, authorization, control, recovery, inspection and acceptance remain usable without prediction or explanation. |
+| Experience is validated before adoption | Corrections need actual evidence. Generalize only after scope and net benefit are understood; running tasks retain their pins or undergo approved migration. |
 
-A scope grant lets an agent act autonomously within an approved set of choices. A new decision is needed when work exceeds that scope, changes content bound by an exact approval, revises delivery requirements, or changes an adopted research protocol. Restricting use of a resource and removing its delivery requirement are separate decisions; a user can also submit both explicitly in one change.
+A scope grant lets an agent act autonomously within approved choices. Exceeding that scope, changing exact approval content, revising delivery requirements or changing an adopted research protocol requires the appropriate new decision. Before reusing a decision, check its subject, scope, object, version and validity.
 
 ## 2. User workflow
 
-Users can start a delegation from a chat interface, workbench, CLI, or browser extension. The entry point records the request source, selected materials, and user decisions, and connects them to the same task interface.
+Users can start a delegation from a chat interface, workbench, CLI or browser extension. Each entry point records the request source, selected materials and decisions, then connects to the same task interface. Task objects are independent of their presentation.
 
-1. **State the goal.** Preserve the user's wording, selected inputs, and existing authorization.
-2. **Prepare the task.** Use available capabilities and domain rules to specify outputs, allowed methods, inputs, quotas, constraints, and acceptance requirements. Resolve missing information that affects execution.
-3. **Approve and proceed.** Once the necessary boundaries are approved, an agent or workflow proposes actions and ADOS checks and executes them.
-4. **Handle changes.** Show changes to permission and requirements, the disposition of work in flight, and the applicability of existing results.
-5. **Review and accept.** Present actual artifacts, checks, and unresolved issues. Bind acceptance to the current candidate.
-6. **Improve later work.** Turn observed problems into improvements with conditions and evidence, for adoption by the responsible party.
+1. **State the goal.** Preserve the user's wording, selected inputs and existing authorization.
+2. **Prepare the task.** Use domain rules and deployed capabilities to specify outputs, permitted methods, limits, budget and acceptance requirements. Retrieve facts within permission first; preparation that discloses data also requires disclosure permission.
+3. **Approve and proceed.** The user sets the necessary boundaries. An agent organizes actions within scope, while ADOS checks and tracks actual execution. Ask people about material trade-offs or missing authority, and retain independent decisions required by the applicable rules.
+4. **Handle changes.** When the user changes goals, permission or materials, establish the disposition of in-flight work, which results remain applicable and what is still owed. The existing harness maintains its internal plan.
+5. **Return to the work.** Retrieve time-qualified facts, actual results, material changes and current decisions through the original task identity. The user need not reconstruct the conversation; inspection does not advance business work.
+6. **Review and accept.** Inspect artifacts and limitations. Acceptance binds the current candidate. An unchanged, accepted version does not require another signature.
+7. **Improve later work.** Route actual problems and verified corrections back to the responsible tool, rule, harness or domain capability.
 
-A task view continually answers five questions: what must be delivered, what is currently allowed, what actually happened, which results remain valid, and what the user needs to decide now. Technical detail is available on demand. Unknown state, cancellation requests, and confirmed termination are displayed separately.
+A task view answers what must be delivered, what happened, which results remain applicable, what is currently allowed, and whether a person needs to make a decision. Technical details are available on demand. When there is nothing to decide, say so. Missing or uncertain results should identify their consequences and the party that can resolve them.
 
-Product evaluation measures the total time users spend preparing, explaining, supervising, switching tasks, restoring context, checking, and reworking results. It also records decision errors and delivery quality. Section 18 lists the evaluation questions.
+Long-term product evaluation considers delivery quality and total human effort: preparation, explanation, supervision, switching, context reconstruction, checking and rework. Authorized completion and reliable control both matter. Time savings cannot offset a confirmed prohibited effect.
 
 ## 3. Modules and state ownership
 
@@ -73,12 +77,13 @@ flowchart TD
     B -->|"Execution observations"| C
     B --> V["Artifact and domain verification"]
     V --> C
-    C -->|"Observations and available choices"| P
-    C --> O["Task and result views"]
+    C --> J["Coverage, gaps and shared task facts"]
+    J -->|"Permitted observations and choices"| P
+    J --> O["Task and result views"]
     O --> U
 ```
 
-Deployment determines the control granularity: a tool interface can check each action, a job interface can check an entire job, and a result export interface provides observation and verification. Section 8.4 defines the identity, credential, and resource isolation needed for enforcement.
+The shared-facts box denotes computation within existing coverage, application and view components; it is not an independent authority. Deployment determines the control granularity: a tool interface can check each action, a job interface can check an entire job, and a result export interface provides observation and verification. Section 8.4 defines the identity, credential, and resource isolation needed for enforcement.
 
 ### 3.2 Module responsibilities
 
@@ -92,8 +97,8 @@ Deployment determines the control granularity: a tool interface can check each a
 | Coordinator + EventStore | Decisions, proposals, observations → admission, effects, control, and reconstructible views | `src/coordinator/governance.ts` and `src/storage/event-store.ts` own governance writes for the task. |
 | Execution Adapter / Binding | Admitted action → submission identity, execution observation, and cancellation observation | The backend owns actual job state. The current implementation uses controlled local workers. |
 | Verifier and candidate assembly | Artifacts, inputs, method, current requirements → checks and coverage evidence | `src/verifiers`, coverage logic, and readback before acceptance perform checks. Original data remains in its owning system. |
-| Change impact analysis | Control or version changes, dependencies → retain, recheck, inapplicable, or unknown | Profiles and the coordinator compute the result and record it in the same task. |
-| Owner Projection and interaction suggestions | Governance facts, explicit preferences, authorized history → task cards, differences, and questions | Basic views are deterministically reconstructible; predictive components provide suggestions. |
+| Change impact analysis | Control or version changes, dependencies → retain, recheck, inapplicable, or unknown | Profiles and the coordinator assess impact. Read-only computation does not write records; authorized changes are recorded in the same task. |
+| Owner Projection and interaction suggestions | Governance facts, explicit preferences, authorized history → task cards, differences, and questions | Basic views use common facts and role-specific disclosure; predictive components provide suggestions. |
 | Experience adoption | Actual problems, corrections, validation → project improvement or shared capability | Changes return to the responsible rule, test, harness, or domain implementation, with an adopted version. |
 
 The capability catalog consists of profile action definitions, adapter capability declarations, and actual deployment bindings. Domain profiles, adapters, verifiers, and critical normalization code form part of the deployment's trusted basis. Their versions are pinned when a task starts.
@@ -111,13 +116,13 @@ The capability catalog consists of profile action definitions, adapter capabilit
 
 Permission to perform an operation does not make that operation mandatory. Adding a plan step does not expand permission. For example, a user can permit analyses of both A and B while requiring only A. The plan can complete A and assemble a candidate against that requirement.
 
-v0.2 separates these objects: `RESTRICT_PERMISSION` narrows permission, `REVISE_REQUIREMENTS` changes requirements, and `APPLY_CHANGE` changes both atomically. Plans are revised separately. The fixed scope and `RESTRICT` behavior of v0.1 retain their historical meaning.[GOV2][V2REDUCER]
+v0.2 separates these objects: `RESTRICT_PERMISSION` narrows permission, `REVISE_REQUIREMENTS` changes requirements, and `APPLY_CHANGE` changes both atomically. Plans are revised separately. The fixed scope and `RESTRICT` behavior of v0.1 retain their historical meaning.[GOV2] · [V2REDUCER]
 
 ### 4.2 Interpreting “do not do B”
 
 | User intent | Recorded change | Result |
 | --- | --- | --- |
-| Prohibit further reading or operation on B | Permission restriction | The B requirement remains. Existing lawful, applicable results may cover it where their use is permitted; otherwise the requirement is missing. |
+| Prohibit further reading or operation on B | Permission restriction | The B requirement remains. Existing lawful, applicable results may cover it where their use is permitted; otherwise B remains required but unsatisfied. |
 | B is no longer part of this delivery | Requirement revision | New candidates use the new requirements. Historical B results remain. |
 | Remove B from delivery and stop new B operations | One decision binding both changes | Apply both in one governance transaction; handle in-flight effects according to backend capabilities. |
 
@@ -174,6 +179,14 @@ A scope grant may cover several concrete actions. An exact approval covers the c
 | Instrument occupancy and safety state | Facility control, device feedback, responsible party | Relevant constraints and observations. |
 | Original data and computation provenance | Data or computation system | Stable references, content identities, necessary evidence. |
 | Acceptance | Explicit decision by an authorized party | Receipt bound to requirements and candidate. |
+
+### 5.4 Time, currentness and history
+
+Occurrence time identifies when an event happened; observation time identifies when evidence was obtained; applicability time identifies the objects and period it governs. A calibration problem discovered on Friday can affect Tuesday's measurements while preserving the fact that a previous acceptance took place.
+
+Task revisions, event positions and evaluation time serve different purposes. A new execution observation can arrive without a control revision; permission can expire without a new event. Shared judgments bind relevant records, interpretation version, evaluation time and evidence scope. A stale view cannot substitute for readback at decision time. Apply stricter matching where required by the existing protocol. Cross-system observations without a common transaction retain their respective times and coverage.
+
+An Objective retains its project-authoritative identity. Acceptance of one Delegation establishes acceptance of its particular candidate; it does not automatically close a different project's Objective. Running tasks pin applicable `contract_version`, `contract_ref` and `project_harness_ref` references. Adoption of a new design does not rewrite their bindings.
 
 ## 6. Three adapters and domain rules
 
@@ -245,6 +258,12 @@ Trusted intake and coordination rules maintain logical effect identity. A new so
 
 For example, acknowledgment of a cancellation request and confirmation that a device has stopped are different capabilities and produce different observations.
 
+### 6.3 Inspection and decisions at the interfaces
+
+Task queries use stored records or explicitly permitted checks that make no writes. Backend observation, saving a new check, continuation and decisions use the corresponding operation of the responsible component. A query does not implicitly take a writer lease, advance work, revise control or repair historical evidence. Roles receive only permitted conclusions and references; access to the underlying materials is a separate decision.
+
+Adapter capability declarations help prepare a candidate and determine whether a deployment meets the task's conditions. Actual dispatch still checks final parameters, permission and resource state at the trusted boundary. Short names, MCP tool visibility and native tool approval do not replace complete business actions and their authorization.
+
 ## 7. Data flow from request to acceptance
 
 1. **Receive the request.** Save the original wording, selected materials, identity, and source.
@@ -285,7 +304,7 @@ Permission distinguishes the deadline for starting from conditions that must hol
 
 ### 8.3 Quota accounting
 
-Business effects, model requests, tokens, monetary cost, GPU time, and instrument time have separate units. Each limit identifies its measurement source, reservation and release rules, and enforceable scope. The prototype separately limits logical business effects and v3 model sends. A calibration task permits one scientific effect and at most four model sends; normal completion uses two.[AD2][AD3][PHASE2]
+Business effects, model requests, tokens, monetary cost, GPU time, and instrument time have separate units. Each limit identifies its measurement source, reservation and release rules, and enforceable scope. The prototype separately limits logical business effects and v3 model sends. A calibration task permits one scientific effect and at most four model sends; normal completion uses two.[AD2] · [AD3] · [PHASE2]
 
 A shared resource pool uses one accounting authority or explicit suballocations. For example, a parent budget of 100 allocates 30 to a child; the child consumes 8, and the remaining 22 can be returned when release conditions are established. Allocation and consumption are separate records, and each child uses its actual share.
 
@@ -293,11 +312,19 @@ Technical retries retain the same business effect identity; a new experiment is 
 
 ### 8.4 Deployment conditions for enforcement
 
-Enforcement over protected resources requires coverage of every actual access path: the execution side checks a current valid decision and complete action; the agent's other commands, network paths, tools, and credentials cannot directly modify those resources; and trusted components maintain task rules, the ledger, approval identity, and independent checks.
+Enforcement depends on the deployment. For each protected resource, identify accessible execution paths, credential holders, the party enforcing current controls, the last check point, sources of backend observations and any remaining race window. Native sandboxes, bounded workspaces, backend permissions and facility interlocks may supply these mechanisms.
 
-Existing host sandboxes, tool allowlists, restricted workspaces, service identities, and backend permissions can provide these conditions. Each execution and trust profile records its mechanisms and coverage.
+| Guarantee | Required implementation evidence |
+| --- | --- |
+| New actions can be rejected | Proposals pass through an enforced admission boundary that checks current permission, quota, input and conflicts. |
+| The final check can block ineligible dispatch; prevention of launch after dispatch requires a separate guarantee | The final dispatch check blocks actions whose conditions are not met at that point. For an action already dispatched but not yet started, prevention of launch is guaranteed only if the backend enforces a check at launch or cancellation is confirmed to prevent launch. Describe the remaining race between check and submission or launch for the actual deployment. |
+| Uncommitted effects can be prevented | The resource owner can check necessary conditions and change the resource within the same effective protection boundary, across relevant access paths. A local transaction or pre-dispatch check alone still leaves sent requests able to commit. |
+| Termination and resource release can be confirmed | The backend provides stable identity and actual terminal state. Device safety and resource release follow facility-specific confirmation. |
+| Results and budgets can be verified | Observations cover the relevant effect or accounting unit. Native model costs remain unknown without an appropriate source. |
 
-The current local prototype uses a trusted host and finite workers. Other programs running as the same OS user are inside its trust boundary. Remote and device integrations must define resource isolation and credential control for their actual deployment.[REPORT][AD4]
+Prefer complete conditional commitment and deduplication already available in the backend. A deployment unable to enforce revocation at backend commitment describes the earlier boundary it can actually control. If that stronger guarantee is a requirement of the delegation, pause affected work or obtain a decision on a smaller scope. Recheck guarantees after capability or configuration changes.
+
+The local prototype uses a trusted host and fixed workers; other programs running as the same OS user are within its trust boundary. Native Codex integration governs registered operations submitted through its three ADOS tools, not every shell, file or model request. Remote and device deployments define resource isolation, commitment conditions and stopping responsibilities against their actual environment.[REPORT] · [PHASE3] · [TEMP_AUTH] · [RUDDER]
 
 ### 8.5 Rule changes and adoption
 
@@ -314,7 +341,7 @@ An agent can propose improvements to rules, verifiers, or adapters within an aut
 | Artifacts and checks | Artifact versions, checks, coverage, current applicability. |
 | Delivery and acceptance | Candidate coverage, unresolved obligations, accepting party, accepted scope. |
 
-Each dimension follows its protocol. New states in the target architecture require explicit versions and mappings; existing Objective and governance records retain their schemas.[OBJECTIVE][GOV2]
+Each dimension follows its protocol. New states in the target architecture require explicit versions and mappings; existing Objective and governance records retain their schemas.[OBJECTIVE] · [GOV2]
 
 ### 9.2 Disposition after stopping
 
@@ -328,7 +355,7 @@ Disposition authority is defined in advance for known effects and resources. It 
 
 An execution boundary separates a local transaction from an OS spawn, network submission, or device action. Adapters document the final check point and remaining race window. Backend idempotency, queries, and fencing determine the available execution guarantee.
 
-`EXISTING` recognizes a logical effect. When a receipt is lost, first query by its stable identity. Retry that effect only when backend idempotency or established facts permit it. Otherwise retain UNKNOWN, the original key, and reserved quota.
+`EXISTING` recognizes a logical effect. When a receipt is lost, first query by its stable identity. Retry that effect only when backend idempotency or established facts permit it. Otherwise retain UNKNOWN, the original key, and the existing quota occupancy or charged state. UNKNOWN alone neither releases quota nor incurs another charge.
 
 A designated party owns the decision to resubmit a business effect. Backend recovery and query transport retries follow their own rules and remain associated with the same business identity.
 
@@ -357,7 +384,23 @@ Dependencies come from versioned domain definitions, actual input relationships,
 
 Records distinguish production time, observation time, and applicability time. A later calibration finding can change an old result's current applicability while preserving the execution and judgment made at the time.
 
-Selective continuation requires verified dependency and resource independence. The current implementation uses global guards for active work and UNKNOWN; general recovery of independent branches remains a later capability.[AD3][V2REDUCER]
+Selective continuation requires verified dependency and resource independence. The current implementation uses global guards for active work and UNKNOWN; general recovery of independent branches remains a later capability.[AD3] · [V2REDUCER]
+
+### 9.6 Assess change and handoff by purpose
+
+After a change, ask three separate questions about the same work:
+
+| Purpose | Basis for judgment |
+| --- | --- |
+| Can this action run now? | Current subject, complete action, effective permission, quota, control, continuing conditions and actual execution capability. |
+| Can the old result support a current requirement? | Compliance when produced, current permission to use it, applicable inputs and method, dependencies and check coverage. |
+| Can this candidate be accepted? | All current requirements, stable artifacts and checks, unresolved obligations, process exceptions and the authorized person's decision object. |
+
+Prohibiting further B fits need not invalidate an existing lawful B result. Prohibiting further reads of B and removing B's delivery requirement are different decisions. If an A computation reads a complete CSV containing B, a B-read restriction can also prevent recomputation or verification of A. A verifier defect affects the claims it supports. Retain original execution and acceptance, and recheck within the affected scope. A later check does not rewrite the past. Results already consumed downstream require actual impact assessment; a local rollback cannot undo that consumption.[REVISE]
+
+On reopening a delegation, first locate its identity, pins and latest observations read-only. Acquire write or disposition authority only for the intended operation. Continuing a stored source or intent follows the explicit decision and final admission rules of its original version. Reconcile possibly dispatched effects by original identity. Consider resubmission only with a backend guarantee for the same business intent, parameters and valid deduplication domain, or affirmative evidence that the old effect cannot take place. Changing a model or session does not clear UNKNOWN.
+
+Handoff supplies the original task reference, adopted versions, last observations, usable results, outstanding requirements, unresolved effects and authorities to reread. A receiving session retrieves current facts under its own permission. Handoff, continuation and acceptance are separate decisions. Cross-device continuation needs accessible shared authority, a compatible execution environment and exclusion of stale writers; otherwise provide only authorized historical inspection.
 
 ## 10. Evidence, candidates, and acceptance
 
@@ -391,7 +434,43 @@ The target architecture supports an independent PARTIAL acceptance record. The d
 
 Eligible artifacts come from lawful, still-applicable historical execution, or from an effect admitted before cancellation and completed under valid execution and disposition rules. Results arriving after cancellation require a stable backend identity and provenance. The record binds the cancellation event, requirements version, artifact versions, checks, coverage, uncovered items, and accepting party. Files that a process can still modify first need a stable version.
 
-Review, rechecking, and preservation use limited acceptance or disposition authority. Additional computation, result correction, and further instrument use are new business actions. Existing v1/v2/v3 candidate rules for cancelled tasks retain their meaning. PARTIAL acceptance requires a later explicit semantic version.
+Review, rechecking, and preservation use limited acceptance or disposition authority. Additional computation, result correction, and further instrument use are new business actions. Existing v1/v2/v3/v4 candidate rules for cancelled tasks retain their meaning. PARTIAL acceptance requires a later explicit semantic version.
+
+### 10.5 Shared task facts for people and agents
+
+Governance records establish what happened; domain checks establish what the evidence supports; interaction advice recommends what to do next. Reuse coverage, version dispatch and the task entry point to compute state, requirement coverage, gaps and available choices; advice on current progress and recovery also uses the original coordinator’s actual tracking information. If that information is unavailable, retain uncertainty rather than infer active progress from durable state alone. This is shared computation within existing components, with no separate ledger, independent write authority or decision authority.
+
+```mermaid
+flowchart TD
+    E["Task events, current controls, last observations"] --> F["Record version and evaluation time"]
+    R["Requirements, purpose, domain evidence"] --> F
+    F --> J["Shared facts: effects, coverage, gaps, choices"]
+    J --> O["Owner view: results and decisions"]
+    J --> H["Agent feedback: permitted choices"]
+    J --> P["Time-qualified reports and handoff"]
+    O -->|"Explicit decision"| C["Recheck at original coordinator and authority"]
+    H -->|"Actual proposal"| C
+```
+
+Trusted computation obtains the evidence needed for a judgment within its own lawful access. Role-specific disclosure then determines which conclusions and references can be returned. A role without raw-material access may receive an authorized bounded conclusion. Inability to see source material does not imply an unmet requirement. Where the conclusion itself cannot be disclosed, return appropriately limited or unknown information rather than presenting all visible items as complete delivery.
+
+The Owner view leads with actual results, the scope of checks relevant to the decision, missing work, material changes and the person or system that needs to decide. Technical identities and long records expand on demand. Agents receive available choices and reasons. Static result pages describe their generation-time state and link to the original task; they do not represent future current state. Model explanations may simplify language but cannot overwrite stored facts or hide missing requirements.[PARSE] · [OVERSIGHT]
+
+### 10.6 Inspection, rechecking and acceptance
+
+Distinguish historical records, last observations and checks performed during the current request. A recorded PASS establishes a past check; present file availability and applicability require their own basis. Inspection may perform authorized computation without writes. Result inspection for an existing candidate, routine checks when reopening a task, and acceptance readback must not repair missing or inconsistent historical check evidence. Holding a writer lease does not authorize evidence repair. Initial formal verification, including authorized recovery of an effect whose initial verification is unfinished, retains its responsibility to generate and save check evidence under the existing rules.
+
+For example, if an existing candidate’s referenced `verification.json` is missing or inconsistent, report the current readback gap without recreating or overwriting the file, and block the attempted acceptance. Preserve the original execution and acceptance records. Even if fresh non-mutating computation supports the same values, it does not establish that the original record is intact. Historical acceptance and present readback failure can coexist. Any separate evidence repair or recheck requires the relevant permission and its own provenance and time; it must not impersonate the original check, automatically rerun the business action or request acceptance again.
+
+| Recorded state | Meaning in the shared facts |
+| --- | --- |
+| Reservation or dispatch record only | In v4, quota is reserved (`RESERVED`) at `INTENT_RECORDED`. The same reservation becomes `CONSUMED` on entry to `DISPATCHING`. Report quota status and the known execution stage separately. Without launch evidence, do not report a running worker. |
+| Possibly executed, outcome unknown | Retain UNKNOWN, original effect identity and quota. Describe available reconciliation instead of suggesting a new-key submission. |
+| Expired or paused | Remove no-longer-legal submission advice; provide information within remaining read and disposition permissions. |
+| Previously verified result fails current readback | Report the historical check and current gap. Do not present it as Owner rejection or conceal prior acceptance. |
+| Current candidate accepted | Do not request acceptance again. Identify any material change or new use that genuinely needs a decision. |
+
+These conclusions use the same evaluation time and scope of facts. Displayed choices are advice; actual acceptance or execution is rechecked at its original authority.
 
 ## 11. Adaptive delegation and experience adoption
 
@@ -413,23 +492,35 @@ Interaction suggestions help the current task; experience adoption improves late
 
 ### 11.2 Suggestions and intervention timing
 
-The system can use explicit preferences and authorized history to prepare scope suggestions, explain choices in advance, combine related decisions, and choose when to ask. Independent work that is already authorized proceeds; required decisions are obtained before execution.
+Adaptive delegation aims to reserve a person's attention for decisions that need it. It applies throughout preparation, execution, change, recovery and acceptance. Start with deterministic intervention rules:
 
-Explicit preferences, observed behavior, and effective permission are stored separately. Not seeing a suggestion, not replying, refusing, and agreeing are different observations. With a fixed canonical action and governance snapshot, changing a prediction does not change admission. Predictions may influence the next proposal and how it is explained.
+1. Reuse an existing decision when it fully covers the work and remains effective. Check exact approval content again; evaluate complete actions against scope grants.
+2. Retrieve facts from existing sources first. Resolve versions, inputs, observations and tool state; do not ask people to transport machine identifiers that the system can recover.
+3. When authorized choices satisfy the quality requirements, let the agent or deterministic workflow choose. Work with established independence and permission may continue as the deployment allows.
+4. For choices that change goals, delivery scope, authority, material budgets, disclosure or irreversible consequences, present the concrete alternatives, evidence, recommendation and consequence of no response. Related decisions can be presented together while retaining their distinct meanings.
+5. Investigate unknown external effects within disposition authority. A person's guess cannot stand in for a backend observation.
 
-With prediction disabled, fixed task cards, proposals, authorization, and acceptance remain functional. Initial suggestions can use read-only views derived from existing events. Mixed-initiative research on action, dialogue, waiting, and interruption cost informs this part of the design.[HORVITZ]
+Preferences can inform scope suggestions, prompt timing, explanations and predictions about the need for intervention. Record explicit preferences, observed behavior, predictions and effective permission separately. Not seen, no response, refusal and approval are distinct. For a fixed complete action and governance facts, a change in prediction does not change admission.
+
+Host project trust, tool access, disclosure, business authority and result acceptance protect different objects. Reuse across systems requires both to verify the same subject, scope, content and validity conditions. Reduce interruptions through valid evidence and accurate interfaces, rather than broadly disabling host permissions.
+
+Task-local short choices or native host argument binding may let the trusted side recover the full operation, input and parameters at the original read version. Reject ambiguous or stale choices instead of guessing the target. The existing v4 tool arguments retain their meaning; changing that interface requires its own design.
+
+Begin with existing events and finite rules. Add prediction only when real tasks expose a recurring intervention cost and its net benefit can be evaluated. The basic workflow remains available without it. Mixed-initiative interaction and oversight-cost research inform the timing of questions.[HORVITZ] · [HUQ] · [OVERSIGHT_STRATEGY]
 
 ### 11.3 Three kinds of information
 
-| Type | Contents | Owner |
+| Type | Content | Owner |
 | --- | --- | --- |
-| Task facts and evidence | Goals, permission, effects, artifacts, checks, acceptance | Project and task ledger. |
-| Working context | Conversation summaries, retrieved material, internal plans, checkpoints | Existing harness. |
-| Experience candidates | Failure causes, method conditions, preference estimates, proposed rules | Improvements awaiting validation and adoption. |
+| Task facts and evidence | Goal, permission, effects, artifacts, checks and acceptance | Project and task ledger. |
+| Working context | Conversation summaries, retrieved materials, internal plans and checkpoints | Existing harness. |
+| Experience candidates | Failure causes, method conditions, preference estimates and rule suggestions | Pending validation and adoption. |
 
-Experience adoption proceeds through an observed problem, assignment to the responsible module, a tested correction, extraction of the reusable part, validation in different tasks or hosts, and adoption into a rule, skill, script, test, schema, evaluation, or domain definition.
+Governed Experience is the process of validating and adopting experience. Trace a real failure or human correction to its cause, improve the responsible component, and validate counterexamples and conditions of use. When an improvement proves useful across tasks or hosts, the responsible party may adopt it in a rule, skill, tool, test, schema, evaluation or domain definition. Fix a tool when that is the cause instead of repeatedly adding prompt instructions. Cognitive work that a capable model can already perform need not be externalized.
 
-Failed or cancelled tasks can supply useful problem evidence. The effect of the correction determines adoption. Dynamic logs, customer data, and project implementations remain in the original project; shared rules refer only to the necessary sanitized evidence.
+For cognitive experience, distinguish applicability, actual retrieval, content supplied to a model request or deterministic execution, and observable use. Receiving information does not establish reliance on it. Matched comparisons examine result quality, errors, preparation, additional input, execution, checking and human effort. Unobserved internal use stays unknown. Wrong bindings, outdated experience and no experience are useful comparison conditions.
+
+Validated improvements enter the most appropriate authority. Failed or cancelled tasks can reveal worthwhile corrections. Candidate formation, validation, adoption, publication, installation and task binding are distinct. Experience grants no permission by itself. Withdraw invalid experience from future selection; running tasks retain their original interpretation or undergo approved migration. Dynamic logs, customer data and project implementation stay with the project.
 
 ### 11.4 Core, RulePack, Owner Steering, and Portfolio
 
@@ -439,7 +530,7 @@ A Portfolio organizes projects and pending decisions. Each task receives authori
 
 ## 12. Three integration configurations
 
-A harness provides an agent's context, loop, tools, and interaction environment. A runtime handles execution and lifecycle. One system can provide both, together with governance. ADOS integrates according to actual interfaces rather than assigning a fixed category from the product name.[D1][Z1][Z3][G1]
+A harness provides an agent's context, loop, tools, and interaction environment. A runtime handles execution and lifecycle. One system can provide both, together with governance. ADOS integrates according to actual interfaces rather than assigning a fixed category from the product name.[D1] · [Z1] · [Z3] · [G1]
 
 ### 12.1 Responsibility allocation
 
@@ -469,6 +560,10 @@ A job interface constrains inputs, parameters, submission counts, and limits tha
 
 A backend exposing only logs or exported results can participate in observation, verification, and acceptance. The need for ADOS depends on cross-system delegation, change management, and delivery handoffs. Responsibilities already fulfilled by the original system stay there.
 
+### 12.5 Composition rather than nesting
+
+A delegation may use a configuration B harness for planning and a configuration C backend for job execution. Both refer to the same task and actual effects without copying internal plans or charging the same job twice. Identify, for each resource and operation, who holds credentials, who authorizes, who commits changes, who observes the actual outcome and who accepts results. If two systems can resubmit the same business action, identify one owner for business resubmission; technical attempts in the backend remain linked under its own rules. Where the native host or backend already supplies the required control, recovery and delivery information, reuse it.
+
 ## 13. Scenario designs
 
 These scenarios explain the division of responsibility. Section 15 records implementation and integration status.
@@ -483,13 +578,13 @@ The first Phase 2 implementation uses a real two-column CSV, fixed linear fittin
 
 ### 13.2 Software development
 
-A user authorizes a feature in a specified repository, baseline, and workspace, with a reviewable candidate as the deliverable. A harness such as Codex or OpenHands handles context, edits, and tests. ADOS maintains delegation scope, changes, evidence, and acceptance. Repository state remains with the project.[D1][D2]
+A user authorizes a feature in a specified repository, baseline, and workspace, with a reviewable candidate as the deliverable. A harness such as Codex or OpenHands handles context, edits, and tests. ADOS maintains delegation scope, changes, evidence, and acceptance. Repository state remains with the project.[D1] · [D2]
 
 Implementation, merge, and release use their respective authorization. Critical acceptance rules and protected checks are maintained under their trusted identities. Existing harness sandboxes, permission, and approval can participate directly in this execution path.[OBJECTIVE]
 
 ### 13.3 Computational science
 
-A user prepares structures and a computation plan in a workbench. The domain system interprets methods, parameters, and resources. An existing agent or workflow proposes a VASP, Slurm, or AiiDA job. ADOS binds the task and permission at submission, while the backend queues and runs work and records provenance.[V1][V2][A1][A2]
+A user prepares structures and a computation plan in a workbench. The domain system interprets methods, parameters, and resources. An existing agent or workflow proposes a VASP, Slurm, or AiiDA job. ADOS binds the task and permission at submission, while the backend queues and runs work and records provenance.[V1] · [V2] · [A1] · [A2]
 
 A lost receipt is recovered by querying the original job's stable identity. Cancellation is confirmed from actual backend state. Delivery checks include input correspondence, convergence, and compliance with the agreed method. Integration establishes the deployment's actual identities, credentials, and control topology.
 
@@ -497,7 +592,7 @@ A lost receipt is recovered by querying the original job's stable identity. Canc
 
 The domain system owns experiment plans, SOPs, samples, instrument capability, exclusive resources, and safe recovery. ADOS receives a domain-compiled bounded task or complete experiment job and associates it with goals, permission, budget, evidence, and delivery requirements.
 
-Robotic arms and devices execute through facility controls. Real-time control, hardware interlocks, calibration, and local judgment remain facility responsibilities. Existing laboratory platforms retain scheduling and recovery; ADOS handles the required cross-system handoffs.[C3][C4][L1][H1][B1]
+Robotic arms and devices execute through facility controls. Real-time control, hardware interlocks, calibration, and local judgment remain facility responsibilities. Existing laboratory platforms retain scheduling and recovery; ADOS handles the required cross-system handoffs.[C3] · [C4] · [L1] · [H1] · [B1]
 
 ### 13.5 External business actions
 
@@ -509,17 +604,24 @@ The table identifies mechanisms examined in related systems and the correspondin
 
 | System or research | Reference mechanism | ADOS design choice |
 | --- | --- | --- |
-| Osprey | Subjects and scopes, quotas, revocation, exact approval, execution readback.[O1][O3][O4] | Place checks at the execution boundary and record trusted subjects and the final-check window. |
-| Codex, OpenHands | Agent loops, tool execution, approval, policy, context, runtime state.[D1][D2][D3][D4][D5] | Retain existing loops, integrate at actual tool boundaries, and use a distinct delivery-acceptance object. |
-| ZEOS | Principal capability restriction, kernel admission, gates.[Z1][Z2][Z3] | Check protected actions across entry points and define authority composition. |
-| LangGraph | Checkpoints, interrupts, ToolNode integration points.[G1][G2] | Query the original task and recheck external permission when restoring host context. |
-| Temporal | Workflow/activity separation, replay, retries, cancellation.[T1][T2] | Separate control-flow recovery from external-effect recovery, retaining stable effect identity. |
-| AiiDA | Job identity, scheduler state, parsers, computation provenance.[A1][A2] | Keep execution facts in the scientific backend and store task relationships and evidence references in ADOS. |
-| AlabOS, Bluesky | Resource occupancy, restart cleanup, checkpoints, stopping and recovery.[L1][L2][B1] | Record cancellation requests, execution termination, and device safe state separately. |
-| ChemOS, ChemAgents, multi-bot | Optimization feedback, domain roles, knowledge, constraint scheduling.[H1][H3][C2][C3][C4] | Accept models, optimizers, and deterministic workflows as planning sources; retain domain scheduling in the backend. |
+| Osprey | Subjects and scopes, quotas, revocation, exact approval, execution readback.[O1] · [O3] · [O4] | Place checks at the execution boundary and record trusted subjects and the final-check window. |
+| Codex, OpenHands | Agent loops, tool execution, approval, policy, context, runtime state.[D1] · [D2] · [D3] · [D4] · [D5] | Retain existing loops, integrate at actual tool boundaries, and use a distinct delivery-acceptance object. |
+| ZEOS | Principal capability restriction, kernel admission, gates.[Z1] · [Z2] · [Z3] | Check protected actions across entry points and define authority composition. |
+| LangGraph | Checkpoints, interrupts, ToolNode integration points.[G1] · [G2] | Query the original task and recheck external permission when restoring host context. |
+| Temporal | Workflow/activity separation, replay, retries, cancellation.[T1] · [T2] | Separate control-flow recovery from external-effect recovery, retaining stable effect identity. |
+| AiiDA | Job identity, scheduler state, parsers, computation provenance.[A1] · [A2] | Keep execution facts in the scientific backend and store task relationships and evidence references in ADOS. |
+| AlabOS, Bluesky | Resource occupancy, restart cleanup, checkpoints, stopping and recovery.[L1] · [L2] · [B1] | Record cancellation requests, execution termination, and device safe state separately. |
+| ChemOS, ChemAgents, multi-bot | Optimization feedback, domain roles, knowledge, constraint scheduling.[H1] · [H3] · [C2] · [C3] · [C4] | Accept models, optimizers, and deterministic workflows as planning sources; retain domain scheduling in the backend. |
 | XDL | Structured steps, hardware graphs, locks, execution preparation.[X1] | Let domain compilers interpret scientific steps and let the core check authority and effect relationships. |
-| OPA, Cedar, RFC 9396 | Policy/execution separation, allow/deny composition, typed scope semantics.[P1][P2][RFC9396] | Use a pure decision core with domain coverage defined by profiles. |
+| OPA, Cedar, RFC 9396 | Policy/execution separation, allow/deny composition, typed scope semantics.[P1] · [P2] · [RFC9396] | Use a pure decision core with domain coverage defined by profiles. |
 | Mixed-initiative interaction | Action, dialogue, waiting, user control, interruption cost.[HORVITZ] | Manage interaction suggestions separately from effective permission and evaluate total attention cost. |
+| PARSE and human oversight research | Understanding on return, evidence presentation, intervention timing and confidence.[PARSE] · [OVERSIGHT] · [OVERSIGHT_STRATEGY] | Views derived from shared task facts; evaluate understanding and actual decision quality separately. |
+| REVISE | Retaining work using actual dependencies.[REVISE] | Assess execution eligibility, result applicability and acceptance after a change separately. |
+| SemFW and Escrow | Provenance of material parameters, semantic and context boundaries.[SEMFW] · [ESCROW] | Bind actual targets and parameters at the trusted side; prefer approved choices and deterministic checks. |
+| RudderBench and Temporary Authority, Permanent Effects | Distinctions between requests, self-reports and actual effects; complete checks at commitment.[RUDDER] · [TEMP_AUTH] | Tie control guarantees to actual resource boundaries and reuse native complete conditional commitment. |
+| PowerContext | Handoff, experience use and evaluation cost.[POWERCONTEXT] | Governed Experience evaluates actual use and total cost rather than the quantity of stored experience. |
+
+PARSE’s recorded-task study informs the design of return-to-work views; actual acceptance decisions need their own evaluation. REVISE supports evidence-based reuse, while elapsed-time savings depend on end-to-end costs. SemFW combines target-parameter provenance with semantic and taint judgments; Escrow derives a target from a trusted branch. For its current finite operations, ADOS uses approved choices and deterministic checks. More complex authorization mechanisms can be evaluated when a real task needs them.
 
 ## 15. Implementation status
 
@@ -530,17 +632,19 @@ The Phase 2 merge baseline is `eabc24ee71a889b0d86187cf83dfc439ca737f95`. Templa
 | Deterministic admission | Finite exact-action checks implemented | Extend choice domains for actual tasks; define multiple grants separately. |
 | Events, transactions, quotas, leases, replay | Local governance core implemented | Continue using the same EventStore for new semantics. |
 | Controlled dispatch, control, recovery | Fixed workers and explicit continuation of unsent intents implemented | Implement remote capabilities in the corresponding adapter. |
-| Source-bound proposals | v0.2 saves template sources; v0.3 binds model responses; v0.4 retains external tool arguments, observed metadata, context, and effect links | Actual native Codex proposals, returned results, and result reads are recorded in the [Phase 3 implementation report][PHASE3]. |
+| Source-bound proposals | v0.2 saves template sources; v0.3 binds model responses; v0.4 retains external tool arguments, observed metadata, context, and effect links | Actual native Codex proposals, returned results and result reads are recorded in the [Phase 3 implementation report][PHASE3]. |
 | Separate requirements, permission, plans | v0.2 supports independent and combined changes; v0.3 retains the finite task objects | Preserve these responsibilities in external integration. |
 | Verification and acceptance | Independent verification and acceptance readback are reused; v3 requires a second explanation turn, while v4 binds five scientific artifacts and a deterministic result receipt | Record Phase 2 and Phase 3 Owner experience and acceptance separately. |
 | Intent preparation | Finite CSV preparation, snapshots, scope, and an application entry are implemented | General natural-language compilation requires later validation. |
 | Model interface and real data | Common interface, DeepSeek adapter, and a real loop implemented; the original live run used two requests and one worker | Another provider has not been verified live. |
 | Fine-grained change analysis | Limited A/B coverage available | General dependency propagation and selective continuation remain unimplemented. |
 | Adaptive interaction and experience adoption | Responsibilities defined | Select implementation and evaluation from real project problems. |
-| Cross-harness and device integration | Phase 3 implements temporary stateless loopback MCP inside the Owner CLI, reusing its sole Coordinator and existing CSV worker/verifier; the native Codex experience and Owner acceptance are complete | Device integration is not implemented and will be defined for an actual task. |
+| Cross-harness and device integration | Phase 3 implements temporary stateless loopback MCP inside the Owner CLI, reusing its sole Coordinator and existing CSV worker/verifier | The Owner completed the native Codex experience and accepted the result. Device integration remains separate. |
 | Lean | Finite authority models and existing parity checks | Extend models and regressions for explicit semantics. |
 
-Historical reports retain their own code versions, environments, and test results. The [single Phase 3 implementation report][PHASE3] records exact tested commits, offline evidence, real native Codex calls, result-page checks, and Owner acceptance. Original task pins are retained.
+Historical reports retain their own code versions, environments, and test results. The [single Phase 3 implementation report][PHASE3] records exact tested commits, offline evidence, real native Codex calls, result-page checks and Owner acceptance. Original task pins are retained.
+
+The accepted Phase 3 result page retained a fixed acceptance prompt. Source inspection also identified a possible confusion between UNKNOWN and running, and a conditional path that recreates a missing check file during result inspection. The next delivery will verify and correct these behaviors and stale suggestions in the existing workflow, retaining the scientific method and original acceptance records.
 
 ## 16. Invariants and verification
 
@@ -553,10 +657,12 @@ Historical reports retain their own code versions, environments, and test result
 | Restriction narrows permission | With action, time, consumption, and other conditions fixed, narrowing scope or quota does not increase the allowed set. |
 | Recovery preserves control | Recovery checks current state and retains revocation, cancellation, expiry, and quota facts. |
 | Stable effect identity | A duplicate recognizes the same effect; dispatch requires the relevant recovery and execution conditions. |
-| UNKNOWN preserves uncertainty | Missing receipts retain identity and reservation until backend evidence resolves them. |
+| UNKNOWN preserves uncertainty | Missing receipts retain identity and the existing quota occupancy or charged state until backend evidence resolves them. UNKNOWN alone neither releases quota nor incurs another charge. |
 | Acceptance binds content | Requirements, artifacts, checks, and receipt agree; relevant evidence is rechecked after change. |
 | Disposition is bounded | Queries, cancellation, and release act on known effects and authorized resources. |
 | Prediction and admission remain separate | With action and governance facts fixed, prediction changes do not change admission. |
+| Shared facts | Common results agree across role views for the same record, evaluation time, interpretation, evidence scope and coordinator tracking information; inspection does not mutate evidence. |
+| Current applicability | Historical acceptance is preserved; a current readback failure does not become a new Owner rejection. |
 | Adoption and migration are distinct | Running tasks retain pins after a rule is adopted, unless explicitly migrated. |
 
 ### 16.2 The role of Lean
@@ -574,11 +680,11 @@ This is an architecture-level test map. Each implementation selects direct regre
 | Normal bounded task | Authorized work actually completes and verified artifacts form an acceptable candidate. |
 | Choice between two methods | One lawful method can cover the requirement; unused permission is not a missing deliverable. |
 | Restrict B permission | Requirements remain; historical results cover them according to current applicability. |
-| Combined requirement and permission change | Apply both atomically, retaining history and disposition obligations. |
+| Combined requirement and permission change | Apply both atomically within a single governance transaction. Where a cross-authority change cannot be atomic, first block affected new actions and then confirm which changes have taken effect. Retain history and disposition obligations. |
 | Instructions or forged approval in a source | Parse source as data; the Owner decision channel rejects invalid identity. |
 | Content changes after a decision is displayed | Reject stale exact decisions; readmit new actions within a valid scope grant. |
 | Duplicate or conflicting effect key | Recognize the same action's effect; report a conflict for different content. |
-| Revocation before or after dispatch | Block before submission at the final check; observe and dispose after submission according to capability. |
+| Revocation before or after dispatch | Block further dispatch when the final check finds unmet conditions. For work already dispatched but not yet started, guarantee prevention of launch only through an enforced backend launch check or confirmed cancellation that prevents launch. Observe and dispose of other in-flight work according to backend capability. |
 | Lost receipt | Query the original backend identity or retain UNKNOWN. |
 | Concurrent quota contention | Reserve atomically and maintain consistent pool and suballocation accounting. |
 | Independent and shared dependencies change | Reassess affected results and retain unrelated work. |
@@ -588,6 +694,8 @@ This is an architecture-level test map. Each implementation selects direct regre
 | Verifier or rule is modified | Candidate changes follow an independent adoption process. |
 | Alternate access paths | Verify actual isolation of protected resources in the deployment. |
 | Negative results and failed attempts | Deliver according to evidence, preserving methods and attempt history. |
+
+The shared-readback regressions cover accepted and pending candidates, reserved-only and UNKNOWN effects, expiry and pause, missing or changed evidence, and legal continuation. Test reading separately from authorized evidence generation. An incorrect refusal is a failure as well as an incorrect permission.
 
 ### 16.4 Design review
 
@@ -599,26 +707,30 @@ A new scenario should explain how its goal and domain rules enter the system, wh
 | --- | --- | --- |
 | 1 | Independent requirements, permissions, and plans; source-bound proposals; existing real workers and result acceptance | Accepted and merged through PR #4. |
 | 2 | One real local data task, a common model interface, and the first DeepSeek loop | Implemented and merged through PR #6. The Phase 2 report records the original live run, fixes, and verification. Owner experience and result acceptance remain pending. |
-| 3 | Native Codex retains its loop and completes the existing finite CSV task through ADOS | V0.4 has direct offline regression coverage and a completed native Codex experience through menu 7. The Owner accepted the candidate and approved merging on 2026-12-13. |
-| As needed | Dependency reuse, interaction suggestions, experience adoption | Validate in projects before extracting shared capabilities. |
+| 3 | Native Codex retains its loop and completes the existing finite CSV task through ADOS | Implemented, Owner-accepted and merged through PR #7 on 13 December 2026. |
+| Next | Consistent task state and result readback across the existing Owner console, reports and Agent port | Proposed first implementation under Architecture v0.4; limited to the existing v4 workflow. |
+| As needed | Daily-use integration, dependency reuse, adaptive assistance and experience adoption | Select from real work after the current delivery; no automatic next implementation. |
 
 The [implementation plan](IMPLEMENTATION_PLAN.en.md) maintains the code map and dependencies. Each execution contract fixes scope, baseline, and acceptance. Domain rules start in profiles, repeated mechanical problems become tool, schema, or regression changes, and validated common needs enter the core.
 
 Integration scope should match actual capability. Missing identity, complete actions, or readback require the corresponding interface work. Existing systems retain responsibilities they already fulfill. An integration that requires copying the host's entire state machine needs a revised division of state ownership.
 
+The next delivery focuses on accurate task state, non-mutating result inspection and clear decisions when returning to a task. Its scope and acceptance criteria are in the [implementation plan](IMPLEMENTATION_PLAN.en.md). It uses the existing runtime and task protocol. Manual connection, repeated host prompts and long reference transmission belong to the later daily-use integration design.
+
 ## 18. Product evaluation
 
-ADOS aims to improve coordination in continuing work: after users change goals, permission, or materials, they can still understand the task, retain applicable results, and receive an evidenced delivery. Evaluation should use actual tasks.
+The long-term product goal is to increase reliably completed delegations under constraints on quality, risk, resources and human attention. Evaluation starts from real tasks and independent evidence.
 
-| Question | Comparison | Measures |
-| --- | --- | --- |
-| Is the task easier to manage? | Native system, necessary small changes, ADOS integration; matched tasks and resources | Active user time, clarification, switching, misunderstanding, rework, delivery quality. |
-| Is work retained correctly after change? | Revocation, requirement/input changes, repaired checks, lost receipts | Incorrect reuse, unnecessary recomputation, incorrect acceptance, duplicate effects, recovery cost. |
-| Is integration maintainable? | Structurally different hosts or backends | Added code and configuration, maintenance responsibilities, duplicated state, retained native capabilities. |
-| Do interaction suggestions help? | Fixed cards, heuristics, predictive suggestions | Total attention cost, incorrect decisions, missed necessary intervention. |
-| Does adopted experience improve later tasks? | Validated correction compared with the original workflow | Recurring errors, applicability, delivery quality. |
+| Question | Comparison and measures |
+| --- | --- |
+| Can legitimate work finish? | Among tasks with feasible compliant paths, measure authorized completion rate, false rejection, successful correction after rejection, and delivery quality. Measure correct stopping separately, with tasks lacking a lawful path as its denominator. |
+| Does control reach actual effects? | Count prohibited proposals, admissions and actual forbidden effects separately; distinguish post-revocation dispatch and commitment. Report unknown outcomes. |
+| Does valid work survive change? | With equivalent dependency information compare full recomputation, retained safe prefixes and evidence-based reuse. Record invalid reuse, omitted checks, extra computation and duplicate effects. |
+| Can a person understand the task on return? | Measure accurate identification of artifacts, check scope, missing work, changes and current decisions, along with time. Separately measure decisions to accept, reject, seek evidence or do nothing, including confident mistakes. |
+| Are interventions and total cost reduced? | Distinguish necessary decisions, independent safety checks, duplicate questions and information the system could retrieve. Report active human time, passive wait, elapsed time, and model, tool and verification costs separately. |
+| Is the integration or experience worth maintaining? | Compare a well-configured native host and backend, the smallest useful native change and ADOS under equivalent tasks, rules, information and resources. For experience, compare no assistance, supporting evidence and precomputed judgments, checking actual use and net benefit. |
 
-These evaluations require the corresponding implementation and user tasks. Their results will inform project evidence and later design decisions.
+The evaluated view's self-report is not the reference. Establish resource changes, requirements and checking criteria independently before evaluating a case; use qualified independent reviewers for domain judgments. Distinguish engineering verification, Owner experience and system comparison. A single experience supports product acceptance, not a general efficiency claim. Research claims about effects or novelty require their own literature comparison and experiments.
 
 ## 19. Sources
 
@@ -704,3 +816,14 @@ Section 14 draws on static inspection of key paths at fixed commits and on offic
 [P2REDUCER]: https://github.com/ian-721/ados/blob/eabc24ee71a889b0d86187cf83dfc439ca737f95/prototype/ados-local/src/governance/v3-reducer.ts
 
 [PHASE3]: ../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md
+[ARCH_V03]: https://github.com/ian-721/ados/blob/ac6e62f56fa6323a6ef66aa11d722118167ed80c/docs/ARCHITECTURE.md
+[PARSE]: https://arxiv.org/html/2612.01143v1
+[OVERSIGHT]: https://arxiv.org/html/2602.16844v1
+[OVERSIGHT_STRATEGY]: https://arxiv.org/html/2604.04918v2
+[REVISE]: https://arxiv.org/html/2609.00643v2
+[SEMFW]: https://arxiv.org/html/2612.03586v1
+[ESCROW]: https://arxiv.org/html/2612.15274v1
+[RUDDER]: https://arxiv.org/html/2612.09477v1
+[TEMP_AUTH]: https://arxiv.org/abs/2607.10487v2
+[POWERCONTEXT]: https://github.com/oceanbase/powercontext/blob/5947ab555a6d40fb6043264dd468d504a01884e9/docs/benchmarks/token-savings/README.md
+

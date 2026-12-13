@@ -8,7 +8,7 @@ ADOS 将一项任务的目标、许可、执行历史和验收成果关联起来
 
 项目关注持续工作中的一个具体问题：任务变化、中断或某次尝试失败后，总要有人重新弄清哪些操作仍获许可、哪些工作已经完成、还欠哪些成果。ADOS 在工作过程中保存这些事实，让任务能够从已知状态继续。减少这类协调工作，是产品的主要目标之一。
 
-**当前原型为 Governed Harness v0.4。** 原生 Codex 可通过三个 MCP 工具读取已批准任务、提出已注册操作并取得验证结果；ADOS 复用已有授权核心、协调器、worker 和事件账本。2026 年 12 月 13 日，Owner 完成真实 Codex 流程、查看产物并接受科学候选，已批准合并。详见[阶段 3 实施报告](prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)。
+**当前原型为 Governed Harness v0.4。** 原生 Codex 可通过三个 MCP 工具读取已批准任务、提出已注册操作并取得验证结果；ADOS 复用已有授权核心、协调器、worker 和事件账本。2026 年 12 月 13 日，Owner 完成真实 Codex 流程、查看产物并接受科学候选，随后经 [PR #7](https://github.com/ian-721/ados/pull/7) 合并。详见[阶段 3 实施报告](prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)。
 
 菜单 6 保留 CSV／DeepSeek 流程，原候选及其独立验收状态见[阶段 2 报告](prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_IMPLEMENTATION_REPORT.md)。合成数据分析和一次性代码修复两个离线任务继续保留；阶段 1 已验收，并经 [PR #4](https://github.com/ian-721/ados/pull/4) 合并。
 
@@ -76,7 +76,7 @@ flowchart TD
     View --> Owner
 ```
 
-[整体架构](docs/ARCHITECTURE.md)定义这些职责及接口。架构 v0.3 表示设计版本；运行时 v0.4 增加外部 Harness 来源和结果回执，并保留 v0.1–v0.3 协议。
+[整体架构](docs/ARCHITECTURE.md)定义这些职责及接口。架构 v0.4 为当前设计版本；运行时 v0.4 增加外部 Harness 来源和结果回执，并保留 v0.1–v0.3 协议。
 
 授权核心检查执行者、资源、输入、方法、有效期和额度。协调器将准入与效果记录一同持久化，跟踪执行、取消及未决结果。事件账本保存决定和观察，用于中断后的恢复。领域 profile 定义操作及成果要求，适配器连接实际工具，verifier 检查输出。
 
@@ -106,7 +106,7 @@ flowchart TD
 | --- | --- |
 | 拆分许可、计划和交付要求，保留提案到效果的关联 | 阶段 1 已实现并通过 Owner 验收。 |
 | 真实本地 CSV 分析与模型提案、结果反馈循环 | 已通过通用接口接入 DeepSeek，候选待 Owner 体验。 |
-| 接入既有 Harness | 原生 Codex 流程已实现，2026 年 12 月 13 日通过 Owner 验收，已批准合并。 |
+| 接入既有 Harness | 原生 Codex 流程已实现，2026 年 12 月 13 日通过 Owner 验收，并经 PR #7 合并。 |
 | 自适应委托与经验复用 | 架构设计，结合实际使用逐步实现。 |
 
 已验收的 Codex 任务保留公开输入，执行一次已注册分析操作，核验产物并将事实返回 Agent。首次接入继续使用 CLI 和已有 worker；后续产品工作从实际使用中选择。[当前状态](docs/STATUS.md)记录进展，[实施计划](docs/IMPLEMENTATION_PLAN.md)保留交付顺序与依赖。

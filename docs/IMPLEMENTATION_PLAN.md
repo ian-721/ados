@@ -2,9 +2,9 @@
 
 [English](IMPLEMENTATION_PLAN.en.md) · [总体架构](ARCHITECTURE.md) · [当前状态](STATUS.md) · [阶段 1 合同](contracts/GOVERNED_PROPOSALS_PHASE1.md)
 
-**更新于 2026-12-13。** 阶段 3 v0.4 已实现，并在真实原生 Codex 会话后通过 Owner 验收，已批准合并。[唯一实施报告](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)记录已审候选、离线验证与真实接受。阶段 2 保留经 [PR #6](https://github.com/ian-721/ados/pull/6) 合并的状态，基线为 `eabc24ee71a889b0d86187cf83dfc439ca737f95`；其独立的原 DeepSeek 候选仍待 Owner 接受。阶段 1 保留已验收、已合并状态。
+**更新于 2026-12-13。** 对应 Architecture v0.4，运行实现基线 `ac6e62f56fa6323a6ef66aa11d722118167ed80c`。阶段 1、3 已通过 Owner 验收并分别经 [PR #4](https://github.com/ian-721/ados/pull/4) 与 [PR #7](https://github.com/ian-721/ados/pull/7) 合并。阶段 2 已经 [PR #6](https://github.com/ian-721/ados/pull/6) 合并，原 DeepSeek 候选仍待单独验收。第 6.1 节说明下一项交付，实施需另行批准执行合同。
 
-本页说明实现顺序和代码分工。[架构 v0.3](ARCHITECTURE.md) 描述完整系统设计；[Governed Proposals v0.2](../prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md) 描述保留的模板接口；[阶段 2 合同](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md)与实施报告分别记录 v0.3 的约定和实际结果。原规划审读基线为 `8da284ab9a4f3a47035b669a2059e8defc222b6b`，对应的 v0.1 设计和实施记录继续保留在原文档中。
+本页说明实现顺序和代码分工。[架构 v0.4](ARCHITECTURE.md) 描述完整系统设计；[Governed Proposals v0.2](../prototype/ados-local/docs/GOVERNED_PROPOSALS_V0.2.md) 描述保留的模板接口；[阶段 2 合同](../prototype/ados-local/docs/GOVERNED_REAL_WORK_PHASE2_EXECUTION_CONTRACT.md)与实施报告分别记录 v0.3 的约定和实际结果。原规划审读基线为 `8da284ab9a4f3a47035b669a2059e8defc222b6b`，对应的 v0.1 设计和实施记录继续保留在原文档中。
 
 ## 1. 阶段 1 已交付什么
 
@@ -20,7 +20,8 @@
 | --- | --- | --- | --- |
 | **1：独立要求与统一提案** | 要求、许可、计划和来源分别显示；模板提案驱动真实执行；权限与交付变更按各自含义生效。 | 已完成、验收并合并。 | 两个固定本地 profile、有限操作集合、现有控制台和事件存储。 |
 | **2：真实数据与模型提案** | 用户指定真实数据；模型提出行动；ADOS 执行并独立核验；实际结果反馈给模型，形成可审阅成果。 | 已实现并经 PR #6 合并；原 DeepSeek live 与修复证据已记录。Owner 体验与成果接受待完成。 | 一个 CSV 线性校准任务、通用模型接口、受控 API 调用、现有 CLI。 |
-| **3：已有 Harness 接入** | 原生 Codex 保留自己的循环，通过 ADOS 提出并完成现有有限 CSV 操作，再读取验证结果。 | 已实现，2026 年 12 月 13 日完成真实原生 Codex 体验与 Owner 验收，已批准合并。 | Owner CLI 内临时 loopback Streamable HTTP MCP、三个工具、v0.4 来源与结果回执；继续使用一个协调器和账本。 |
+| **3：已有 Harness 接入** | 原生 Codex 保留自己的循环，通过 ADOS 提出并完成现有有限 CSV 操作，再读取验证结果。 | 已于 2026 年 12 月 13 日完成真实 Codex 体验、Owner 接受并经 PR #7 合并。 | Owner CLI 内临时 loopback Streamable HTTP MCP、三个工具、v0.4 来源与结果回执；继续使用一个协调器和账本。 |
+| **下一项：任务状态与结果回读一致性** | 人与 Agent 回到同一任务后，准确理解成果、缺口和当前待决事项。 | Architecture v0.4 建议，实施待单独批准。 | 现有 v4 视图、读取、检查及 Agent 端口。 |
 
 预测辅助和经验采用从实际使用中积累：先定位问题并验证改进，再将可复用部分纳入共享规则或能力。
 
@@ -32,7 +33,7 @@
 | --- | --- | --- |
 | [`src/compiler/validator.ts`](../prototype/ados-local/src/compiler/validator.ts) 及 compiler 底层函数 | 校验来源文本、选择和摘要；部分流程依赖旧 benchmark 的 `case_id`、`CaseExpectation` 与敏感输出规则。 | 保留已有校验资产；有限 CSV 任务使用下列专用准备入口。 |
 | [`src/compiler/calibration-task.ts`](../prototype/ados-local/src/compiler/calibration-task.ts) 与 [`calibration-task-v4.ts`](../prototype/ados-local/src/compiler/calibration-task-v4.ts) | 分别准备 v3 模型委托和 v4 外部 Harness 委托；复用输入快照与固定能力，分别绑定合同和实现。 | v4 不创建模型策略或第二轮解释要求。 |
-| [`src/application/governed-task.ts`](../prototype/ados-local/src/application/governed-task.ts)、[`owner-context.ts`](../prototype/ados-local/src/application/owner-context.ts) 与 [`model-configuration.ts`](../prototype/ados-local/src/application/model-configuration.ts) | 提供进程内任务入口、只读查询、分版本 Owner 决定与有限 AgentTaskPort。 | 三个 Agent 方法仅能读任务、提交固定操作和读结果；Owner 控制留在当前可信宿主。 |
+| [`src/application/governed-task.ts`](../prototype/ados-local/src/application/governed-task.ts)、[`owner-context.ts`](../prototype/ados-local/src/application/owner-context.ts) 与 [`model-configuration.ts`](../prototype/ados-local/src/application/model-configuration.ts) | 提供进程内任务入口、任务查询、分版本 Owner 决定与有限 AgentTaskPort。 | 三个 Agent 方法仅能读任务、提交固定操作和读结果；Owner 控制留在当前可信宿主。 |
 | [`src/cognition/provider.ts`](../prototype/ados-local/src/cognition/provider.ts)、[`transport.ts`](../prototype/ados-local/src/cognition/transport.ts)、[`context.ts`](../prototype/ados-local/src/cognition/context.ts)、[`turn-wire.ts`](../prototype/ados-local/src/cognition/turn-wire.ts) 与 [`providers/deepseek.ts`](../prototype/ados-local/src/cognition/providers/deepseek.ts) | 通用模型接口、限定披露、两轮协议、真实发送及响应证据。 | 保留 v3 自有模型循环；原生 Codex 接入由 Codex 管理模型循环。 |
 | [`src/authority/governance.ts`](../prototype/ados-local/src/authority/governance.ts) | 解析 `governance-action/v0.1`，检查主体、委托、精确 scope、有效期、额度、控制和 UNKNOWN。 | 继续作为业务准入核心；模型与 CSV 细节留在调用侧。 |
 | [`src/governance/v2-types.ts`](../prototype/ados-local/src/governance/v2-types.ts)、[`v2-wire.ts`](../prototype/ados-local/src/governance/v2-wire.ts)、[`v2-reducer.ts`](../prototype/ados-local/src/governance/v2-reducer.ts)、[`v2-coverage.ts`](../prototype/ados-local/src/governance/v2-coverage.ts) | 独立 requirements、plan、proposal/source、控制决定和成果覆盖。 | 为新语义增加明确版本；旧记录按其原版本解释。 |
@@ -43,7 +44,7 @@
 | [`src/coordinator/governance.ts`](../prototype/ados-local/src/coordinator/governance.ts) | 模板和 v3 模型循环、v4 有跟踪的快速准入确认、最后派发检查、同一 worker 观察、取消、显式恢复和候选组装。 | 复用派发、验证和控制；外部 Harness 的循环留在原宿主。 |
 | [`src/profiles/governance-operations-v2.ts`](../prototype/ados-local/src/profiles/governance-operations-v2.ts) 与 [`src/proposals/builtin-v2.ts`](../prototype/ados-local/src/proposals/builtin-v2.ts) | 将固定 profile 映射为能力、要求、计划和模板提案。 | 保留 v2 模板入口和原有含义。 |
 | [`src/profiles/governance-profiles.ts`](../prototype/ados-local/src/profiles/governance-profiles.ts)、[`governance-worker.ts`](../prototype/ados-local/src/profiles/governance-worker.ts) 与 [`src/verifiers/governance-profiles.ts`](../prototype/ados-local/src/verifiers/governance-profiles.ts) | 固定 A/B 拟合、固定软件修复及独立检查。 | 保留旧执行模块和任务证据。 |
-| [`src/profiles/calibration/index.ts`](../prototype/ados-local/src/profiles/calibration/index.ts)、[`input.ts`](../prototype/ados-local/src/profiles/calibration/input.ts)、[`worker.ts`](../prototype/ados-local/src/profiles/calibration/worker.ts) 与 [`src/verifiers/calibration.ts`](../prototype/ados-local/src/verifiers/calibration.ts) | 有限 CSV 快照、固定 OLS worker、五类科学产物和独立 QR 核验。 | 首个外部接入复用同一 profile、worker 和 verifier。 |
+| [`src/profiles/calibration/index.ts`](../prototype/ados-local/src/profiles/calibration/index.ts)、[`input.ts`](../prototype/ados-local/src/profiles/calibration/input.ts)、[`worker.ts`](../prototype/ados-local/src/profiles/calibration/worker.ts) 与 [`src/verifiers/calibration.ts`](../prototype/ados-local/src/verifiers/calibration.ts) | 有限 CSV 快照、固定 OLS worker、五类科学产物和独立 QR 核验。 | 现有外部接入复用同一 profile、worker 和 verifier。 |
 | [`src/governance/console.ts`](../prototype/ados-local/src/governance/console.ts)、[`console-v3.ts`](../prototype/ados-local/src/governance/console-v3.ts)、[`v3-view.ts`](../prototype/ados-local/src/governance/v3-view.ts) 与 [`src/evidence/governance-v3-report.ts`](../prototype/ados-local/src/evidence/governance-v3-report.ts) | 本地 Owner 交互、菜单 6 校准、模型证据和只读成果页；保留 v1/v2 视图。 | v3 第二轮解释要求不变。 |
 | [`src/adapters/mcp/server.ts`](../prototype/ados-local/src/adapters/mcp/server.ts) 与 [`connection.ts`](../prototype/ados-local/src/adapters/mcp/connection.ts) | 官方无状态 SDK、限流量/并发的 loopback HTTP、任务 bearer、临时 Codex 项目配置与关闭清理。 | 不接触账本、Owner 能力或 worker；不修改全局 Codex 配置。 |
 | [`src/governance/console-v4.ts`](../prototype/ados-local/src/governance/console-v4.ts)、[`v4-view.ts`](../prototype/ados-local/src/governance/v4-view.ts) 与 [`src/evidence/governance-v4-report.ts`](../prototype/ados-local/src/evidence/governance-v4-report.ts) | 菜单 7、公开 Norris 审批卡、连接命令、可响应控制、原生来源、真实产物链接与当前候选接受。 | 重开先只读；模型身份、用量与费用保持未观测。 |
@@ -53,7 +54,7 @@
 
 v1 的 `RESTRICT` 同时收缩范围并改变交付要求。v2 将权限、要求与计划分开，因此使用独立对象和 `governance.v2.*` 事件。v3 用 `governance.v3.*` 事件记录模型发送、响应来源和校准候选；正常完成需要经过验证的科学产物及第二轮解释。v4 用 `governance.v4.*` 保存外部工具来源，并将五份科学产物、原 source/action/effect 与确定性结果回执绑定到候选；不需要 ADOS 模型调用记录或第二轮解释。业务动作继续使用 `governance-action/v0.1`。
 
-版本分派按记录版本重放，未知版本被拒绝。既有委托保留原语义。架构 v0.3 是文档版本，与这些运行协议分别维护。
+版本分派按记录版本重放，未知版本被拒绝。既有委托保留原语义。架构 v0.4 是文档版本，与这些运行协议分别维护。
 
 ### 3.2 存储与回退
 
@@ -115,13 +116,44 @@ Owner 可从 `npm run governance` 的菜单 6 体验正式任务；查看已有�
 
 ## 6. 阶段 3：已验收的原生 Codex 接入
 
-本地实现使用三个有限工具：`ados_get_task` 读取任务，`ados_submit_proposal` 提交固定 operation 引用，`ados_read_result` 回读独立核验结果。Codex 保留模型循环、上下文与会话；ADOS 维护委托、准入、效果、验证和 Owner 决定。实际 SDK 与既有真实 worker 已有离线回归覆盖。2026 年 12 月 13 日，原生 Codex 读取已批准任务，纠正一次被拒绝的 operation 引用并取得已验证结果；Owner 查看产物后接受了这个单效果候选。
+本地实现使用三个有限工具：`ados_get_task` 读取任务，`ados_submit_proposal` 提交固定 operation 引用，`ados_read_result` 回读独立核验结果。Codex 保留模型循环、上下文与会话；ADOS 维护委托、准入、效果、验证和 Owner 决定。2026 年 12 月 13 日，原生 Codex 读取获准任务、纠正被拒绝的操作引用、取得验证结果并返回原对话。Owner 查看真实产物后接受了单效果候选。离线 SDK 回归与真实体验分别记录在[阶段 3 实施报告](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)。
 
-临时 Streamable HTTP MCP 位于同一 Owner CLI 进程，只监听 `127.0.0.1` 的临时端口；采用官方无状态 handler，限定 bearer、Host/port、无 Origin、64 KiB 请求/返回、八个活跃请求和一个提案准入。关闭先停止准入并作废凭据，再结束 HTTP 交换、清理未改动的临时配置，最后完成既有 worker 观察和 lease 清理。
+临时 Streamable HTTP MCP 位于同一 Owner CLI 进程，只监听 `127.0.0.1` 的临时端口。ADOS MCP adapter 采用官方无状态 handler，并实施 bearer、Host/port、无 Origin、64 KiB 请求/返回、八个活跃请求和一个提案准入限制。关闭先停止准入并作废凭据，再结束 HTTP 交换、清理未改动的临时配置，最后完成既有 worker 观察和 lease 清理。
 
-v0.4 保存已解码原参数及实际 metadata，缺失原生身份保持 null；原生 invocation 防重与 operation 效果防重分别生效。持久化 source 或未派发 intent 需要当前 Owner 显式继续。来源、五份科学产物、独立验证和确定性结果回执属于同一候选；Codex 文本既不是必交科学产物，也不继承 verifier PASS。
+v0.4 保存已解码原参数及实际 metadata，缺失原生身份保持 null；原生 invocation 防重与 operation 效果防重分别生效。流程中断后，恢复遗留的待准入 source 或未派发 intent 需要 Owner 显式选择继续。协调器仍在跟踪的首次派发无需重复确认。来源、五份科学产物、独立验证和确定性结果回执属于同一候选；Codex 文本既不是必交科学产物，也不继承 verifier PASS。
 
-`npm run governance` 菜单 7 使用新的 `.ados-local/governance-phase3` 目录。批准后显示 `codex -C` 命令，只开放接口，不生成提案或启动 worker。Owner 在另一终端启动原生 Codex，处理其项目 trust 与工具调用确认，再返回 ADOS 查看实际成果并明确接受或拒绝；旧工作区、历史证据及 stored pins 保留。
+`npm run governance` 菜单 7 使用新的 `.ados-local/governance-phase3` 目录。批准后显示 `codex -C` 命令，只开放接口，不生成提案或启动 worker。Owner 在另一终端启动原生 Codex，处理其原生 trust 与工具提示，返回 ADOS 查看实际成果并明确接受或拒绝；旧工作区、历史证据及 stored pins 保留。
+
+### 6.1 下一项交付：任务状态与结果回读一致性
+
+**目标。** 当人或 Agent 返回一项已存在的委托，能够正确知道工作到了哪里、成果是否可用、当前允许做什么，以及是否还需要作出决定。通过现有终端、成果页和 Agent 端口检查同一项 v4 委托，不新增交互入口或任务协议。
+
+阶段 3 验收后的成果页显示 `ACCEPTED`，末尾却仍提示接受或拒绝。源码检查另发现三个待隔离复现的条件路径：UNKNOWN 可能被视图称为正在运行，OPEN 但已到期的任务可能仍收到提交建议，已有候选的结果读取、重开后的常规复核及接受前重检可能重建缺失的 `verification.json`。本项交付针对这些问题，保留阶段 3 的原验收。
+
+| 现有落点 | 拟议改进 |
+| --- | --- |
+| `src/governance/v4-view.ts`、`v4-coverage.ts`、`src/coordinator/governance.ts` 的读取路径 | 复用状态、覆盖和可用操作条件。给定相同记录、评价时间、证据范围和原协调器实际跟踪信息，共同事实一致；当前准入与接受仍由原权威重检。区分额度预约、已记录派发、确认启动、成功与 UNKNOWN；已预约且仍受协调器跟踪的工作，不误报为待 Owner 显式继续。跟踪信息缺失时不推断正在推进。 |
+| `src/evidence/governance-v4-report.ts`、`src/governance/console-v4.ts` 及现有应用／MCP 返回 | 根据事实生成状态、成果、缺件和待决提示；已接受不重复催签，过期、暂停或 UNKNOWN 不建议新提交。历史页带时点，技术记录按需展开。角色可见范围不增加。 |
+| `src/verifiers/calibration.ts` 与 coordinator 的调用点 | 分离检查计算和证据保存，按操作目的核对所有受影响的共享调用点。已有候选的结果查看、重开时的常规复核及接受前回读不修复缺失或不一致的历史检查证据；报告缺口并阻止当前接受，保留历史接受。首次正式验证及明确获准的恢复写入保留原职责；不能因持有 writer lease 而补写原历史记录。既有版本的正式验证、恢复和 pins 保持原有约束。 |
+
+只在需要的现有模块中修改，优先移除重复判断。现有字段、枚举、事件格式、摘要构成、业务授权和接受权限继续使用；允许更正外层状态映射和提示。保留旧任务、原构建、stored pins、证据和历史决定；新构建验证使用新委托。若必须扩大协议、修改历史记录、增加服务或改变身份边界，先停在方案阶段。
+
+### 6.2 验收与最小回归
+
+| 情形 | 必须能够实际观察到的行为 |
+| --- | --- |
+| 正常合法任务、错误提案后纠正 | 合法路径仍能执行、独立检查并形成候选。拒绝错误提案不消耗额外 effect；旧准入与显式恢复规则保持。 |
+| 候选待审、已接受及历史回看 | 人清楚看到实际产物、检查范围、欠交和待决事项。已接受版本不再被要求签收；旧快照不声称代表当前状态。 |
+| 只有预约／派发记录，或 UNKNOWN | 显示实际已知阶段和原额度占用或已扣状态；没有启动证据不声称正在运行。区分协调器正在跟踪的已预约动作与中断后待显式继续的同类持久状态，前者不催促 Owner 继续。UNKNOWN 不自动释放或重复扣减额度，不建议盲等、换键或再提交。保留原效果与恢复约束。 |
+| 暂停、到期、待显式继续 | 读取不恢复执行、不建议越过当前条件的提交；原有合法控制和明确继续路径仍可使用。 |
+| 已有候选，检查记录缺失或证据变化 | 用新建的隔离委托，在原合法连接仍有效时执行真实 SDK 结果回读；不修复文件，不新增业务事件、尝试或额度消耗，按现有 `RESULT_READBACK_FAILED` 返回缺口。用独立场景分别验证重开时的常规复核和接受前回读。接受场景从仍待审的候选直接进入真实接受流程，避免重开复核先清除候选。两条路径均不得补写或覆盖历史检查文件。证据缺失或不一致时必须阻止本次接受，保留原执行和历史接受记录。允许按原规则记录真实复核观察，不得新增执行或修复。外层 rejected 不解释为 Owner 拒绝。另验证首次正式检查及明确获准恢复的合法保存路径仍正常。 |
+| 角色与信息范围 | 相同记录、时点、证据范围和实际跟踪信息在终端、成果页及实际 SDK 返回中相容；受限角色不能因看不到原始证据而把部分可见成果当成完整交付，也不新增材料披露。已接受的旧任务只检查历史回看及原有权限边界，不假定允许重新打开 MCP 连接。 |
+
+先复现实际缺陷，再修改对应责任处，运行直接回归和受影响的兼容检查；具体验证入口、代码边界、环境及停止条件由下一份执行合同固定。保存可查看的实际成果页、终端输出和 SDK 返回供 Owner 验收。对历史已接受记录只在隔离副本上验证回看，不重开原连接，不改写原记录；对待审候选及需要实际操作的反例，使用新建隔离委托。涉及 SDK 回读时，使用该委托仍有效的原授权连接。检查回读前后证据文件、接受记录、效果、尝试和额度；将正常重开、合法恢复和接受决定所需的记录更新与纯读取分开验证。不重跑阶段 3 已验收的原生模型会话，不额外调用付费模型，不把这一项交付扩大为用户研究。
+
+### 6.3 后续方向
+
+完成上述交付后，从真实使用中选取一个有价值的日常委托，比较简化接入与继续扩展内核的价值。阶段 3 已观察到的连接命令搬运、原生工具重复确认、长操作引用传递是明确的设计输入。先区分各权限提示的实际责任，尝试复用原生能力和可信参数绑定；涉及持久连接、新身份通道或协议变化时单独决策。随后再根据实际使用决定预测介入时机、局部成果复用与 Governed Experience 的实施范围。当前仅保留方向，不预订下一阶段功能。
 
 ## 7. 验证与交付
 
@@ -137,7 +169,7 @@ npm run verify:governance
 
 产品交付包含可读控制台或成果页、实际输出与缺件说明，以及绑定当前候选的接受入口。自动演练标记测试控制身份，真实 Owner 体验单独记录。
 
-阶段 2 的运行结论以其实施报告为准。[阶段 3 合同](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_EXECUTION_CONTRACT.md)已固定接入、认证、来源、回执、恢复与体验验收；[唯一实施报告](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)记录本次代码、实际离线执行、终端与产物检查，以及已完成的真实 Codex 体验和 Owner 接受；旧任务 pins 和历史语义继续保留。
+阶段 2 的运行结论以其实施报告为准。[阶段 3 合同](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_EXECUTION_CONTRACT.md)已固定接入、认证、来源、回执、恢复与体验验收；[唯一实施报告](../prototype/ados-local/docs/GOVERNED_HARNESS_PHASE3_IMPLEMENTATION_REPORT.md)记录本次代码、实际离线执行、终端与产物检查，以及已完成的真实 Codex 体验与 Owner 接受；旧任务 pins 和历史语义继续保留。
 
 ## 8. 文档分工
 
