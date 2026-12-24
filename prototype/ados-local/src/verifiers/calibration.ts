@@ -171,7 +171,7 @@ function verifyScience(request: CalibrationWorkerRequest): Record<string, string
     normalized_atol: 1e-12, normalized_rtol: 1e-10, orthogonality_tolerance: 1e-10 };
 }
 /** Receipt is a clue, never proof; reread all inputs and outputs before PASS/acceptance. */
-export function verifyCalibration(input: CalibrationWorkerRequest): GovernanceVerification {
+export function verifyCalibration(input: CalibrationWorkerRequest, mode: 'check' | 'first' = 'first'): GovernanceVerification {
   const artifacts: GovernanceArtifact[] = [];
   try {
     const request = parseCalibrationWorkerRequest(JSON.stringify(input));
@@ -199,6 +199,7 @@ export function verifyCalibration(input: CalibrationWorkerRequest): GovernanceVe
       checked_artifacts: artifacts, status: 'PASS', summary, model_explanation_verified: false };
     const content = JSON.stringify(record, null, 2) + '\n', path = withinOutput(request.output_dir, 'verification.json');
     if (existsSync(path)) check(readFileSync(path, 'utf8') === content, 'stored independent check identity');
+    else if (mode === 'check') throw new Error('VERIFICATION_FAILED:stored independent check missing');
     else { const temporary = `${path}.tmp-verifier`; writeFileSync(temporary, content, { flag: 'wx' }); renameSync(temporary, path); }
     artifacts.push({ path: 'verification.json', kind: 'calibration-independent-check', digest: sha256Text(content) });
     return { status: 'PASS', reason: 'independent scaled QR, row residuals, artifact and input verification passed', artifacts, summary };

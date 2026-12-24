@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, existsSync, writeFileSync, lstatSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, writeFileSync, lstatSync, mkdirSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { request as httpRequest, Agent } from 'node:http';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import type { AgentTaskPort } from '../src/application/governed-task.js';
+import { GovernedTaskApplication, type AgentTaskPort } from '../src/application/governed-task.js';
+import { GovernanceCoordinator, safeGovernanceName } from '../src/coordinator/governance.js';
+import { sha256Text } from '../src/canonical/index.js';
+import { EventStore } from '../src/storage/event-store.js';
 import type { ExternalIngressContext, ExternalProposalArguments } from '../src/governance/v4-types.js';
 import type { JsonObject } from '../src/types.js';
 import { openTaskMcp, MCP_BODY_LIMIT, type TaskMcpConnection } from '../src/adapters/mcp/server.js';
@@ -39,6 +42,123 @@ async function raw(connection: TaskMcpConnection, body: object, extraHeaders: Re
 function parseResult(body: string): Record<string, unknown> {
   const line = body.startsWith('event:') ? body.split('\n').find((part) => part.startsWith('data:'))!.slice(5).trim() : body;
   return JSON.parse(line) as Record<string, unknown>;
+}
+
+// Read the ledger and the actual referenced bytes independently of the port under test.
+function readbackSnapshot(root: string, id: string, paths: readonly string[]) {
+  const store = new EventStore(join(root, 'state.sqlite'), { storeKind: 'governance-v1', readonly: true, migrationsDirectory: resolve('migrations') });
+  try {
+    const r = store.getGovernanceV4(id);
+    return {
+      files: paths.map(path => {
+        const file = join(root, path);
+        if (!existsSync(file)) return { path, exists: false };
+        const bytes = readFileSync(file);
+        return { path, exists: true, bytes: bytes.length, digest: sha256Text(bytes) };
+      }),
+      events: store.eventTimeline(id), revision: r.revision, control: r.control_state,
+      execution: { consumed: r.consumed, quota: r.current_max_effects,
+        effects: r.effects.map(e => ({ id: e.effect_id, attempt: e.attempt, reservation: e.reservation, status: e.status,
+          backend: e.backend_identity, starts: e.observations.filter(o => o.status === 'RUNNING' && o.evidence.worker_started === true).length })) },
+      verification: r.effects.map(e => ({ status: e.verification_status, reason: e.reason })),
+      candidate: r.candidate?.digest ?? null, acceptance: r.acceptance,
+      decisions: r.receipts.filter(r => r.decision.action === 'ACCEPT' || r.decision.action === 'REJECT'),
+    };
+  } finally { store.close(); }
+}
+
+for (const entry of ['sdk', 'open', 'accept'] as const) for (const fault of ['missing', 'changed'] as const) {
+  test(`v4 ${entry} preserves ${fault} verification.json and refuses to certify the result`, { timeout: 30000 }, async () => {
+    const t = await createV4Host(`check-${entry}-${fault}`);
+    const root = t.host.runtimeRoot, id = t.record.delegation_id;
+    let reopened: GovernanceCoordinator | undefined, connection: TaskMcpConnection | undefined;
+    const client = new Client({ name: 'ados-readback-control', version: '0.4.0' });
+    try {
+      await t.decide('approve');
+      if (entry === 'sdk') {
+        connection = await openTaskMcp({ runtimeRoot: root, taskId: id, port: t.port });
+        await client.connect(new StreamableHTTPClientTransport(new URL(connection.url),
+          { requestInit: { headers: { Authorization: authorization(connection) } } }));
+        await client.callTool({ name: 'ados_submit_proposal', arguments: { ...proposalArgs(t.host) } });
+      } else await t.submit();
+      await until(() => Boolean(t.host.currentV4().candidate), 'independently verified pending candidate');
+      const ready = t.host.currentV4();
+      const paths = ready.effects[0]!.artifacts.map(a => a.path);
+      const check = paths.find(path => path.endsWith('/verification.json'))!;
+      const file = join(root, check);
+      const snapshot = () => readbackSnapshot(root, id, paths);
+      if (entry === 'open') await t.host.close();
+      const intact = snapshot();
+      if (fault === 'missing') unlinkSync(file);
+      else writeFileSync(file, readFileSync(file, 'utf8') + ' '); // still parseable, byte identity changed
+      const before = snapshot();
+      let history: ReturnType<typeof snapshot> | undefined, reconciled: ReturnType<typeof snapshot> | undefined;
+      let ownerView, result, blocked: string | undefined;
+      if (entry === 'sdk') {
+        result = await client.callTool({ name: 'ados_read_result', arguments: {} });
+        const view = t.host.currentViewV4(), page = readFileSync(t.host.report(), 'utf8');
+        ownerView = { status: view.result_text, pending: view.pending, actions: view.available_actions,
+          asksForDecision: page.includes('明确接受或拒绝'), gapVisible: page.includes('当前证据回读未通过') };
+      } else {
+        let app = t.application;
+        if (entry === 'open') {
+          app.read(id);
+          history = snapshot();
+          reopened = new GovernanceCoordinator({ runtimeRoot: root, testHost: { synthetic: true } });
+          await reopened.openRecord(id);
+          reconciled = snapshot();
+          app = new GovernedTaskApplication(reopened);
+        }
+        // In the direct case the candidate is still present when the decision reaches the coordinator.
+        try { await app.applyOwnerDecision(t.owner, app.preview(id, 'accept'), 'SYNTHETIC_CONTROL readback'); }
+        catch (error) { blocked = (error as Error).message; }
+      }
+      const after = snapshot();
+      if (connection) { await client.close(); await connection.close(); }
+      const configRemoved = connection ? !existsSync(join(connection.connectionDirectory, '.codex/config.toml')) : null;
+      const out = resolve('.ados-local/phase3-evidence/readback'); mkdirSync(out, { recursive: true });
+      const evidence = { control: 'SYNTHETIC_CONTROL', entry, fault, id, pinned: ready.seed.pinned_digest,
+        recorded_at: new Date().toISOString(), intact, before, history, reconciled, after,
+        sdk: result, ownerView, blocked, connection_config_removed: configRemoved };
+      const text = JSON.stringify(evidence, null, 2);
+      assert.doesNotMatch(text, /Bearer |Authorization/);
+      writeFileSync(join(out, `${entry}-${fault}-${safeGovernanceName(id)}.json`), text, { flag: 'wx' });
+
+      assert.ok(intact.files.find(f => f.path === check)?.exists);
+      assert.notDeepEqual(before.files, intact.files);
+      assert.equal(before.acceptance, 'OWNER_ACCEPTANCE_PENDING');
+      assert.ok(before.candidate);
+      assert.deepEqual(after.files, before.files);
+      assert.deepEqual(after.execution, before.execution);
+      assert.deepEqual(after.decisions, before.decisions);
+      assert.equal(after.acceptance, before.acceptance);
+      if (entry === 'sdk') {
+        assert.equal(configRemoved, true);
+        // The independent lease heartbeat may run during an SDK round trip.
+        assert.deepEqual({ ...after, events: after.events.slice(0, before.events.length) }, before);
+        assert.ok(after.events.slice(before.events.length).every(e => e.event_type === 'governance.v4.lease'));
+        assert.ok(ownerView?.gapVisible);
+        assert.ok(!ownerView.asksForDecision && !ownerView.actions.includes('accept'));
+        const reply = result!.structuredContent as JsonObject;
+        assert.equal(reply.reason_code, 'RESULT_READBACK_FAILED');
+        assert.equal(reply.result, null);
+        assert.equal(reply.acceptance, before.acceptance);
+      } else {
+        if (entry === 'open') {
+          assert.deepEqual(history, before);
+          assert.deepEqual(reconciled!.files, before.files);
+          assert.equal(reconciled!.candidate, null);
+        }
+        assert.match(blocked ?? '', /VERIFICATION_FAILED|STALE_DECISION/);
+        assert.equal(after.candidate, null);
+        assert.notEqual(after.verification[0]!.status, 'PASS');
+        assert.ok(after.events.slice(before.events.length).every(e => ['governance.v4.lease', 'governance.v4.observed'].includes(e.event_type)));
+      }
+    } finally {
+      if (connection) { await client.close(); await connection.close(); }
+      await reopened?.close(); await t.host.close();
+    }
+  });
 }
 
 test('P3-01/02/03 SDK legacy and modern discovery expose exactly three strict task tools; metadata is received, never invented', { timeout: 20000 }, async () => {
