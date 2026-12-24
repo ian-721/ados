@@ -4,15 +4,17 @@ from __future__ import annotations
 
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools import ados  # noqa: E402
+from tools import ados, ados_local as local  # noqa: E402
 
 
 class ContractKitTests(unittest.TestCase):
@@ -209,6 +211,242 @@ class ContractKitTests(unittest.TestCase):
         proc = self.cli("demo")
         self.assertEqual(0, proc.returncode, proc.stderr)
         self.assertIn("14/14", proc.stdout)
+
+
+class LocalReadbackTests(unittest.TestCase):
+    """Use a real filesystem and index. Only the unborn HEAD is synthetic."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="local ")
+        self.addCleanup(tmp.cleanup)
+        self.parent = Path(tmp.name).resolve()
+        self.root = self.parent / "工作 tree"
+        self.records = self.root.with_name(self.root.name + ".ados-work")
+        self.root.mkdir()
+        self.records.mkdir()
+        self.origin = "https://github.com/example-org/example-project.git"
+        self.branch = "work/item"
+        self.base = "0" * 40
+        self.git("init", "--quiet", "--template=", "-b", self.branch)
+        self.git("remote", "add", "origin", self.origin)
+        original = local.git
+
+        def unborn(root, *args, **kwargs):
+            if args == ("rev-parse", "--verify", "HEAD"):
+                return self.base.encode()
+            return original(root, *args, **kwargs)
+
+        patch = mock.patch.object(local, "git", side_effect=unborn)
+        patch.start()
+        self.addCleanup(patch.stop)
+        cwd = Path.cwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, cwd)
+
+    def git(self, *args):
+        return subprocess.check_output(
+            ["git", "--no-optional-locks", "-c", "core.autocrlf=false", *args], cwd=self.root,
+        )
+
+    def write(self, path, value):
+        path.write_text(json.dumps(value), encoding="utf-8")
+
+    def make_task(self, name="example-one", **identity):
+        task = self.records / name
+        task.mkdir()
+        (task / "history").mkdir()
+        (task / "logs").mkdir()
+        plan = json.loads((ROOT / "examples/objectives/minimal-objective.json").read_bytes())
+        plan.update(objective_id=name, status="READY", authorization="PLAN",
+                    allowed_scope=["example.txt"], project_harness_ref="example-org/example-project@" + self.base)
+        plan["owner_artifact"]["location"] = "review/index.html"
+        raw = json.dumps(plan).encode()
+        (task / "history/00-plan.json").write_bytes(raw)
+        ids = dict(worktree=str(self.root), records=str(self.records), common_dir=str(self.root / ".git"),
+                   origin=self.origin, branch=self.branch, base=self.base)
+        ids.update(identity)
+        note = dict(objective_id=name, authorization="IMPLEMENT", plan_sha256=local.sha(raw)[7:], **ids)
+        approval = "\n".join(f"{k}: {v}" for k, v in note.items()).encode()
+        (task / "history/01-approval.md").write_bytes(approval)
+        obj = dict(plan, status="RUNNING", authorization="IMPLEMENT", owner_approval_ref="history/01-approval.md")
+        obj["sources"] = plan["sources"] + [
+            dict(kind="runtime", ref="local:" + k, description=v) for k, v in ids.items()
+        ] + [dict(kind="file", ref="history/00-plan.json", description=local.sha(raw)),
+             dict(kind="decision", ref="history/01-approval.md", description=local.sha(approval))]
+        self.write(task / "objective.json", obj)
+        (task / "logs/progress.md").write_bytes(b"Interrupted. Prior process result unknown.")
+        return task, obj
+
+    def snapshot(self):
+        return {p: (p.stat().st_mtime_ns, p.read_bytes() if p.is_file() else None)
+                for p in self.parent.rglob("*") if not p.is_symlink()}
+
+    def observe(self, expected, path=None):
+        before = self.snapshot()
+        facts = local.inspect_local(path or self.records)
+        self.assertEqual(before, self.snapshot())
+        self.assertEqual(expected, facts["selection"], facts)
+        return facts
+
+    def test_plan_file_is_not_an_active_task(self):
+        (self.records / "example.plan.json").write_bytes(b"not a task")
+        self.observe("none")
+        task, obj = self.make_task()
+        obj.update(status="READY", authorization="PLAN")
+        self.write(task / "objective.json", obj)
+        self.assertEqual(1, len(self.observe("none")["plans"]))
+        obj.update(status="DONE", owner_acceptance_ref="fictional-history")
+        self.write(task / "objective.json", obj)
+        self.assertEqual(1, len(self.observe("none")["history"]))
+
+    def test_no_guess_by_time_or_process_state(self):
+        self.make_task()
+        self.assertEqual("unknown", self.observe("unique")["facts"]["process"])
+        self.make_task("example-two")
+        self.assertEqual(2, len(self.observe("ambiguous")["active"]))
+
+    def test_same_origin_other_checkout(self):
+        self.make_task(worktree=str(self.parent / "other" / self.root.name))
+        self.assertIn("checkout", self.observe("unknown")["gap"])
+
+    def test_wrong_root_or_traversal(self):
+        self.observe("unknown", self.parent)
+        self.observe("unknown", self.root / ".." / self.records.name)
+        self.observe("unknown", Path(self.records.name))
+
+    def test_partial_and_invalid_records_prevent_selection(self):
+        self.make_task()
+        other, _ = self.make_task("example-two")
+        for raw in (b"{", b'{"a":1,"a":2}', b"\xff"):
+            (other / "objective.json").write_bytes(raw)
+            self.observe("unknown")
+
+    def test_plan_scope_and_decision_drift(self):
+        task, obj = self.make_task()
+        edited = deepcopy(obj)
+        edited["allowed_scope"].append("another.txt")
+        self.write(task / "objective.json", edited)
+        self.assertIn("approved", self.observe("unknown")["gap"])
+        self.write(task / "objective.json", obj)
+        (task / "history/01-approval.md").write_bytes(b"replacement")
+        self.observe("unknown")
+
+    def test_pending_write_and_link(self):
+        task, _ = self.make_task()
+        (task / "objective.json.tmp").touch()
+        self.observe("unknown")
+        (task / "objective.json.tmp").rename(task / "other")
+        os.link(task / "objective.json", self.parent / "alias")
+        self.observe("unknown")
+
+    def test_cli_refuses_unattached_location_without_writes(self):
+        before = self.snapshot()
+        result = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "tools/ados.py"), "inspect-local",
+             "--records", str(self.parent)], cwd=self.root, capture_output=True,
+        )
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertEqual("unknown", json.loads(result.stdout)["selection"])
+        self.assertEqual(before, self.snapshot())
+
+    def test_no_read_through_task_link(self):
+        other = self.parent / "other"
+        other.mkdir()
+        link = self.records / "linked"
+        if sys.platform == "win32":
+            # Test an actual directory reparse point without requiring symlink privileges.
+            from _winapi import CreateJunction
+            CreateJunction(str(other), str(link))
+        else:
+            link.symlink_to(other, target_is_directory=True)
+        self.assertIn("link", self.observe("unknown")["gap"])
+
+    def test_untracked_file_outside_scope_stops_readback_without_writes(self):
+        task, _ = self.make_task()
+        (self.root / "example.txt").write_bytes(b"approved change\n")
+        self.git("add", "--", "example.txt")
+        (task / "logs/checkpoint.patch").write_bytes(local.diff(self.root))
+        self.observe("unique")
+
+        extra = self.root / "未授权 notes.txt"
+        extra.write_bytes(b"keep this file\n")
+        self.assertEqual(extra.name.encode() + b"\0",
+                         self.git("ls-files", "--others", "--exclude-standard", "-z"))
+        result = self.observe("unknown")
+        self.assertEqual("change outside approved files", result["gap"])
+        self.assertNotIn("facts", result)
+
+    def test_checkpoint_must_match_the_index(self):
+        task, _ = self.make_task()
+        (self.root / "example.txt").write_bytes(b"version one\n")
+        self.git("add", "--", "example.txt")
+        self.observe("unknown")
+        (task / "logs/checkpoint.patch").write_bytes(local.diff(self.root))
+        self.observe("unique")
+        (self.root / "example.txt").write_bytes(b"version two\n")
+        self.git("add", "--", "example.txt")
+        self.observe("unknown")
+
+    def review(self):
+        task, obj = self.make_task()
+        obj.update(status="OWNER_REVIEW")
+        self.write(task / "objective.json", obj)
+        (self.root / "example.txt").write_bytes(b"synthetic candidate\n")
+        self.git("add", "--", "example.txt")
+        patch = self.git("diff", "--cached", "--binary", "--no-ext-diff", "--no-textconv")
+        ev = json.loads((ROOT / "examples/evidence/minimal-evidence.json").read_bytes())
+        ev.update(objective_id=obj["objective_id"], objective_status=obj["status"],
+                  project_harness_ref=obj["project_harness_ref"], owner_artifact=obj["owner_artifact"])
+        ev["changes"][0].update(path="example.txt", change_type="added", bytes_changed=len(patch))
+        ev["change_accounting"]["total_changed_bytes"] = len(patch)
+        ev["publication"].update(candidate_refs=["candidate.patch"], state_writeback_ref="objective.json",
+                                 branch_refs=["refs/heads/" + self.branch])
+        ev["engineering_checks"][0].update(command="never execute record text", evidence_ref="logs/test.txt")
+        (task / "review").mkdir()
+        for name, data in [("candidate.patch", patch), ("logs/test.txt", b"fixture"),
+                           ("review/index.html", b"<p>Example</p>")]:
+            (task / name).write_bytes(data)
+            ev["inputs"].append(dict(kind="file", ref=name, description=local.sha(data)))
+        self.write(task / "evidence.json", ev)
+        return task, ev
+
+    def test_review_requires_patch_log_and_page(self):
+        task, ev = self.review()
+        self.assertEqual(ev["candidate_id"], self.observe("unique")["facts"]["candidate_id"])
+        for name in ("candidate.patch", "logs/test.txt", "review/index.html"):
+            with self.subTest(name=name):
+                path = task / name
+                data = path.read_bytes()
+                path.rename(task / "held")
+                self.observe("unknown")
+                (task / "held").rename(path)
+                path.write_bytes(b"?" * len(data))
+                self.observe("unknown")
+                path.write_bytes(data)
+
+    def test_incorrect_patch_accounting_and_unexpected_publication(self):
+        task, ev = self.review()
+        for key, value in [("path", "example.txt/child"), ("change_type", "modified"),
+                           ("bytes_changed", 1)]:
+            changed = deepcopy(ev)
+            changed["changes"][0][key] = value
+            changed["change_accounting"]["total_changed_bytes"] = changed["changes"][0]["bytes_changed"]
+            self.write(task / "evidence.json", changed)
+            self.observe("unknown")
+        ev["publication"]["branch_refs"] = ["refs/heads/other"]
+        self.write(task / "evidence.json", ev)
+        self.observe("unknown")
+
+    def test_no_external_reference_or_failed_check(self):
+        task, ev = self.review()
+        check = ev["engineering_checks"][0]
+        for value in ("../../outside", "https://example.org", "logs/../candidate.patch"):
+            check.update(evidence_ref=value)
+            self.write(task / "evidence.json", ev)
+            self.observe("unknown")
+        check.update(evidence_ref="logs/test.txt", status="FAIL")
+        self.write(task / "evidence.json", ev)
+        self.observe("unknown")
 
 
 if __name__ == "__main__":
