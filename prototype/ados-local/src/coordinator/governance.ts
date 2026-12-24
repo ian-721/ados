@@ -42,6 +42,7 @@ import { assertTrustedOwner, type TrustedOwnerContext } from '../application/own
 import { writeGovernanceV3Report } from '../evidence/governance-v3-report.js';
 import { type GovernanceRecordV4, type GovernanceReceiptV4, type ExternalSourceV4, type ExternalIngressContext,
   type ExternalProposalArguments, governanceCardDigestV4, governanceDecisionDigestV4, semanticContextDigestV4, nativeInvocationKeyV4 } from '../governance/v4-types.js';
+import { buildGovernanceV4View, workerStartedV4 } from '../governance/v4-view.js';
 import { buildCandidateV4 } from '../governance/v4-coverage.js';
 import { prepareCalibrationSeedV4, phase3Binding, type CalibrationTaskInputV4 } from '../compiler/calibration-task-v4.js';
 import { writeGovernanceV4Report } from '../evidence/governance-v4-report.js';
@@ -168,6 +169,10 @@ export class GovernanceCoordinator {
   currentV4(): GovernanceRecordV4 {
     if (this.#id === undefined) throw new Error('INVALID_INPUT:no delegation open');
     return this.#store.getGovernanceV4(this.#id);
+  }
+  currentViewV4(record = this.currentV4()) {
+    const intact = record.candidate ? this.#checkResultV4(record) : undefined;
+    return buildGovernanceV4View(record, this.#now(), this.#externalEffects, intact);
   }
   #binding(): JsonObject {
     // Pin every directly executed profile/verifier module, not just a display name.
@@ -413,7 +418,8 @@ export class GovernanceCoordinator {
         ? { ...base, status: 'admitted', reason_code: 'DURABLE_ADMISSION_TRACKED' }
         : { ...base, status: 'recovery_required', reason_code: 'STORED_INTENT_REQUIRES_OWNER' };
       if (effect.status === 'UNKNOWN' || effect.verification_status === 'UNKNOWN') return { ...base, status: 'unknown', reason_code: 'EFFECT_UNKNOWN' };
-      if (['RUNNING', 'DISPATCHING'].includes(effect.status)) return { ...base, status: 'running', reason_code: 'WORKER_OWNED_BY_COORDINATOR' };
+      if (workerStartedV4(effect)) return { ...base, status: 'running', reason_code: 'WORKER_OWNED_BY_COORDINATOR' };
+      if (effect.status === 'DISPATCHING' || effect.status === 'RUNNING') return { ...base, status: 'admitted', reason_code: 'WORKER_OWNED_BY_COORDINATOR' };
       if (effect.status === 'SUCCEEDED' && effect.verification_status === 'PASS') return { ...base, status: 'succeeded', reason_code: 'VERIFIED_RESULT_AVAILABLE' };
       return { ...base, status: 'failed', reason_code: 'EFFECT_NOT_SUCCESSFUL' };
     }
@@ -475,38 +481,64 @@ export class GovernanceCoordinator {
   }
   readExternalTask(): JsonObject {
     const record = this.currentV4(), effect = record.effects[0];
-    const source = record.sources.find(value => value.context.semantic_digest === semanticContextDigestV4(record) &&
-      (JSON.parse(value.raw_payload) as ExternalProposalArguments).operation_ref === record.seed.external_access.operation_ref &&
-      !record.proposal_links.some(link => link.source_record_id === value.source_record_id));
-    const state: ExternalSubmission = effect ? this.#externalState(record.proposal_links.find(link => link.effect_id === effect.effect_id)?.source_record_id ?? null, effect)
-      : source ? this.#externalState(source.source_record_id) : { status: record.grant && record.control_state === 'OPEN' ? 'awaiting_proposal' : 'awaiting_owner', reason_code: record.grant && record.control_state === 'OPEN' ? 'AWAITING_EXTERNAL_PROPOSAL' : 'OWNER_APPROVAL_REQUIRED', source_ref: null, effect_ref: null };
+    const view = this.currentViewV4(record);
+    const stored: ExternalSubmission = effect ? this.#externalState(record.proposal_links.find(link => link.effect_id === effect.effect_id)?.source_record_id ?? null, effect)
+      : view.pending_source_id ? this.#externalState(view.pending_source_id)
+      : view.available_actions.includes('connect')
+        ? { status: 'awaiting_proposal', reason_code: 'AWAITING_EXTERNAL_PROPOSAL', source_ref: null, effect_ref: null }
+        : { status: 'awaiting_owner', reason_code: record.grant ? 'AUTHORITY_CLOSED' : 'OWNER_APPROVAL_REQUIRED', source_ref: null, effect_ref: null };
+    const state: ExternalSubmission = record.has_unknown || effect?.cancel_status === 'REQUESTED'
+      ? { ...stored, status: 'unknown', reason_code: 'EFFECT_UNKNOWN' }
+      : record.control_state === 'CANCELLED' ? { ...stored, status: 'rejected', reason_code: 'AUTHORITY_CLOSED' }
+      : effect?.status === 'SUCCEEDED' && !view.complete ? { ...stored, status: 'failed', reason_code: 'RESULT_READBACK_FAILED' }
+      : stored;
+    const nextStep = state.reason_code === 'RESULT_READBACK_FAILED' ? 'Execution was recorded. The result cannot be verified. Do not resubmit.'
+      : record.control_state === 'CANCELLED' && state.status !== 'unknown' ? 'Task cancelled. No candidate is available.'
+      : state.status === 'awaiting_proposal' ? 'Submit the registered operation with this revision and context digest.'
+      : state.status === 'unknown' ? 'Outcome unknown. Keep the original effect and consult the Owner. Do not resubmit.'
+      : state.status === 'admitted' ? 'Already admitted. Worker start is not confirmed. Read this task again, do not resubmit.'
+      : state.status === 'running' ? 'Worker started. Read this task again, do not resubmit.'
+      : state.status === 'succeeded' ? 'Read the verified result and its review status.'
+      : 'Consult the Owner in the ADOS console. Do not submit a new proposal.';
     return { schema_version: 'ados-agent-task/v0.4', task_ref: record.delegation_id, goal: record.seed.goal,
       input: { digest: record.seed.inputs.input_digest!, summary: record.seed.inputs.input_summary!, metadata: record.seed.inputs.metadata! },
       operation_ref: record.seed.external_access.operation_ref, requirements: json(record.requirements.items),
       expected_revision: record.revision, context_digest: semanticContextDigestV4(record), control_state: record.control_state,
       status: state.status, reason_code: state.reason_code, source_ref: state.source_ref, effect_ref: state.effect_ref,
-      next_step: record.grant && record.control_state === 'OPEN' && !source && !effect ? 'Submit the registered operation with this revision and context digest.' : 'Read results or ask the Owner to use the ADOS console.',
+      next_step: nextStep,
       provider_telemetry: null };
   }
-  readExternalResult(): JsonObject {
-    const record = this.currentV4(), task = this.readExternalTask();
-    if (!record.candidate) return { ...task, result: null, candidate_digest: null, acceptance: record.acceptance };
+  /** Read-only recheck shared by the live Owner views and the task-scoped port. */
+  #checkResultV4(record: GovernanceRecordV4): boolean {
+    const candidate = record.candidate;
+    if (!candidate) return false;
     try {
-      this.#assertImplementation();
-      for (const effect of record.effects.filter(value => record.candidate!.effect_ids.includes(value.effect_id))) {
-        this.#validateInputs(effect.action);
-        const verification = this.#verifyRequest(this.#request(effect));
-        if (verification.status !== 'PASS') throw new Error('RESULT_READBACK_FAILED');
-        const artifacts = verification.artifacts.map(artifact => ({ path: relative(this.runtimeRoot, join(this.#request(effect).output_dir, artifact.path)).replace(/\\/g, '/'), digest: artifact.digest }));
-        if (hashCanonical(json(artifacts)) !== hashCanonical(json(effect.artifacts))) throw new Error('RESULT_READBACK_FAILED');
-      }
-      return { schema_version: 'ados-agent-result/v0.4', task_ref: record.delegation_id, status: 'succeeded', reason_code: 'VERIFIED_RESULT_AVAILABLE',
-        result: json(record.candidate.result), candidate_digest: record.candidate.digest, acceptance: record.acceptance,
-        owner_review: 'Use the ADOS Owner console to open the actual artifacts and explicitly accept or reject this candidate.', provider_telemetry: null };
-    } catch {
-      return { schema_version: 'ados-agent-result/v0.4', task_ref: record.delegation_id, status: 'rejected', reason_code: 'RESULT_READBACK_FAILED',
-        result: null, candidate_digest: record.candidate.digest, acceptance: record.acceptance };
-    }
+      return candidate.effect_ids.length > 0 && candidate.effect_ids.every(id => {
+        const effect = record.effects.find(value => value.effect_id === id);
+        if (!effect) return false;
+        this.#validateInputs(effect.action); // Includes the pinned implementation.
+        const request = this.#request(effect);
+        const verification = this.#verifyRequest(request, 'check');
+        if (verification.status !== 'PASS') return false;
+        const artifacts = verification.artifacts.map(artifact => ({
+          path: relative(this.runtimeRoot, join(request.output_dir, artifact.path)).replace(/\\/g, '/'), digest: artifact.digest,
+        }));
+        return hashCanonical(json(artifacts)) === hashCanonical(json(effect.artifacts));
+      });
+    } catch { return false; }
+  }
+  readExternalResult(): JsonObject {
+    const record = this.currentV4();
+    if (!record.candidate) return { ...this.readExternalTask(), result: null, candidate_digest: null, acceptance: record.acceptance };
+    const view = this.currentViewV4(record);
+    if (!view.complete) return { schema_version: 'ados-agent-result/v0.4', task_ref: record.delegation_id, status: 'rejected', reason_code: 'RESULT_READBACK_FAILED',
+      result: null, candidate_digest: record.candidate.digest, acceptance: record.acceptance };
+    return { schema_version: 'ados-agent-result/v0.4', task_ref: record.delegation_id, status: 'succeeded', reason_code: 'VERIFIED_RESULT_AVAILABLE',
+      result: json(record.candidate.result), candidate_digest: record.candidate.digest, acceptance: record.acceptance,
+      owner_review: view.available_actions.includes('accept')
+        ? 'Use the ADOS Owner console to open the actual artifacts and explicitly accept or reject this candidate.'
+        : 'No review is pending for this candidate. See the recorded acceptance status.',
+      provider_telemetry: null };
   }
   revisePlan(operationRefs: readonly string[], sourceRef = 'builtin-template:owner-plan/v0.2'): GovernanceRecordV2 {
     const { id, lease } = this.#owned();
@@ -639,8 +671,8 @@ export class GovernanceCoordinator {
     const { id, lease } = this.#owned();
     return this.#store.observeGovernance(id, lease, effect.effect_id, observation);
   }
-  #verifyRequest(request: AnyWorkerRequest) {
-    return request.schema_version === 'calibration-worker-request/v0.3' ? verifyCalibration(request) : verifyProfile(request);
+  #verifyRequest(request: AnyWorkerRequest, mode: 'check' | 'first') {
+    return request.schema_version === 'calibration-worker-request/v0.3' ? verifyCalibration(request, mode) : verifyProfile(request);
   }
   #scientificFacts(request: AnyWorkerRequest, analysisDigest: string): JsonObject {
     const bytes = readFileSync(join(request.output_dir, 'analysis.json'));
@@ -689,7 +721,7 @@ export class GovernanceCoordinator {
       const effect = record.effects.find(item => item.status === 'SUCCEEDED' && item.verification_status === 'PASS');
       if (!digest || !effect) throw new Error('VERIFICATION_FAILED:no verified scientific result');
       const request = this.#request(effect);
-      const verification = this.#verifyRequest(request);
+      const verification = this.#verifyRequest(request, 'check');
       if (verification.status !== 'PASS') throw new Error('VERIFICATION_FAILED:scientific result changed');
       const analysis = JSON.parse(readFileSync(join(request.output_dir, 'analysis.json'), 'utf8')) as CalibrationAnalysis;
       const facts: ModelFact[] = ['n', 'intercept', 'slope', 'SSE', 'residual_standard_deviation', 'R2', 'R2_status'].map(key => ({ ref: `analysis.${key}`, value: analysis[key as keyof CalibrationAnalysis] as number | string | null }));
@@ -855,7 +887,7 @@ export class GovernanceCoordinator {
         void (async () => {
           if (code === 0 && existsSync(join(request.output_dir, 'receipt.json'))) await this.#testHost?.afterWorkerClosed?.(request);
           const current = this.currentRecord().effects.find(item => item.effect_id === effect.effect_id)!;
-          const verification = this.#verifyRequest({ ...request, synthetic_checkpoint: false });
+          const verification = this.#verifyRequest({ ...request, synthetic_checkpoint: false }, 'first');
           const cancel = current.cancel_status === 'REQUESTED' || current.cancel_status === 'FAILED' || current.cancel_status === 'UNKNOWN';
           const succeeded = code === 0 && verification.status === 'PASS';
           const status = succeeded ? 'SUCCEEDED' : cancel ? 'CANCELLED' : 'FAILED';
@@ -910,7 +942,11 @@ export class GovernanceCoordinator {
     for (const effect of this.currentRecord().effects) {
       if (effect.status === 'INTENT_RECORDED' || effect.status === 'NOT_SENT' || effect.status === 'FAILED' || effect.status === 'CANCELLED') continue;
       if (this.#active?.effectId === effect.effect_id) continue;
-      const verification = this.#verifyRequest(this.#request(effect));
+      // Only recovery of an unfinished dispatch can complete its first check.
+      // A later UNKNOWN or invalidated candidate never authorizes rebuilding history.
+      const firstCheck = !governanceEffectTerminal(effect) && effect.reservation === 'CONSUMED' &&
+        effect.observations.every(item => item.verification_status === 'NOT_CHECKED' || item.verification_status === 'UNKNOWN');
+      const verification = this.#verifyRequest(this.#request(effect), firstCheck ? 'first' : 'check');
       const artifacts = verification.status === 'PASS' ? verification.artifacts.map(artifact => ({ path: relative(this.runtimeRoot, join(this.#request(effect).output_dir, artifact.path)).replace(/\\/g, '/'), digest: artifact.digest })) : [];
       const terminal = governanceEffectTerminal(effect);
       // A conflicting late readback preserves execution history, but invalidates result eligibility.
@@ -954,7 +990,7 @@ export class GovernanceCoordinator {
   report(): string {
     const record = this.currentRecord();
     const output = join(this.runtimeRoot, 'views', `${safeGovernanceName(record.delegation_id)}.html`);
-    if (record.schema_version === 'governance-delegation/v0.4') return writeGovernanceV4Report(record, output, this.runtimeRoot);
+    if (record.schema_version === 'governance-delegation/v0.4') return writeGovernanceV4Report(record, output, this.runtimeRoot, this.currentViewV4(record));
     if (record.schema_version === 'governance-delegation/v0.3') return writeGovernanceV3Report(record, output, this.runtimeRoot);
     return record.schema_version === 'governance-delegation/v0.2'
       ? writeGovernanceV2Report(record, output, this.runtimeRoot) : writeGovernanceReport(record, output, this.runtimeRoot);

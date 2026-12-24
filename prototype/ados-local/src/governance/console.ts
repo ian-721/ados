@@ -232,7 +232,7 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
     let connection = connections.get(host);
     if (!connection) {
       const record = host.currentV4();
-      if (!buildGovernanceV4View(record).available_actions.includes('connect')) throw new Error('AUTHORITY_CLOSED:先批准或恢复当前许可');
+      if (!host.currentViewV4(record).available_actions.includes('connect')) throw new Error('AUTHORITY_CLOSED:先批准或恢复当前许可');
       let pending = connecting.get(host);
       if (!pending) {
         pending = openTaskMcp({ port: application(host).agentPort(record.delegation_id), runtimeRoot: host.runtimeRoot, taskId: record.delegation_id });
@@ -364,7 +364,7 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
             const v4 = displayed.schema_version === 'governance-delegation/v0.4';
             const view = v2 ? buildGovernanceV2View(displayed) : null;
             const view3 = v3 ? buildGovernanceV3View(displayed) : null;
-            const view4 = v4 ? buildGovernanceV4View(displayed) : null;
+            const view4 = v4 ? host.currentViewV4(displayed) : null;
             if (v4) output(displayed.grant === null && displayed.control_state === 'OPEN' ? renderApprovalV4(displayed, join(host.runtimeRoot, 'runs')) : renderGovernanceV4Brief(view4!));
             else if (v3) output(displayed.grant === null && displayed.control_state === 'OPEN' ? renderApprovalV3(displayed, join(host.runtimeRoot, 'runs')) : renderGovernanceV3Brief(view3!));
             else if (view && displayed.grant === null && displayed.control_state === 'OPEN') output(renderApprovalV2(displayed as GovernanceRecordV2, join(host.runtimeRoot, 'runs')));
@@ -416,14 +416,14 @@ export async function governanceConsoleSession(options: ConsoleSessionOptions): 
               if (input === 'quit') throw EXIT;
               if (['new', 'list', 'menu'].includes(input)) { next = input === 'list' ? 'list' : 'menu'; stay = false; continue; }
               if (input === 'report' || input === '查看成果') { const path = await Promise.race([openGovernanceReport(host, options.testHost?.openReport), ending.then(() => { throw EXIT; })]); if (ended) throw EXIT; output(`已请求打开只读成果页：${terminalSafeText(path)}\n`); continue; }
-              if (input === 'inspect') { output(v4 ? renderGovernanceV4Console(buildGovernanceV4View(host.currentV4())) : v3 ? renderGovernanceV3Console(buildGovernanceV3View(host.currentV3())) : view ? renderGovernanceV2Console(buildGovernanceV2View(host.currentV2())) : renderGovernanceConsole(buildGovernanceView(host.current()))); output(`只读成果页：${terminalSafeText(host.report())}\n`); continue; }
+              if (input === 'inspect') { output(v4 ? renderGovernanceV4Console(host.currentViewV4()) : v3 ? renderGovernanceV3Console(buildGovernanceV3View(host.currentV3())) : view ? renderGovernanceV2Console(buildGovernanceV2View(host.currentV2())) : renderGovernanceConsole(buildGovernanceView(host.current()))); output(`只读成果页：${terminalSafeText(host.report())}\n`); continue; }
               if (input === 'help') { output(v4 ? '本任务只有固定公开 Norris 输入和既有 OLS 操作。approve 开放临时连接但不执行；connect 显示连接命令；continue 只恢复已保存工作；pause、resume、cancel、accept、reject 均绑定当前卡片。\n' : v3 ? '本任务使用固定输入快照、OLS 方法与模型绑定。可 approve、pause、resume、continue、cancel、accept、reject；改变输入或模型需要新任务和重新批准。\n' : '也可输入 change、require、plan、restrict quota；缺参数会引导补充。confirm 只确认当前预览，discard 放弃。\n'); continue; }
               if (v4) {
                 const current = host.currentV4();
                 if (!explicitlyTypedStop && !displayedV4DecisionIsCurrent(displayed as GovernanceRecordV4, current)) { output('卡片已更新；请核对后重新选择。本次未记录决定。\n'); continue; }
                 const space = input.indexOf(' '), command = space < 0 ? input : input.slice(0, space);
                 let reason = space < 0 ? '' : input.slice(space + 1).trim();
-                if (!buildGovernanceV4View(current).available_actions.includes(command)) throw new Error('AUTHORITY_CLOSED:该动作当前不可用；暂停任务先 resume');
+                if (!host.currentViewV4(current).available_actions.includes(command)) throw new Error('AUTHORITY_CLOSED:该动作当前不可用，请重新核对当前状态和可用动作');
                 if (command === 'connect') { await connectTask(host); continue; }
                 if (!['approve', 'pause', 'resume', 'continue', 'cancel', 'accept', 'reject'].includes(command)) throw new Error('INVALID_INPUT:请选择当前显示的动作');
                 if (command === 'reject' && !reason) reason = await read('ADOS 拒绝原因（不可为空；back／q）> ');

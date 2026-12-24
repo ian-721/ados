@@ -7,7 +7,6 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { governanceConsoleSession } from '../src/governance/console.js';
 import { GovernanceCoordinator, readGovernanceRecordStatus, type GovernanceTestHost } from '../src/coordinator/governance.js';
 import type { TaskMcpConnection } from '../src/adapters/mcp/server.js';
-import { buildGovernanceV4View } from '../src/governance/v4-view.js';
 import { fakeServices } from './governance-v3-support.js';
 import { testRuntime } from './governance-support.js';
 
@@ -62,8 +61,32 @@ test('P3-14 console option 7 prepares public Norris and approval opens a connect
   assert.equal(existsSync(join(s.connections[0]!.connectionDirectory, '.codex/config.toml')), false);
 });
 
-test('P3-03/11/14 actual SDK exchange through the console gives one real worker and five local artifact links; synthetic acceptance is explicit', { timeout: 40000 }, async () => {
-  const s = session('candidate'); let client: Client | undefined, taskId = '';
+// The report command reuses one filename. Preserve each observation beside it so
+// the relative artifact links still resolve after the next console operation.
+async function observeCandidate(s: ReturnType<typeof session>, client: Client, label: 'pending' | 'accepted' | 'rejected') {
+  const started_at = new Date().toISOString();
+  const record = s.host().currentV4();
+  const terminalOutput = await s.send('inspect') + await s.send('report');
+  const report = s.opened.at(-1)!;
+  const base = join(dirname(report), label);
+  const page = base + '.html', terminal = base + '.txt', sdk = base + '.json';
+  writeFileSync(page, readFileSync(report), { flag: 'wx' });
+  writeFileSync(terminal, terminalOutput, { flag: 'wx' });
+  const ados_get_task = await client.callTool({ name: 'ados_get_task', arguments: {} });
+  const ados_read_result = await client.callTool({ name: 'ados_read_result', arguments: {} });
+  writeFileSync(sdk, JSON.stringify({ ados_get_task, ados_read_result }, null, 2), { flag: 'wx' });
+  return { started_at, finished_at: new Date().toISOString(), page, terminal, sdk,
+    version: record.schema_version, revision: record.revision, task: record.delegation_id,
+    candidate: record.candidate?.digest, acceptance: record.acceptance, control_state: record.control_state,
+    pinned_digest: record.seed.pinned_digest, observed_at: record.updated_at,
+    task_response: ados_get_task.structuredContent as Record<string, unknown>,
+    result_response: ados_read_result.structuredContent as Record<string, unknown> };
+}
+
+for (const outcome of ['accepted', 'rejected'] as const) test(`P3-03/11/14 actual SDK exchange through the console preserves five artifact links before and after synthetic ${outcome} decision`, { timeout: 40000 }, async () => {
+  const s = session(outcome); let client: Client | undefined, taskId = '';
+  let pending: Awaited<ReturnType<typeof observeCandidate>>, final: typeof pending;
+  let repeated: unknown;
   try {
     await s.send('7'); await s.send('approve'); taskId = s.host().currentV4().delegation_id;
     client = await connectClient(s.connections[0]!);
@@ -80,27 +103,54 @@ test('P3-03/11/14 actual SDK exchange through the console gives one real worker 
     assert.match(record.effects[0]!.backend_identity!, /^node-child:/); assert.equal(record.effects[0]!.verification_status, 'PASS');
     assert.equal(record.candidate!.artifacts.length, 5); assert.equal(record.acceptance, 'OWNER_ACCEPTANCE_PENDING');
     assert.equal(s.sent.length, 0); assert.ok(!('model_calls' in record));
-    const first = await client.callTool({ name: 'ados_read_result', arguments: {} });
-    const second = await client.callTool({ name: 'ados_read_result', arguments: {} });
-    assert.deepEqual(first.structuredContent, second.structuredContent);
-    await s.send(''); await s.send('report');
-    const page = readFileSync(s.opened[0]!, 'utf8');
+    await s.send('');
+    pending = await observeCandidate(s, client, 'pending');
+    repeated = (await client.callTool({ name: 'ados_read_result', arguments: {} })).structuredContent;
+    await s.send(outcome === 'accepted' ? 'accept' : 'reject SYNTHETIC_CONTROL review declined');
+    final = await observeCandidate(s, client, outcome);
+  } finally { await client?.close(); await s.finish(); }
+
+  const before = readGovernanceRecordStatus(process.cwd(), taskId, s.runtimeRoot);
+  const configRemoved = !existsSync(join(s.connections[0]!.connectionDirectory, '.codex/config.toml'));
+  const evidence = resolve('.ados-local/phase3-evidence/console'); mkdirSync(evidence, { recursive: true });
+  writeFileSync(join(evidence, `sdk-console-${outcome}.json`), JSON.stringify({
+    control: 'SYNTHETIC_CONTROL', real_codex: false, runtime_root: s.runtimeRoot,
+    visibility: { terminal: 'local synthetic Owner', page: 'local synthetic Owner', sdk: 'bound AgentTaskPort' },
+    pending, final, connection_config_removed: configRemoved, lease_released: !before.lease.live,
+  }, null, 2));
+  assert.ok(configRemoved); assert.equal(before.lease.live, false);
+  assert.equal(before.receipts.at(-1)!.authn_method, 'synthetic');
+  assert.equal(before.effects.length, 1); assert.equal(before.consumed, 1);
+  assert.equal(pending.acceptance, 'OWNER_ACCEPTANCE_PENDING');
+  assert.equal(final.acceptance, outcome === 'accepted' ? 'ACCEPTED' : 'REJECTED');
+  assert.ok(pending.candidate); assert.equal(final.candidate, pending.candidate);
+  assert.deepEqual(pending.result_response, repeated);
+  for (const point of [pending, final]) {
+    const page = readFileSync(point.page, 'utf8');
+    const terminal = readFileSync(point.terminal, 'utf8');
+    assert.equal(point.task_response.task_ref, taskId);
+    assert.equal(point.task_response.expected_revision, point.revision);
+    assert.equal(point.task_response.control_state, point.control_state);
+    assert.equal(point.result_response.task_ref, taskId);
+    assert.equal(point.result_response.acceptance, point.acceptance);
+    assert.equal(point.result_response.candidate_digest, point.candidate);
+    assert.ok(page.includes(point.acceptance)); assert.ok(terminal.includes(point.acceptance));
     assert.match(page, /SYNTHETIC_CONTROL/); assert.match(page, /提供方、模型身份/); assert.match(page, /未知/);
     for (const artifact of ['analysis.json', 'residuals.csv', 'fit.svg', 'residuals.svg', 'report.html']) {
       const href = [...page.matchAll(/href="([^"]+)"/g)].map(match => match[1]!).find(path => path.endsWith('/' + artifact));
       assert.ok(href, `actual report link for ${artifact}`);
-      assert.ok(existsSync(resolve(dirname(s.opened[0]!), decodeURIComponent(href))), `actual linked file ${artifact}`);
+      assert.ok(existsSync(resolve(dirname(point.page), decodeURIComponent(href))), `actual linked file ${artifact}`);
     }
-    assert.ok(buildGovernanceV4View(record).available_actions.includes('accept'));
-    await s.send('accept');
-    assert.equal(s.host().currentV4().acceptance, 'ACCEPTED');
-    assert.equal(s.host().currentV4().receipts.at(-1)!.authn_method, 'synthetic');
-    const evidence = resolve('.ados-local/phase3-evidence/console'); mkdirSync(evidence, { recursive: true });
-    writeFileSync(join(evidence, 'sdk-console-transcript.txt'), s.text());
-    writeFileSync(join(evidence, 'sdk-console-result.json'), JSON.stringify({ control: 'SYNTHETIC_CONTROL', real_codex: false,
-      runtime_root: s.runtimeRoot, page: s.opened[0], record: s.host().currentV4(), protocol_result: first.structuredContent }, null, 2));
-  } finally { await client?.close(); await s.finish(); }
-  const before = readGovernanceRecordStatus(process.cwd(), taskId, s.runtimeRoot);
+    if (point === pending) {
+      assert.match(terminal, /接受当前科学候选/); assert.match(terminal, /拒绝当前候选/);
+      assert.match(page, /接受.{0,20}拒绝/);
+      assert.match(String(point.result_response.owner_review), /accept/i);
+    } else {
+      assert.doesNotMatch(terminal, /接受当前科学候选|拒绝当前候选/);
+      assert.doesNotMatch(page, /明确接受或拒绝|等待 Owner 检查/);
+      assert.doesNotMatch(String(point.result_response.owner_review), /explicitly accept or reject/i);
+    }
+  }
   const reopened = session('history', { runtimeRoot: s.runtimeRoot, openId: taskId });
   try {
     await until(() => reopened.text().includes('ADOS 历史 ·'), 'readonly v4 history');
