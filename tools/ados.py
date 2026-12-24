@@ -2,8 +2,8 @@
 """Standalone CLI and synthetic demo for the public Objective & Evidence kit.
 
 The contract validators in ados_core.py and ados_evidence.py are carried
-unchanged from the pinned private-source snapshot. This public CLI uses only
-synthetic examples and performs no network, repository, or production writes.
+unchanged from the pinned private-source snapshot. The demo uses synthetic
+examples. Local inspection only reads attached records and Git.
 """
 
 from __future__ import annotations
@@ -129,7 +129,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         for arg in args:
             cmd.add_argument(arg)
     subparsers.add_parser("demo")
+    inspect = subparsers.add_parser("inspect-local", help="Reconcile explicitly attached local records")
+    inspect.add_argument("--records", required=True, type=Path)
     parsed = parser.parse_args(argv)
+    if parsed.command == "inspect-local":
+        if __package__:
+            from .ados_local import report
+        else:
+            from ados_local import report
+        return report(parsed.records)
     commands = {
         "validate-objective": (validate_objective, ["objective"]),
         "validate-evidence": (validate_evidence, ["evidence"]),
